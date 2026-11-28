@@ -14,6 +14,12 @@
             <groupId>cn.xiaofuge.ai</groupId>
             <artifactId>xfg-sdd-framework-domain</artifactId>
         </dependency>
+
+        <!-- 设计模式框架 -->
+        <dependency>
+            <groupId>cn.bugstack.wrench</groupId>
+            <artifactId>xfg-wrench-starter-design-framework</artifactId>
+        </dependency>
     </dependencies>
 
     <build>
