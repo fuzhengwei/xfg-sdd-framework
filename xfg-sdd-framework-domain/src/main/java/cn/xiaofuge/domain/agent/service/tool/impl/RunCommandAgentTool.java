@@ -1,6 +1,7 @@
 package cn.xiaofuge.domain.agent.service.tool.impl;
 
 import cn.xiaofuge.domain.agent.service.tool.AbstractAgentTool;
+import cn.xiaofuge.domain.agent.service.tool.ToolInputSchema;
 import cn.xiaofuge.domain.agent.service.tool.ToolSupport;
 import org.springframework.stereotype.Component;
 
@@ -52,8 +53,12 @@ public class RunCommandAgentTool extends AbstractAgentTool {
     }
 
     @Override
-    public String inputSchema() {
-        return "{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"要执行的只读命令，如 ls 或 grep -r x docs\"},\"timeout\":{\"type\":\"integer\",\"description\":\"超时秒数，默认 10，上限 120\"}},\"required\":[\"command\"]}";
+    public ToolInputSchema inputSchema() {
+        return ToolInputSchema.builder()
+                .property("command", ToolInputSchema.TYPE_STRING, "要执行的只读命令，如 ls 或 grep -r x docs")
+                .property("timeout", ToolInputSchema.TYPE_INTEGER, "超时秒数，默认 10，上限 120")
+                .required("command")
+                .build();
     }
 
     @Override

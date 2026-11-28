@@ -3,7 +3,7 @@ package cn.xiaofuge.domain.agent.service.tool;
 /**
  * Agent 工具 SPI（Tool ACI）
  * <p>
- * 领域内只定义工具契约：名称/描述/入参 JSON Schema/执行方法。
+ * 领域内只定义工具契约：名称/描述/入参 Schema/执行方法。
  * 抽象骨架下沉公共逻辑（参数解析、异常兜底），具体工具继承本类并以
  * Spring Bean 形式注册（bean 名 = 工具名），由 {@link AgentToolbox}
  * 通过构造器注入 {@code Map<String, AbstractAgentTool>} 自动收集——
@@ -20,8 +20,10 @@ public abstract class AbstractAgentTool {
     /** 工具描述（供模型理解何时使用） */
     public abstract String description();
 
-    /** 入参 JSON Schema */
-    public abstract String inputSchema();
+    /**
+     * 入参 Schema（对象方式构建，由 {@link ToolInputSchema#toJson()} 统一序列化）
+     */
+    public abstract ToolInputSchema inputSchema();
 
     /**
      * 执行工具

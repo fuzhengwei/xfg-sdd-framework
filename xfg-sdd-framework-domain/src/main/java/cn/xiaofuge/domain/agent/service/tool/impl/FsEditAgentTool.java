@@ -1,6 +1,7 @@
 package cn.xiaofuge.domain.agent.service.tool.impl;
 
 import cn.xiaofuge.domain.agent.service.tool.AbstractAgentTool;
+import cn.xiaofuge.domain.agent.service.tool.ToolInputSchema;
 import cn.xiaofuge.domain.agent.service.tool.ToolSupport;
 import org.springframework.stereotype.Component;
 
@@ -28,8 +29,14 @@ public class FsEditAgentTool extends AbstractAgentTool {
     }
 
     @Override
-    public String inputSchema() {
-        return "{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"目标文件路径\"},\"old_string\":{\"type\":\"string\",\"description\":\"要替换的原文（须唯一）\"},\"new_string\":{\"type\":\"string\",\"description\":\"替换后的新文本\"},\"replace_all\":{\"type\":\"boolean\",\"description\":\"全部替换，默认 false\"}},\"required\":[\"path\",\"old_string\",\"new_string\"]}";
+    public ToolInputSchema inputSchema() {
+        return ToolInputSchema.builder()
+                .property("path", ToolInputSchema.TYPE_STRING, "目标文件路径")
+                .property("old_string", ToolInputSchema.TYPE_STRING, "要替换的原文（须唯一）")
+                .property("new_string", ToolInputSchema.TYPE_STRING, "替换后的新文本")
+                .property("replace_all", ToolInputSchema.TYPE_BOOLEAN, "全部替换，默认 false")
+                .required("path", "old_string", "new_string")
+                .build();
     }
 
     @Override

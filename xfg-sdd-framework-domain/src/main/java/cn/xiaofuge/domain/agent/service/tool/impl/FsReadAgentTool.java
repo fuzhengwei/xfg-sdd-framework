@@ -1,6 +1,7 @@
 package cn.xiaofuge.domain.agent.service.tool.impl;
 
 import cn.xiaofuge.domain.agent.service.tool.AbstractAgentTool;
+import cn.xiaofuge.domain.agent.service.tool.ToolInputSchema;
 import cn.xiaofuge.domain.agent.service.tool.ToolSupport;
 import org.springframework.stereotype.Component;
 
@@ -27,8 +28,13 @@ public class FsReadAgentTool extends AbstractAgentTool {
     }
 
     @Override
-    public String inputSchema() {
-        return "{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"文件路径（相对路径基于启动目录）\"},\"offset\":{\"type\":\"integer\",\"description\":\"起始行号，从 1 开始\"},\"limit\":{\"type\":\"integer\",\"description\":\"读取行数，默认 200\"}},\"required\":[\"path\"]}";
+    public ToolInputSchema inputSchema() {
+        return ToolInputSchema.builder()
+                .property("path", ToolInputSchema.TYPE_STRING, "文件路径（相对路径基于启动目录）")
+                .property("offset", ToolInputSchema.TYPE_INTEGER, "起始行号，从 1 开始")
+                .property("limit", ToolInputSchema.TYPE_INTEGER, "读取行数，默认 200")
+                .required("path")
+                .build();
     }
 
     @Override

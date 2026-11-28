@@ -1,6 +1,7 @@
 package cn.xiaofuge.domain.agent.service.tool.impl;
 
 import cn.xiaofuge.domain.agent.service.tool.AbstractAgentTool;
+import cn.xiaofuge.domain.agent.service.tool.ToolInputSchema;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -25,8 +26,8 @@ public class CurrentTimeAgentTool extends AbstractAgentTool {
     }
 
     @Override
-    public String inputSchema() {
-        return "{\"type\":\"object\",\"properties\":{}}";
+    public ToolInputSchema inputSchema() {
+        return ToolInputSchema.empty();
     }
 
     @Override

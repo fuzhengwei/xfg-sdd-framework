@@ -1,6 +1,7 @@
 package cn.xiaofuge.domain.agent.service.tool.impl;
 
 import cn.xiaofuge.domain.agent.service.tool.AbstractAgentTool;
+import cn.xiaofuge.domain.agent.service.tool.ToolInputSchema;
 import cn.xiaofuge.domain.agent.service.tool.ToolSupport;
 import org.springframework.stereotype.Component;
 
@@ -33,8 +34,12 @@ public class FsGrepAgentTool extends AbstractAgentTool {
     }
 
     @Override
-    public String inputSchema() {
-        return "{\"type\":\"object\",\"properties\":{\"pattern\":{\"type\":\"string\",\"description\":\"正则表达式\"},\"glob\":{\"type\":\"string\",\"description\":\"可选，文件名过滤如 *.java\"}},\"required\":[\"pattern\"]}";
+    public ToolInputSchema inputSchema() {
+        return ToolInputSchema.builder()
+                .property("pattern", ToolInputSchema.TYPE_STRING, "正则表达式")
+                .property("glob", ToolInputSchema.TYPE_STRING, "可选，文件名过滤如 *.java")
+                .required("pattern")
+                .build();
     }
 
     @Override

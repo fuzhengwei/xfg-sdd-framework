@@ -1,6 +1,7 @@
 package cn.xiaofuge.domain.agent.service.tool.impl;
 
 import cn.xiaofuge.domain.agent.service.tool.AbstractAgentTool;
+import cn.xiaofuge.domain.agent.service.tool.ToolInputSchema;
 import cn.xiaofuge.domain.agent.service.tool.ToolSupport;
 import org.springframework.stereotype.Component;
 
@@ -26,8 +27,12 @@ public class FsWriteAgentTool extends AbstractAgentTool {
     }
 
     @Override
-    public String inputSchema() {
-        return "{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"目标文件路径\"},\"content\":{\"type\":\"string\",\"description\":\"完整文件内容\"}},\"required\":[\"path\",\"content\"]}";
+    public ToolInputSchema inputSchema() {
+        return ToolInputSchema.builder()
+                .property("path", ToolInputSchema.TYPE_STRING, "目标文件路径")
+                .property("content", ToolInputSchema.TYPE_STRING, "完整文件内容")
+                .required("path", "content")
+                .build();
     }
 
     @Override

@@ -21,7 +21,7 @@ public class AgentToolCallback implements ToolCallback {
         return ToolDefinition.builder()
                 .name(agentTool.name())
                 .description(agentTool.description())
-                .inputSchema(agentTool.inputSchema())
+                .inputSchema(agentTool.inputSchema().toJson())
                 .build();
     }
 
