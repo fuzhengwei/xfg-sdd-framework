@@ -1,7 +1,7 @@
 ---
 name: "xfg-ddd-skills"
 description: "DDD 六边形架构设计与部署技能包。提供 Domain/Case/Infrastructure 层设计模式与代码模板，以及 Docker 环境部署脚本。当用户询问 DDD 架构、设计模式或需要部署项目时调用。"
-version: 2.2.4
+version: 2.3.0
 author: xiaofuge
 license: MIT
 triggers:
@@ -19,6 +19,13 @@ triggers:
   - "ValueObject"
   - "值对象"
   - "聚合根"
+  # 设计模式落地
+  - "策略模式"
+  - "责任链"
+  - "决策树"
+  - "规则树"
+  - "模板方法"
+  - "设计模式"
   # DevOps 部署相关
   - "部署"
   - "deploy"
@@ -281,6 +288,22 @@ infrastructure/config/RedisConfig.java  // 内部包含 setValue() 等操作方�
 → ❌ `adapter/repository/` 不允许直接调用 `gateway/`
 → ❌ 不允许在 `adapter/`、`dao/`、`redis/`、`gateway/`、`config/` 之外新增基础设施包
 
+**9. 设计模式是否选对、写法是否标准？**
+→ 选型与标准写法见 [references/domain-patterns.md](references/domain-patterns.md)（含真实工程验证的实现路径速查表）
+
+### 🎯 设计模式选型标准（基于真实工程验证）
+
+| 业务信号 | 用什么 | 标准写法 |
+|---------|-------|---------|
+| 按状态/类型组合选择一种处理方式 | **EnumVO 策略路由** | EnumVO 持有策略 bean 名 + 抽象 `matches()` + 静态路由方法；实现类 `@Service("bean名")` |
+| 策略有公共依赖（repository/线程池等） | **策略抽象基类** | `AbstractXxxStrategy` 用 `protected` 持有依赖 + 公共模板方法 |
+| 3 个以上顺序校验（无分支） | **wrench 责任链** | `IXxxFilter` + `LinkArmory` + 工厂 `@Bean("链名")` 组装 + 静态 `DynamicContext` |
+| 按规则模型路由到一种策略 | **自链式责任链** | `ILogicChain`（next/appendNext）+ 抽象基类 + 工厂 `Map<String,ILogicChain>` 注入 |
+| 规则分支运营可配置 | **数据库驱动规则树** | `rule_tree` 三表 + `ILogicTreeNode` + `DefaultTreeFactory` + `DecisionTreeEngine` |
+| 树形逐级路由（代码写死） | **StrategyHandler 决策树** | `IStrategyHandler` + `AbstractStrategyRouter`（get/router）+ 节点 Bean 逐级注入 |
+
+> 每种模式的标准代码模板和**真实工程参考文件路径**，见 [references/domain-patterns.md](references/domain-patterns.md) 末尾"模式参考实现速查表"。
+
 ---
 
 ## ⚠️ Domain ↔ Infrastructure 通信铁律
@@ -500,7 +523,7 @@ model/
 public class OrderController {
     
     @Resource
-    private IOrderPayCase orderPayCase;  // 复杂业务，调用 Case 层
+    private IOrderPayCaseService orderPayCaseService;  // 复杂业务，调用 Case 层
     
     @PostMapping("/pay")
     public Response<OrderPayResponse> pay(@RequestBody OrderPayRequest request) {
@@ -512,7 +535,7 @@ public class OrderController {
         // 2. 调用 Case 层（复杂业务）
         // 如果是简单业务，可直接调用 Domain Service
         try {
-            OrderPayResult result = orderPayCase.execute(request);
+            OrderPayResult result = orderPayCaseService.execute(request);
             return Response.success(convertToResponse(result));
         } catch (Exception e) {
             return Response.fail(e.getMessage());
@@ -524,12 +547,12 @@ public class OrderController {
 #### 2. Case 层（业务编排）
 
 ```java
-public interface IOrderPayCase {
+public interface IOrderPayCaseService {
     OrderPayResult execute(OrderPayRequest request) throws Exception;
 }
 
 @Service
-public class OrderPayCaseImpl implements IOrderPayCase {
+public class OrderPayCaseService implements IOrderPayCaseService {
     
     @Resource
     private IOrderService orderService;      // 订单领域服务
@@ -968,11 +991,10 @@ public class TradeRepository implements ITradeRepository {
    ```
    case/
    └── {domain}/
-       └── {capability}/
-           ├── I{Xxx}Case.java           # Case 接口
-           └── impl/
-               └── {Xxx}CaseImpl.java    # Case 实现
+       ├── I{Xxx}CaseService.java       # Case 接口（cases 根包时为 cases/I{Xxx}CaseService）
+       └── {Xxx}CaseService.java        # Case 实现
    ```
+   > ⚠️ 脚手架标准命名：接口 `I{Xxx}CaseService`，实现 `{Xxx}CaseService`（不加 Impl 后缀）。
 
 2. **定义 Case 接口**
    ```java
@@ -981,7 +1003,7 @@ public class TradeRepository implements ITradeRepository {
     * 
     * 职责：编排多个领域服务，完成复杂业务场景
     */
-   public interface I{Xxx}Case {
+   public interface I{Xxx}CaseService {
        
        /**
         * 执行 XXX 业务
@@ -999,7 +1021,7 @@ public class TradeRepository implements ITradeRepository {
     */
    @Slf4j
    @Service
-   public class XxxCaseImpl implements I{Xxx}Case {
+   public class XxxCaseService implements I{Xxx}CaseService {
        
        @Resource
        private IDomain1Service domain1Service;
@@ -1023,9 +1045,10 @@ public class TradeRepository implements ITradeRepository {
    }
    ```
 
-**Case 层命名规范**：
-- 接口命名：`I{Xxx}Case`
-- 实现类命名：`{Xxx}CaseImpl`
+**Case 层命名规范（脚手架标准）**：
+- 接口命名：`I{Xxx}CaseService`
+- 实现类命名：`{Xxx}CaseService`（不加 Impl 后缀）
+- 接口定义在 `cases/` 根包，实现放在 `cases/{domain}/` 子包
 
 ---
 
@@ -1107,10 +1130,10 @@ public class TradeRepository implements ITradeRepository {
    // 重构后
    @RestController
    public class XxxController {
-       @Resource private I{Xxx}Case xxxCase;
+       @Resource private I{Xxx}CaseService xxxCaseService;
        
        public Response process(Request req) {
-           xxxCase.execute(req);
+           xxxCaseService.execute(req);
            return Response.success();
        }
    }

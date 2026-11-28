@@ -210,8 +210,8 @@ AI 生成：
 ```
 
 AI 生成：
-- `cases/form/approval/IFormApprovalCase.java`
-- `cases/form/approval/impl/FormApprovalCaseImpl.java`
+- `cases/IFormApprovalCaseService.java`
+- `cases/form/approval/FormApprovalCaseService.java`
 
 #### 5. 添加 HTTP 接口
 

@@ -68,10 +68,9 @@
 │   ├── pom.xml
 │   └── src/main/java/
 │       └── cn/{company}/cases/
+│           ├── I{Xxx}CaseService.java          # Case 接口（cases 根包）
 │           └── {domain}/
-│               ├── I{Xxx}Case.java             # Case 接口（I{Xxx}Case 命名）
-│               └── impl/
-│                   └── {Xxx}CaseImpl.java      # Case 实现（{Xxx}CaseImpl 命名）
+│               └── {Xxx}CaseService.java       # Case 实现（不加 Impl 后缀）
 │
 ├── {project}-trigger/               # Trigger layer
 │   ├── pom.xml

@@ -117,14 +117,14 @@ public class CreateOrderRequest {
 - Manages use case flow
 
 ```java
-// Case 接口：I{Xxx}Case
-public interface IOrderCase {
+// Case 接口：I{Xxx}CaseService
+public interface IOrderCaseService {
     Result createAndPay(CreateOrderCommand cmd);
 }
 
-// Case 实现：{Xxx}CaseImpl
+// Case 实现：{Xxx}CaseService
 @Service
-public class OrderCaseImpl implements IOrderCase {
+public class OrderCaseService implements IOrderCaseService {
     @Resource private IOrderService orderService;
     @Resource private IPaymentService paymentService;
     

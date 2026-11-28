@@ -32,26 +32,21 @@ Trigger 层 (HTTP/MQ/Job)
 
 ## 命名规范
 
+> ⚠️ **以下命名以脚手架 `xfg-sdd-framework` 的实际骨架代码为准**（`xfg-sdd-framework-case` 模块），AI 生成代码必须严格遵守。
+
 ```java
-// 接口命名：I{Xxx}Case
-public interface I{Xxx}Case {}
+// 接口命名：I{Xxx}CaseService，定义在 cases 根包
+public interface I{Xxx}CaseService {}
 
-// 实现类命名：{Xxx}CaseImpl
+// 实现类命名：{Xxx}CaseService（不加 Impl 后缀）
 @Service
-public class {Xxx}CaseImpl implements I{Xxx}Case {}
-
-// 内部 Node 命名（复杂流程时使用）
-@Service("{domain}{业务}Node")
-public class {业务}Node extends AbstractCaseSupport {}
-
-// Factory 命名（流程编排工厂）
-@Service
-public class Default{Domain}CaseFactory {}
+public class {Xxx}CaseService implements I{Xxx}CaseService {}
 ```
 
-**⚠️ 命名约束：**
-- Case 接口：`I{Xxx}Case`（不是 `I{Xxx}CaseService`）
-- Case 实现：`{Xxx}CaseImpl`（不是 `{Xxx}CaseServiceImpl`）
+**⚠️ 命名约束（脚手架标准）：**
+- Case 接口：`I{Xxx}CaseService`（不是 `I{Xxx}Case`）
+- Case 实现：`{Xxx}CaseService`（不是 `{Xxx}CaseImpl`，也不是 `{Xxx}CaseServiceImpl`）
+- 接口定义在 `cases/` 根包，实现放在 `cases/{domain}/` 子包
 
 ## 包结构
 
@@ -60,10 +55,21 @@ public class Default{Domain}CaseFactory {}
 ├── pom.xml
 └── src/main/java/
     └── cn/{company}/cases/
+        ├── I{Xxx}CaseService.java             # 接口（cases 根包）
+        ├── I{Yyy}CaseService.java
         └── {domain}/
-            ├── I{Xxx}Case.java                     # 接口（I{Xxx}Case 命名）
-            └── impl/
-                └── {Xxx}CaseImpl.java              # 实现（{Xxx}CaseImpl 命名）
+            └── {Xxx}CaseService.java          # 实现（cases/{domain}/ 下，无 impl 子包）
+```
+
+**脚手架骨架示例（xfg-sdd-framework-case 模块实际结构）：**
+
+```
+xfg-sdd-framework-case/
+└── src/main/java/cn/xiaofuge/ai/cases/
+    ├── IXxxCaseService.java
+    ├── IYyyCaseService.java
+    └── xxx/
+        └── XxxCaseService.java
 ```
 
 **复杂流程（Node 编排）时的包结构：**
@@ -73,16 +79,15 @@ public class Default{Domain}CaseFactory {}
 ├── pom.xml
 └── src/main/java/
     └── cn/{company}/cases/
+        ├── I{Xxx}CaseService.java             # 接口
         └── {domain}/
-            ├── I{Xxx}Case.java                     # 接口
-            ├── impl/
-            │   └── {Xxx}CaseImpl.java              # 实现
-            ├── node/                                # 复杂流程节点（可选）
-            │   ├── AbstractCaseSupport.java        # Node 基类
-            │   ├── RootNode.java                   # 开始节点
-            │   ├── {业务}Node.java                  # 业务节点
-            │   └── EndNode.java                    # 结束节点
-            └── factory/                             # 流程工厂（可选）
+            ├── {Xxx}CaseService.java          # 实现
+            ├── node/                           # 复杂流程节点（可选）
+            │   ├── AbstractCaseSupport.java    # Node 基类
+            │   ├── RootNode.java               # 开始节点
+            │   ├── {业务}Node.java              # 业务节点
+            │   └── EndNode.java                # 结束节点
+            └── factory/                        # 流程工厂（可选）
                 └── Default{Domain}CaseFactory.java
 ```
 
@@ -94,7 +99,7 @@ public class Default{Domain}CaseFactory {}
 /**
  * 订单用例服务接口
  */
-public interface IOrderCase {
+public interface IOrderCaseService {
 
     /**
      * 创建订单
@@ -112,7 +117,7 @@ public interface IOrderCase {
  */
 @Service
 @Slf4j
-public class OrderCaseImpl implements IOrderCase {
+public class OrderCaseService implements IOrderCaseService {
 
     @Resource
     private IOrderDomainService orderDomainService;
@@ -408,7 +413,7 @@ public class EndNode extends AbstractCaseSupport<String, DynamicContext, Respons
  */
 @Service
 @Slf4j
-public class OrderCaseImpl implements IOrderCase {
+public class OrderCaseService implements IOrderCaseService {
 
     @Resource
     private DefaultOrderCaseFactory orderCaseFactory;
@@ -578,7 +583,7 @@ public class McpSessionService implements IMcpSessionService {
 public class OrderController {
 
     @Resource
-    private IOrderCase orderCase;
+    private IOrderCaseService orderCaseService;
 
     @PostMapping("/create")
     public Response<OrderDTO> create(@RequestBody @Valid CreateOrderRequest request) {
@@ -586,7 +591,7 @@ public class OrderController {
         // 1. 参数校验（@Valid）
         // 2. 调用 Case
         // 3. 返回结果
-        return orderCase.createOrder(request);
+        return orderCaseService.createOrder(request);
     }
 }
 ```

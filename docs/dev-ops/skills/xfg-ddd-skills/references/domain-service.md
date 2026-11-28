@@ -590,7 +590,7 @@ Domain Service 不依赖：
 ```java
 // Case 层 - 控制事务
 @Service
-public class OrderCaseImpl implements IOrderCase {
+public class OrderCaseService implements IOrderCaseService {
 
     @Resource
     private ITradeLockOrderService tradeLockOrderService;

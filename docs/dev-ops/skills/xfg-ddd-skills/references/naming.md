@@ -26,8 +26,8 @@
 | Port Impl | `{Domain}Port` | `NotificationPort` |
 | Domain Service Interface | `I{Domain}Service` | `IOrderService` |
 | Domain Service Impl | `{Domain}ServiceImpl` | `OrderServiceImpl` |
-| Case Interface | `I{Domain}Case` | `IOrderCase` |
-| Case Impl | `{Domain}CaseImpl` | `OrderCaseImpl` |
+| Case Interface | `I{Domain}CaseService` | `IOrderCaseService` |
+| Case Impl | `{Domain}CaseService`（不加 Impl 后缀） | `OrderCaseService` |
 | Controller | `{Domain}Controller` | `OrderController` |
 | MQ Listener | `{Domain}Listener` | `OrderListener` |
 | Job | `{Domain}Job` | `OrderJob` |
@@ -97,8 +97,8 @@ public interface INotificationPort { }
 public class NotificationPort implements INotificationPort { }
 
 // Case
-public interface IOrderCase { }
-public class OrderCaseImpl implements IOrderCase { }
+public interface IOrderCaseService { }
+public class OrderCaseService implements IOrderCaseService { }
 
 // Controller
 public class OrderController { }

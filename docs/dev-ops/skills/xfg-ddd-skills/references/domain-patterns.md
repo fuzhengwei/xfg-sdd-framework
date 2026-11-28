@@ -1093,3 +1093,155 @@ group-buy-market-domain/
                     ├── MarketNode.java
                     └── EndNode.java
 ```
+
+---
+
+## 补充变体：自链式责任链与数据库驱动规则树（big-market 验证）
+
+> 以下是另一套经过真实工程（big-market）验证的标准实现，与上文 wrench 框架版本二选一即可。
+> **自链式责任链**适用于"路由到某一种策略"的场景（黑名单/权重/默认），**数据库驱动规则树**适用于"节点可配置、从库里加载树结构"的场景。
+
+### 变体 A：自链式责任链（next/appendNext）
+
+**1. 链接口与抽象基类**（引用：`big-market-domain/.../strategy/service/rule/chain/ILogicChain.java`、`AbstractLogicChain.java`）
+
+```java
+/** 链接口：业务方法 + 链表操作 */
+public interface ILogicChain<T, R> {
+    R logic(T requestParameter);          // 业务方法
+    ILogicChain<T, R> next();             // 获取下一节点
+    ILogicChain<T, R> appendNext(ILogicChain<T, R> next);  // 追加下一节点
+}
+
+/** 抽象基类：持有 next 指针，子类只实现业务方法 */
+@Slf4j
+public abstract class AbstractLogicChain<T, R> implements ILogicChain<T, R> {
+
+    private ILogicChain<T, R> next;
+
+    @Override
+    public ILogicChain<T, R> next() {
+        return next;
+    }
+
+    @Override
+    public ILogicChain<T, R> appendNext(ILogicChain<T, R> next) {
+        this.next = next;
+        return next;
+    }
+
+    protected abstract String ruleModel();  // 返回节点标识，供工厂路由
+}
+```
+
+**2. 具体节点**（引用：`BlackListLogicChain.java`）——每个节点"命中则返回，未命中则 `next().logic()`"
+
+```java
+@Slf4j
+@Component("RuleModel")
+public class BlackListLogicChain extends AbstractLogicChain<RuleActionEntity, Boolean> {
+
+    @Resource
+    private IStrategyRepository repository;
+
+    @Override
+    protected String ruleModel() {
+        return "RuleModel";
+    }
+
+    @Override
+    public Boolean logic(RuleActionEntity requestParameter) {
+        // 1. 业务判断
+        if (命中) {
+            return 拦截结果;                       // ✅ 命中 → 直接返回
+        }
+        // 2. 放行 → 交给下一个节点
+        return next().logic(requestParameter);     // ⬅️ 标准写法
+    }
+}
+```
+
+**3. 工厂：Spring 收集所有节点 + 按 ruleModel 取链头**
+
+```java
+@Service
+public class DefaultChainFactory {
+
+    private final Map<String, ILogicChain<RuleActionEntity, Boolean>> logicChainGroup;
+
+    /** Spring 构造器注入：自动收集容器中所有 ILogicChain 实现，key 为 bean 名称 */
+    public DefaultChainFactory(Map<String, ILogicChain<RuleActionEntity, Boolean>> logicChainGroup) {
+        this.logicChainGroup = logicChainGroup;
+    }
+
+    /** 按规则模型返回链头节点（链的组装由各节点 @Resource 注入下一节点或 Armory buildLink 完成） */
+    public ILogicChain<RuleActionEntity, Boolean> openLogicChain(String ruleModel) {
+        return logicChainGroup.get(ruleModel);
+    }
+}
+```
+
+### 变体 B：数据库驱动规则树引擎
+
+**适用场景**：规则节点与流转关系存库（`rule_tree` / `rule_tree_node` / `rule_tree_node_line` 三张表），运行时按 VO 动态遍历。
+（引用：`big-market-domain/.../strategy/service/rule/tree/factory/DefaultTreeFactory.java`、`engine/impl/DecisionTreeEngine.java`）
+
+```java
+/** 1. 节点接口：每个节点是一个动作 */
+public interface ILogicTreeNode<T, R> {
+    R logic(T treeActionEntity);
+}
+
+/** 2. 工厂：Spring 收集所有节点，openLogicTree 返回引擎 */
+@Service
+public class DefaultTreeFactory {
+
+    private final Map<String, ILogicTreeNode<TreeActionEntity, TreeResultVO>> logicTreeNodeGroup;
+
+    public DefaultTreeFactory(Map<String, ILogicTreeNode<TreeActionEntity, TreeResultVO>> logicTreeNodeGroup) {
+        this.logicTreeNodeGroup = logicTreeNodeGroup;
+    }
+
+    public IDecisionTreeEngine openLogicTree(RuleTreeVO ruleTreeVO) {
+        return new DecisionTreeEngine(logicTreeNodeGroup, ruleTreeVO);
+    }
+}
+
+/** 3. 引擎：从树根开始，按 node_line 的 ruleLimitType（ALLOW/LOCK）决定走哪条边 */
+public class DecisionTreeEngine implements IDecisionTreeEngine {
+
+    private final Map<String, ILogicTreeNode<TreeActionEntity, TreeResultVO>> logicTreeNodeGroup;
+    private final RuleTreeVO ruleTreeVO;   // 由 Repository 从库中查询后转换为 VO
+
+    @Override
+    public TreeResultVO process(TreeActionEntity treeActionEntity) {
+        String nextNode = ruleTreeVO.getTreeRootRuleNode();
+        // 循环：执行节点 → 获取节点返回值 → 与 node_line 的 limit 匹配 → 跳转下一节点
+        // 直到到达叶子节点，返回结果
+    }
+}
+```
+
+**选型要点**：
+- 节点/分支**运行时可配置**（运营后台改库即生效）→ 用数据库驱动规则树
+- 节点/分支**代码写死、按状态路由** → 用自链式责任链或 StrategyHandler 树
+- 纯顺序校验（无分支）→ 用 wrench `LinkArmory` 责任链（见模式三）
+
+---
+
+## 模式参考实现速查表（真实工程文件路径）
+
+> 以下路径均来自真实可运行工程，AI 可直接参考对应文件学习写法。
+
+| 业务信号 | 模式 | 参考实现（真实路径） |
+|---------|------|---------------------|
+| 按状态组合选择策略（如退单） | EnumVO 策略路由 | `group-buy-market-domain/.../trade/model/valobj/RefundTypeEnumVO.java`（matches + getByStatus） |
+| 策略有公共依赖（repository/线程池） | 策略抽象基类 | `group-buy-market-domain/.../trade/service/refund/business/AbstractRefundOrderStrategy.java` |
+| 具体策略实现 | 策略实现类 | `group-buy-market-domain/.../trade/service/refund/business/impl/Paid2RefundStrategy.java` |
+| 顺序校验过滤（活动→限制→库存） | wrench 责任链 | `group-buy-market-domain/.../trade/service/lock/factory/TradeLockRuleFilterFactory.java`（LinkArmory + @Bean 组装 + 静态 DynamicContext） |
+| 按规则模型路由到一种策略 | 自链式责任链 | `big-market-domain/.../strategy/service/rule/chain/AbstractLogicChain.java`（next/appendNext/ruleModel） |
+| 规则可配置、分支存库 | 数据库驱动规则树 | `big-market-domain/.../strategy/service/rule/tree/factory/DefaultTreeFactory.java` + `engine/impl/DecisionTreeEngine.java` |
+| 树形节点逐级路由（代码写死） | StrategyHandler 决策树 | `group-buy-market-domain/.../activity/service/trial/factory/DefaultActivityStrategyFactory.java`（RootNode/MarketNode/EndNode） |
+| 模板方法抽取公共流程 | Abstract 基类 | `big-market-domain/.../strategy/service/AbstractRaffleStrategy.java` |
+| 仓储接口（依赖倒置） | Repository 接口 | `group-buy-market-domain/.../trade/adapter/repository/ITradeRepository.java` |
+| 缓存优先仓储实现 | Cache-First Repository | `big-market-infrastructure/.../adapter/repository/StrategyRepository.java`（Redis→DAO→builder 转换→写缓存） |
