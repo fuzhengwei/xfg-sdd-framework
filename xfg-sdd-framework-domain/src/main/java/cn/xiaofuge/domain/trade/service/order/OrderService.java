@@ -1,6 +1,7 @@
 package cn.xiaofuge.domain.trade.service.order;
 
 import cn.xiaofuge.domain.trade.adapter.port.IOrderNoGeneratorPort;
+import cn.xiaofuge.domain.trade.adapter.repository.ICouponRepository;
 import cn.xiaofuge.domain.trade.adapter.repository.IOrderRepository;
 import cn.xiaofuge.domain.trade.service.IOrderService;
 import cn.xiaofuge.domain.trade.model.aggregate.OrderAggregate;
@@ -39,16 +40,26 @@ public class OrderService implements IOrderService {
     @Resource
     private IOrderNoGeneratorPort orderNoGeneratorPort;
 
+    /** 优惠券仓储（用券核销收口） */
+    @Resource
+    private ICouponRepository couponRepository;
+
     /** 价格责任链（Spring 自动收集全部计算器，按 order 升序执行） */
     @Resource
     private List<PriceCalculator> priceCalculators;
 
     @Override
     public OrderAmountValObj calculatePrice(String userId, int unitPrice, int count) {
+        return calculatePrice(userId, unitPrice, count, null);
+    }
+
+    @Override
+    public OrderAmountValObj calculatePrice(String userId, int unitPrice, int count, Long userCouponId) {
         PriceCalculateContext context = PriceCalculateContext.builder()
                 .userId(userId)
                 .unitPrice(unitPrice)
                 .count(count)
+                .userCouponId(userCouponId)
                 .build();
 
         List<PriceCalculator> chain = new ArrayList<>(priceCalculators);
@@ -61,9 +72,12 @@ public class OrderService implements IOrderService {
                 .totalPrice(context.getTotalPrice())
                 .discountPrice(context.getDiscountPrice())
                 .payPrice(context.getPayPrice())
+                .couponId(context.getCouponId())
+                .couponAmount(context.getCouponAmount() == null ? 0 : context.getCouponAmount())
                 .build();
-        log.info("价格责任链计算完成. userId={} payPrice={} discount={} detail={}",
-                userId, amount.getPayPrice(), amount.getDiscountPrice(), context.getDiscountDetail());
+        log.info("价格责任链计算完成. userId={} payPrice={} discount={} couponId={} couponAmount={} detail={}",
+                userId, amount.getPayPrice(), amount.getDiscountPrice(),
+                amount.getCouponId(), amount.getCouponAmount(), context.getDiscountDetail());
         return amount;
     }
 
@@ -77,6 +91,8 @@ public class OrderService implements IOrderService {
                 .status(OrderStatusEnumVO.CREATED)
                 .productCount(command.getCount())
                 .amount(command.getAmount())
+                .couponId(command.getAmount().getCouponId())
+                .couponAmount(command.getAmount().getCouponAmount())
                 .deliveryType(command.getDeliveryType())
                 .remark(command.getRemark())
                 .items(List.of(OrderItemEntity.builder()
@@ -95,6 +111,15 @@ public class OrderService implements IOrderService {
 
         orderRepository.saveOrderLog(OrderLogEntity.of(orderId, null, OrderStatusEnumVO.CREATED,
                 command.getUserId(), "CREATE_ORDER"));
+
+        // 用券核销（下单成功闭环）：UNUSED → USED + 回写核销订单号（优惠快照关联）
+        if (command.getUserCouponId() != null && command.getAmount().getCouponId() != null) {
+            boolean marked = couponRepository.markUsed(command.getUserCouponId(), order.getOrderNo());
+            if (!marked) {
+                log.warn("优惠券核销条件更新未命中（可能并发已核销），下单继续. userCouponId={} orderNo={}",
+                        command.getUserCouponId(), order.getOrderNo());
+            }
+        }
         log.info("订单创建完成. orderNo={} userId={} payPrice={}",
                 order.getOrderNo(), order.getUserId(), order.getAmount().getPayPrice());
         return order;

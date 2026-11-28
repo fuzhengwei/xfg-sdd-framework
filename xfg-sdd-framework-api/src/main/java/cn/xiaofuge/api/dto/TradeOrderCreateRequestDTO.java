@@ -25,4 +25,10 @@ public class TradeOrderCreateRequestDTO {
     /** 备注（可空） */
     private String remark;
 
+    /** 用户券 ID（可选，下单用券） */
+    private Long userCouponId;
+
+    /** 支付渠道（可选，用户选择支付方式：mock/wechat/alipay；为空走部署收银渠道） */
+    private String payChannel;
+
 }

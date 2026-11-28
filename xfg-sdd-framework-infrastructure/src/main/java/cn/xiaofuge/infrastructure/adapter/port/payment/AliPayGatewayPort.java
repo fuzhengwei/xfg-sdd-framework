@@ -3,6 +3,8 @@ package cn.xiaofuge.infrastructure.adapter.port.payment;
 import cn.xiaofuge.domain.payment.adapter.port.IAliPayGatewayPort;
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 import cn.xiaofuge.infrastructure.gateway.payment.alipay.AliPayChannelGateway;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -33,4 +35,14 @@ public class AliPayGatewayPort implements IAliPayGatewayPort {
         return aliPayChannelGateway.parseNotify(payload);
     }
 
+
+    @Override
+    public RefundResultEntity refund(RefundCommandEntity refundCommand) {
+        return aliPayChannelGateway.refund(refundCommand);
+    }
+
+    @Override
+    public NotifyResultEntity queryTradeStatus(String outTradeNo) {
+        return aliPayChannelGateway.queryTradeStatus(outTradeNo);
+    }
 }

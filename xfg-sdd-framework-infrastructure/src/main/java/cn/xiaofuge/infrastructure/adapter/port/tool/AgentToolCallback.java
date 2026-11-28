@@ -1,6 +1,7 @@
 package cn.xiaofuge.infrastructure.adapter.port.tool;
 
 import cn.xiaofuge.domain.agent.service.tool.AbstractAgentTool;
+import cn.xiaofuge.domain.agent.service.tool.ToolContext;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
 
@@ -28,7 +29,7 @@ public class AgentToolCallback implements ToolCallback {
     @Override
     public String call(String toolInput) {
         try {
-            return agentTool.execute(toolInput);
+            return agentTool.execute(toolInput, (ToolContext) null);
         } catch (Exception e) {
             // 异常也是观察：转为文本交回模型
             return "工具执行异常: " + e.getMessage();

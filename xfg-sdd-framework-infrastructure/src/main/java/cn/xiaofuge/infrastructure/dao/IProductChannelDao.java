@@ -10,6 +10,7 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface IProductChannelDao {
 
+    /** 按 SKU 查询渠道交付配置（发货类型 channel_api 时使用） */
     ProductChannelPO queryBySkuId(@Param("skuId") Long skuId);
 
 }

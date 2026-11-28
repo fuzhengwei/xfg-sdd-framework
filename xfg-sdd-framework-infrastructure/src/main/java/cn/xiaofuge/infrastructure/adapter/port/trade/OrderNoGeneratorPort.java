@@ -31,6 +31,11 @@ public class OrderNoGeneratorPort implements IOrderNoGeneratorPort {
 
     @Override
     public String nextOrderNo() {
+        return nextNo(ORDER_NO_PREFIX);
+    }
+
+    @Override
+    public String nextNo(String prefix) {
         String date = new SimpleDateFormat("yyyyMMdd").format(new Date());
         String seqKey = SEQ_KEY_PREFIX + date;
 
@@ -40,7 +45,7 @@ public class OrderNoGeneratorPort implements IOrderNoGeneratorPort {
             redisService.expire(seqKey, SEQ_KEY_EXPIRE_SECONDS, TimeUnit.SECONDS);
         }
 
-        String orderNo = ORDER_NO_PREFIX + date + String.format("%06d", seq);
+        String orderNo = prefix + date + String.format("%06d", seq);
         log.debug("订单号段发号. seqKey={} seq={} orderNo={}", seqKey, seq, orderNo);
         return orderNo;
     }

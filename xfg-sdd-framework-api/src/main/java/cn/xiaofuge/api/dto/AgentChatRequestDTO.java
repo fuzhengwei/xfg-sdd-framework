@@ -30,4 +30,7 @@ public class AgentChatRequestDTO implements Serializable {
     /** 用户输入 */
     private String input;
 
+    /** 会话场景（coding/customer_service 等，决定工具白名单；为空走默认场景） */
+    private String scenario;
+
 }

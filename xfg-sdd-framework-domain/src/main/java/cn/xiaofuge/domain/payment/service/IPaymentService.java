@@ -2,6 +2,8 @@ package cn.xiaofuge.domain.payment.service;
 
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 
 import java.util.Map;
 
@@ -39,5 +41,18 @@ public interface IPaymentService {
      * 按商户单号查支付单；不存在返回 null
      */
     PaymentOrderAggregate queryByMerchantOrderId(String merchantOrderId);
+
+    /**
+     * 渠道退款（按渠道路由策略；未装配渠道回落 Mock）
+     *
+     * @param refundCommand 退款指令（outRefundNo 幂等）
+     */
+    RefundResultEntity refund(RefundCommandEntity refundCommand);
+
+    /**
+     * 主动查询渠道交易状态（回调不可达场景：沙箱联调/漏回调补偿）；
+     * 交易成功返回 success=true + 渠道交易号；未成交 success=false；渠道不支持返回 null
+     */
+    NotifyResultEntity queryTradeStatus(String channelCode, String outTradeNo);
 
 }

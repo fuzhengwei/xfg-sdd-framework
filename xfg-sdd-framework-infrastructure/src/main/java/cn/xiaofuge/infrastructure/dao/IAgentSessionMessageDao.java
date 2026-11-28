@@ -12,11 +12,14 @@ import java.util.List;
 @Mapper
 public interface IAgentSessionMessageDao {
 
+    /** 查询会话最近 N 条消息（按 seq 倒序） */
     List<AgentSessionMessagePO> queryRecentBySessionId(@Param("sessionId") String sessionId,
                                                        @Param("limit") int limit);
 
+    /** 查询会话当前最大序号，无消息返回 null */
     Integer queryMaxSeq(String sessionId);
 
+    /** 新增会话消息 */
     void insert(AgentSessionMessagePO agentSessionMessagePO);
 
 }

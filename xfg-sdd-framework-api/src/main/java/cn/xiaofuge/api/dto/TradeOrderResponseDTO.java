@@ -38,6 +38,12 @@ public class TradeOrderResponseDTO {
     /** 应付总额（分） */
     private Integer payPrice;
 
+    /** 优惠券 ID（优惠快照） */
+    private Long couponId;
+
+    /** 券抵扣金额（分） */
+    private Integer couponAmount;
+
     /** 支付渠道编码 */
     private String payChannelCode;
 

@@ -38,6 +38,9 @@ public class PayNotifyCaseService implements IPayNotifyCaseService {
     @Resource
     private IPayNotifyTaskRepository payNotifyTaskRepository;
 
+    @Resource(name = "payNotifyUpdatePayOrderNode")
+    private cn.xiaofuge.cases.trade.paynotify.node.UpdatePayOrderNode updatePayOrderNode;
+
     @Value("${trade.pay.notify-retry-max:5}")
     private int retryMax;
 
@@ -105,6 +108,29 @@ public class PayNotifyCaseService implements IPayNotifyCaseService {
         }
         log.info("定时任务-支付通知重试完成. scanned={} success={} abandoned={}",
                 tasks.size(), success, abandoned);
+    }
+
+    @Override
+    public NotifyResultEntity confirmPaySuccessFromQuery(String channelCode, NotifyResultEntity queryResult) {
+        // 查单结果经渠道 HTTPS API 取回并验真，免回调验签；从回调树第二节点切入复用级联（幂等可重入）
+        DefaultPayNotifyCaseFactory.DynamicContext dynamicContext =
+                DefaultPayNotifyCaseFactory.DynamicContext.builder().build();
+        dynamicContext.setNotifyResult(queryResult);
+        try {
+            NotifyResultEntity result = updatePayOrderNode.apply(
+                    PayNotifyCommandEntity.builder().channelCode(channelCode).build(), dynamicContext);
+            log.info("主动查询确认支付完成. channel={} merchantOrderId={} channelTradeNo={}",
+                    channelCode, queryResult.getMerchantOrderId(), queryResult.getChannelTradeNo());
+            return result;
+        } catch (cn.xiaofuge.types.exception.AppException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("主动查询确认支付异常. channel={} merchantOrderId={}",
+                    channelCode, queryResult.getMerchantOrderId(), e);
+            throw new cn.xiaofuge.types.exception.AppException(
+                    cn.xiaofuge.types.enums.ResponseCode.UN_ERROR.getCode(),
+                    cn.xiaofuge.types.enums.ResponseCode.UN_ERROR.getInfo(), e);
+        }
     }
 
     /**

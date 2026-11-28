@@ -28,8 +28,9 @@ public abstract class AbstractAgentTool {
     /**
      * 执行工具
      * @param arguments 模型给出的入参 JSON
+     * @param context 宿主下发的执行上下文（userId/场景；业务工具以此做数据归属过滤）
      * @return 观察结果文本（实现内应自行将业务异常转为可读观察文本）
      */
-    public abstract String execute(String arguments) throws Exception;
+    public abstract String execute(String arguments, ToolContext context) throws Exception;
 
 }

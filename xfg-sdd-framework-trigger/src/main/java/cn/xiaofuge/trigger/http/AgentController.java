@@ -123,6 +123,7 @@ public class AgentController {
                 .sessionId(requestDTO.getSessionId())
                 .modelConfigId(requestDTO.getModelConfigId())
                 .input(requestDTO.getInput())
+                .scenario(requestDTO.getScenario())
                 .build();
     }
 

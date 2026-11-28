@@ -10,6 +10,8 @@
         <result column="product_count" property="productCount"/>
         <result column="total_price" property="totalPrice"/>
         <result column="discount_price" property="discountPrice"/>
+        <result column="coupon_id" property="couponId"/>
+        <result column="coupon_amount" property="couponAmount"/>
         <result column="pay_price" property="payPrice"/>
         <result column="pay_channel_code" property="payChannelCode"/>
         <result column="pay_merchant_order_id" property="payMerchantOrderId"/>
@@ -23,7 +25,7 @@
     </resultMap>
 
     <sql id="allColumns">
-        id, order_no, user_id, status, product_count, total_price, discount_price, pay_price,
+        id, order_no, user_id, status, product_count, total_price, discount_price, coupon_id, coupon_amount, pay_price,
         pay_channel_code, pay_merchant_order_id, pay_time, delivery_type, delivery_time, close_time,
         remark, create_time, update_time
     </sql>
@@ -63,9 +65,9 @@
     <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.TradeOrderPO"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO trade_order (order_no, user_id, status, product_count, total_price, discount_price,
-                                 pay_price, delivery_type, remark)
+                                 coupon_id, coupon_amount, pay_price, delivery_type, remark)
         VALUES (#{orderNo}, #{userId}, #{status}, #{productCount}, #{totalPrice}, #{discountPrice},
-                #{payPrice}, #{deliveryType}, #{remark})
+                #{couponId}, #{couponAmount}, #{payPrice}, #{deliveryType}, #{remark})
     </insert>
 
     <update id="updateStatus">

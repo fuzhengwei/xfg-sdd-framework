@@ -12,7 +12,8 @@ public enum OrderStatusEnumVO {
     DELIVERED(30, "已发货"),
     COMPLETED(40, "已完成"),
     CANCELED(50, "已取消"),
-    CLOSED(60, "超时关闭");
+    CLOSED(60, "超时关闭"),
+    REFUNDED(70, "已退款");
 
     private final int code;
     private final String desc;

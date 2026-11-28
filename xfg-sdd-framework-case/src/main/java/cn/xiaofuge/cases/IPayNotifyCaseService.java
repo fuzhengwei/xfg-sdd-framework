@@ -20,4 +20,10 @@ public interface IPayNotifyCaseService {
      */
     void retryWaitingNotifyTasks();
 
+    /**
+     * 主动查询确认支付（回调不可达场景：沙箱联调/漏回调补偿）：
+     * 渠道查单结果（已验真，免验签）直接驱动回调树后半段——支付单幂等流转 → 订单流转 → 发货
+     */
+    NotifyResultEntity confirmPaySuccessFromQuery(String channelCode, NotifyResultEntity queryResult);
+
 }

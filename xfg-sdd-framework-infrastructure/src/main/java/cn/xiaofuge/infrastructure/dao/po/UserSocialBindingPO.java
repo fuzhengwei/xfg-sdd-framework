@@ -16,6 +16,7 @@ import java.util.Date;
 @AllArgsConstructor
 public class UserSocialBindingPO {
 
+    /** 自增主键 */
     private Long id;
     /** 业务用户ID（user.user_id） */
     private String userId;
@@ -25,6 +26,7 @@ public class UserSocialBindingPO {
     private String openId;
     /** 开放平台统一标识（可空） */
     private String unionId;
+    /** 创建时间 */
     private Date createTime;
 
 }

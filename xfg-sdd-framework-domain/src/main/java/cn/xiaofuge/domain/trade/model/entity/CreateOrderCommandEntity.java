@@ -36,7 +36,13 @@ public class CreateOrderCommandEntity {
     /** 金额三元组（CalculatePriceNode 价格链产出） */
     private OrderAmountValObj amount;
 
+    /** 用户券 ID（可选，下单用券并核销） */
+    private Long userCouponId;
+
     /** 备注（可空） */
     private String remark;
+
+    /** 支付渠道（可选，用户选择支付方式：mock/wechat/alipay；为空走部署收银渠道） */
+    private String payChannel;
 
 }

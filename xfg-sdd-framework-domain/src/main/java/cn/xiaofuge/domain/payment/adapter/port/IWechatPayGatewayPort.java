@@ -2,6 +2,8 @@ package cn.xiaofuge.domain.payment.adapter.port;
 
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 
 import java.util.Map;
 
@@ -26,4 +28,15 @@ public interface IWechatPayGatewayPort {
      */
     NotifyResultEntity parseNotify(String payload, Map<String, String> headers);
 
+
+    /**
+     * 渠道退款（outRefundNo 幂等）；渠道拒绝/异常抛出由调用方留痕
+     */
+    RefundResultEntity refund(RefundCommandEntity refundCommand);
+
+    /**
+     * 主动查询交易状态（微信查单 API）：SUCCESS 返回 success=true；
+     * 订单不存在等异常返回 success=false（不抛出，由调用方决定补偿动作）
+     */
+    NotifyResultEntity queryTradeStatus(String outTradeNo);
 }

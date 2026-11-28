@@ -1,6 +1,7 @@
 package cn.xiaofuge.domain.agent.service.tool.impl;
 
 import cn.xiaofuge.domain.agent.service.tool.AbstractAgentTool;
+import cn.xiaofuge.domain.agent.service.tool.ToolContext;
 import cn.xiaofuge.domain.agent.service.tool.ToolInputSchema;
 import cn.xiaofuge.domain.agent.service.tool.ToolSupport;
 import org.springframework.stereotype.Component;
@@ -32,7 +33,7 @@ public class CalculatorAgentTool extends AbstractAgentTool {
     }
 
     @Override
-    public String execute(String arguments) {
+    public String execute(String arguments, ToolContext context) {
         Map<String, Object> args = ToolSupport.parse(arguments);
         String expr = ToolSupport.text(args, "expression").replaceAll("\\s+", "");
         if (!expr.matches("[0-9+\\-*/().]+")) {

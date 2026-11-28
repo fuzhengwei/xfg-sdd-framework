@@ -17,6 +17,11 @@ public interface IOrderService {
     OrderAmountValObj calculatePrice(String userId, int unitPrice, int count);
 
     /**
+     * 价格责任链计算（含用券；userCouponId 为 null 等价于不带券）
+     */
+    OrderAmountValObj calculatePrice(String userId, int unitPrice, int count, Long userCouponId);
+
+    /**
      * 创建订单（含子单快照/流转日志/DB 权威扣库存，仓储事务内完成）
      */
     OrderAggregate createOrder(CreateOrderCommandEntity command);

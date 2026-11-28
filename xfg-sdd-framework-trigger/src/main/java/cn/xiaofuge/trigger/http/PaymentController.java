@@ -35,6 +35,45 @@ public class PaymentController {
     @Resource
     private IPayNotifyCaseService payNotifyCaseService;
 
+    @Resource
+    private cn.xiaofuge.domain.payment.service.IPaymentService paymentService;
+
+    /**
+     * 主动查询交易状态并确认支付（对标参考项目 active_pay_notify）：
+     * 渠道查单（alipay.trade.query / 微信查单）→ 已支付则直接驱动回调树闭环（支付单→订单→发货）。
+     * 场景：沙箱/本地联调回调不可达、生产漏回调补偿。
+     * 调试：POST /api/v1/payment/active-notify/alipay?orderNo=T2026xxxx
+     */
+    @PostMapping("/active-notify/{channel}")
+    public Response<String> activeNotify(@PathVariable("channel") String channel,
+                                         @org.springframework.web.bind.annotation.RequestParam("orderNo") String orderNo) {
+        try {
+            NotifyResultEntity queryResult = paymentService.queryTradeStatus(channel, orderNo);
+            if (queryResult == null) {
+                return Response.<String>builder()
+                        .code(ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getCode())
+                        .info("该渠道不支持主动查询")
+                        .build();
+            }
+            if (!queryResult.isSuccess()) {
+                return Response.<String>builder()
+                        .code(ResponseCode.SUCCESS.getCode())
+                        .info("交易未支付（可支付后重试本接口）")
+                        .data("TRADE_WAIT")
+                        .build();
+            }
+            // 渠道已成交：驱动回调树闭环（幂等，重复调用安全）
+            payNotifyCaseService.confirmPaySuccessFromQuery(channel, queryResult);
+            return Response.<String>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data("TRADE_SUCCESS")
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
     /**
      * 渠道异步回调统一入口（真实渠道验签 + 幂等保障；Mock 渠道经 /trade/order/mock-pay 复用同一回调树）
      * <p>

@@ -2,6 +2,8 @@ package cn.xiaofuge.domain.payment.adapter.port;
 
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 
 /**
  * 支付宝渠道网关端口（domain 定义，infrastructure 实现——同 repository 适配 dao）
@@ -21,4 +23,15 @@ public interface IAliPayGatewayPort {
      */
     NotifyResultEntity parseNotify(String payload);
 
+
+    /**
+     * 渠道退款（outRefundNo 幂等）；渠道拒绝/异常抛出由调用方留痕
+     */
+    RefundResultEntity refund(RefundCommandEntity refundCommand);
+
+    /**
+     * 主动查询交易状态（alipay.trade.query）：TRADE_SUCCESS/FINISHED 返回 success=true；
+     * 交易不存在等查询异常返回 success=false（不抛出，由调用方决定补偿动作）
+     */
+    NotifyResultEntity queryTradeStatus(String outTradeNo);
 }

@@ -44,6 +44,12 @@ public class OrderAggregate {
     /** 金额三元组（单位：分） */
     private OrderAmountValObj amount;
 
+    /** 优惠券 ID（优惠快照，未用券为 null） */
+    private Long couponId;
+
+    /** 券抵扣金额（分，未用券为 0） */
+    private Integer couponAmount;
+
     /** 关联支付单 ID（payment 域商户单号，支付成功回写） */
     private String payMerchantOrderId;
 
@@ -108,6 +114,24 @@ public class OrderAggregate {
         assertStatus(OrderStatusEnumVO.CREATED, "取消");
         this.status = OrderStatusEnumVO.CANCELED;
         this.closeTime = new Date();
+        return true;
+    }
+
+    /**
+     * 退款流转：PAID/DELIVERED → REFUNDED（虚拟商品仅退款，发货产物不收回）
+     * 幂等：已退款直接放行
+     *
+     * @return true 本次流转生效；false 幂等跳过
+     */
+    public boolean refund() {
+        if (status == OrderStatusEnumVO.REFUNDED) {
+            return false;
+        }
+        if (status != OrderStatusEnumVO.PAID && status != OrderStatusEnumVO.DELIVERED) {
+            throw new AppException(ResponseCode.ORDER_STATUS_ERROR.getCode(),
+                    ResponseCode.ORDER_STATUS_ERROR.getInfo() + "（当前: " + status.getDesc() + "，操作: 退款）");
+        }
+        this.status = OrderStatusEnumVO.REFUNDED;
         return true;
     }
 

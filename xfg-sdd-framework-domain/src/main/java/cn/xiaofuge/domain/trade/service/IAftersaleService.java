@@ -1,0 +1,43 @@
+package cn.xiaofuge.domain.trade.service;
+
+import cn.xiaofuge.domain.trade.model.entity.AftersaleEntity;
+
+import java.util.List;
+
+/**
+ * 售后领域服务接口（仅退款）
+ * <p>
+ * 职责：售后单申请校验与落单、退款结果闭环（含订单 REFUNDED 流转）；
+ * 渠道退款执行（payment 域）由 case 编排协调，本服务不做跨域调用。
+ */
+public interface IAftersaleService {
+
+    /**
+     * 申请售后（仅退款，退款额 = 订单应付额）
+     * 校验：订单归属、状态（PAID/DELIVERED 可退）、无处理中售后单（防重复）
+     *
+     * @return 售后单实体（APPLY 状态）
+     */
+    AftersaleEntity apply(String userId, String orderNo, String reason);
+
+    /**
+     * 退款成功闭环：售后单 SUCCESS + 订单 PAID/DELIVERED → REFUNDED（幂等）
+     */
+    void markSuccess(String afterSaleNo, String refundNo);
+
+    /**
+     * 退款失败留痕（售后单 FAILED，可重新申请）
+     */
+    void markFailed(String afterSaleNo, String failReason);
+
+    /**
+     * 按售后单号查询
+     */
+    AftersaleEntity queryByAfterSaleNo(String afterSaleNo);
+
+    /**
+     * 查询用户售后单列表（申请时间倒序）
+     */
+    List<AftersaleEntity> queryByUserId(String userId, int limit);
+
+}

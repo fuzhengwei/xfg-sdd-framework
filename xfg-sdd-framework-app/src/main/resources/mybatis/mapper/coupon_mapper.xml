@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.xiaofuge.infrastructure.dao.ICouponDao">
+
+    <resultMap id="couponMap" type="cn.xiaofuge.infrastructure.dao.po.CouponPO">
+        <id column="id" property="id"/>
+        <result column="coupon_name" property="couponName"/>
+        <result column="deduct_amount" property="deductAmount"/>
+        <result column="min_spend" property="minSpend"/>
+        <result column="total_count" property="totalCount"/>
+        <result column="issued_count" property="issuedCount"/>
+        <result column="valid_start" property="validStart"/>
+        <result column="valid_end" property="validEnd"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <resultMap id="userCouponMap" type="cn.xiaofuge.infrastructure.dao.po.UserCouponPO">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="coupon_id" property="couponId"/>
+        <result column="status" property="status"/>
+        <result column="receive_time" property="receiveTime"/>
+        <result column="use_time" property="useTime"/>
+        <result column="used_order_no" property="usedOrderNo"/>
+        <result column="coupon_name" property="couponName"/>
+        <result column="deduct_amount" property="deductAmount"/>
+        <result column="min_spend" property="minSpend"/>
+    </resultMap>
+
+    <sql id="couponColumns">
+        id, coupon_name, deduct_amount, min_spend, total_count, issued_count,
+        valid_start, valid_end, status, create_time, update_time
+    </sql>
+
+    <sql id="userCouponColumns">
+        uc.id, uc.user_id, uc.coupon_id, uc.status, uc.receive_time, uc.use_time, uc.used_order_no,
+        c.coupon_name, c.deduct_amount, c.min_spend
+    </sql>
+
+    <select id="queryCouponById" resultMap="couponMap">
+        SELECT <include refid="couponColumns"/>
+        FROM coupon
+        WHERE id = #{couponId}
+    </select>
+
+    <select id="queryAvailableCoupons" resultMap="couponMap">
+        SELECT <include refid="couponColumns"/>
+        FROM coupon
+        WHERE status = 'ENABLE'
+          AND valid_start &lt;= NOW()
+          AND valid_end &gt;= NOW()
+          AND issued_count &lt; total_count
+        ORDER BY id ASC
+        LIMIT #{limit}
+    </select>
+
+    <update id="increaseIssuedCount">
+        UPDATE coupon
+        SET issued_count = issued_count + 1
+        WHERE id = #{couponId}
+          AND status = 'ENABLE'
+          AND valid_start &lt;= NOW()
+          AND valid_end &gt;= NOW()
+          AND issued_count &lt; total_count
+    </update>
+
+    <insert id="insertUserCoupon">
+        INSERT INTO user_coupon (user_id, coupon_id, status)
+        VALUES (#{userId}, #{couponId}, 0)
+    </insert>
+
+    <select id="queryByUser" resultMap="userCouponMap">
+        SELECT <include refid="userCouponColumns"/>
+        FROM user_coupon uc
+        LEFT JOIN coupon c ON uc.coupon_id = c.id
+        WHERE uc.user_id = #{userId}
+        <if test="statusCode != null">
+            AND uc.status = #{statusCode}
+        </if>
+        ORDER BY uc.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="queryUserCoupon" resultMap="userCouponMap">
+        SELECT <include refid="userCouponColumns"/>
+        FROM user_coupon uc
+        LEFT JOIN coupon c ON uc.coupon_id = c.id
+        WHERE uc.id = #{userCouponId}
+          AND uc.user_id = #{userId}
+    </select>
+
+    <update id="markUsed">
+        UPDATE user_coupon
+        SET status = 1, use_time = NOW(), used_order_no = #{orderNo}
+        WHERE id = #{userCouponId}
+          AND status = 0
+    </update>
+
+</mapper>

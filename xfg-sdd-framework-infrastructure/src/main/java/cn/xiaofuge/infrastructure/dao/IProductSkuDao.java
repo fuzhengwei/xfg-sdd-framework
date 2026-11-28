@@ -12,8 +12,10 @@ import java.util.List;
 @Mapper
 public interface IProductSkuDao {
 
+    /** 按 SKU ID 查询 */
     ProductSkuPO queryById(@Param("skuId") Long skuId);
 
+    /** 按商品查询 SKU 列表 */
     List<ProductSkuPO> queryByProductId(@Param("productId") Long productId);
 
     /**

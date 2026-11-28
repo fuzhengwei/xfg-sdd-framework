@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.xiaofuge.infrastructure.dao.ITradeAftersaleDao">
+
+    <resultMap id="dataMap" type="cn.xiaofuge.infrastructure.dao.po.TradeAftersalePO">
+        <id column="id" property="id"/>
+        <result column="after_sale_no" property="afterSaleNo"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="user_id" property="userId"/>
+        <result column="refund_amount" property="refundAmount"/>
+        <result column="reason" property="reason"/>
+        <result column="status" property="status"/>
+        <result column="refund_no" property="refundNo"/>
+        <result column="fail_reason" property="failReason"/>
+        <result column="refund_time" property="refundTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, after_sale_no, order_no, user_id, refund_amount, reason, status,
+        refund_no, fail_reason, refund_time, create_time, update_time
+    </sql>
+
+    <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.TradeAftersalePO">
+        INSERT INTO trade_aftersale (after_sale_no, order_no, user_id, refund_amount,
+                                     reason, status)
+        VALUES (#{afterSaleNo}, #{orderNo}, #{userId}, #{refundAmount},
+                #{reason}, #{status})
+    </insert>
+
+    <select id="queryByAfterSaleNo" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM trade_aftersale
+        WHERE after_sale_no = #{afterSaleNo}
+    </select>
+
+    <select id="queryApplyingByOrderNo" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM trade_aftersale
+        WHERE order_no = #{orderNo}
+          AND status = 10
+        LIMIT 1
+    </select>
+
+    <select id="queryByUserId" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM trade_aftersale
+        WHERE user_id = #{userId}
+        ORDER BY create_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <update id="markSuccess">
+        UPDATE trade_aftersale
+        SET status = 20, refund_no = #{refundNo}, refund_time = NOW(), fail_reason = NULL
+        WHERE after_sale_no = #{afterSaleNo}
+    </update>
+
+    <update id="markFailed">
+        UPDATE trade_aftersale
+        SET status = 30, fail_reason = #{failReason}
+        WHERE after_sale_no = #{afterSaleNo} AND status = 10
+    </update>
+
+    <update id="markReject">
+        UPDATE trade_aftersale
+        SET status = 40, fail_reason = #{failReason}
+        WHERE after_sale_no = #{afterSaleNo} AND status = 10
+    </update>
+
+</mapper>

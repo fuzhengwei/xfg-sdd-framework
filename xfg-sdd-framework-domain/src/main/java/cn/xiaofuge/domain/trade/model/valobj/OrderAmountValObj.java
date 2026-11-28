@@ -26,4 +26,10 @@ public class OrderAmountValObj {
     /** 应付总额（单位：分） */
     private Integer payPrice;
 
+    /** 优惠券 ID（优惠快照；未用券为 null） */
+    private Long couponId;
+
+    /** 券抵扣金额（单位：分；未用券为 0） */
+    private Integer couponAmount;
+
 }

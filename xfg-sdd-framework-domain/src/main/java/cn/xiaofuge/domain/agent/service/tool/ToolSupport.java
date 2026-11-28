@@ -85,4 +85,20 @@ public final class ToolSupport {
         }
     }
 
+    /** 金额格式化：领域内金额单位为"分"，观察文本统一转"元"并带单位（null 返回占位符） */
+    public static String yuan(Integer fen) {
+        if (null == fen) {
+            return "—";
+        }
+        return String.format("%.2f 元", fen / 100.0);
+    }
+
+    /** 时间格式化：Date → "yyyy-MM-dd HH:mm"（null 返回占位符） */
+    public static String time(java.util.Date date) {
+        if (null == date) {
+            return "—";
+        }
+        return new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm").format(date);
+    }
+
 }

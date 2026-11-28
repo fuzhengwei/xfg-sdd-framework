@@ -1,0 +1,36 @@
+package cn.xiaofuge.infrastructure.dao;
+
+import cn.xiaofuge.infrastructure.dao.po.TradeAftersalePO;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
+
+/**
+ * 售后单 DAO
+ */
+@Mapper
+public interface ITradeAftersaleDao {
+
+    /** 新增售后单 */
+    void insert(TradeAftersalePO aftersalePO);
+
+    /** 按售后单号查询 */
+    TradeAftersalePO queryByAfterSaleNo(@Param("afterSaleNo") String afterSaleNo);
+
+    /** 订单的处理中售后单（status=10），不存在返回 null */
+    TradeAftersalePO queryApplyingByOrderNo(@Param("orderNo") String orderNo);
+
+    /** 按用户查询售后单列表（倒序，限时条数） */
+    List<TradeAftersalePO> queryByUserId(@Param("userId") String userId, @Param("limit") int limit);
+
+    /** 标记退款成功（状态 20，回写渠道退款单号） */
+    int markSuccess(@Param("afterSaleNo") String afterSaleNo, @Param("refundNo") String refundNo);
+
+    /** 标记退款失败（状态 30，记录失败原因） */
+    int markFailed(@Param("afterSaleNo") String afterSaleNo, @Param("failReason") String failReason);
+
+    /** 标记已拒绝（状态 40，记录拒绝原因） */
+    int markReject(@Param("afterSaleNo") String afterSaleNo, @Param("failReason") String failReason);
+
+}

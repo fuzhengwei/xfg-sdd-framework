@@ -5,6 +5,7 @@ import cn.xiaofuge.cases.agent.factory.DefaultAgentChatCaseFactory;
 import cn.xiaofuge.domain.agent.model.entity.ChatRequestEntity;
 import cn.xiaofuge.domain.agent.model.entity.ChatResponseEntity;
 import cn.xiaofuge.domain.agent.model.entity.ModelInvokeEntity;
+import cn.xiaofuge.domain.agent.service.tool.ToolContext;
 import cn.bugstack.wrench.design.framework.tree.StrategyHandler;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -24,14 +25,22 @@ public class AgentLoopNode extends AbstractAgentChatCaseSupport {
     @Override
     protected ChatResponseEntity doApply(ChatRequestEntity requestParameter,
                                          DefaultAgentChatCaseFactory.DynamicContext dynamicContext) throws Exception {
+        // 场景裁决 + 执行上下文下发：userId 来自请求登录态，scenario 经 yml 配置解析
+        String scenario = agentToolbox.resolveScenario(requestParameter.getScenario());
+        ToolContext toolContext = ToolContext.builder()
+                .userId(requestParameter.getUserId())
+                .scenario(scenario)
+                .build();
+        log.info("Agent Loop 场景裁决. userId={} scenario={}", requestParameter.getUserId(), scenario);
+
         ModelInvokeEntity invoke = ModelInvokeEntity.builder()
                 .modelConfig(dynamicContext.getModelConfig())
                 .systemPrompt(systemPrompt)
                 .messages(dynamicContext.getContextMessages())
-                .tools(agentToolbox.listTools())
+                .tools(agentToolbox.listTools(scenario))
                 .build();
 
-        dynamicContext.setResult(agentLoopService.run(invoke, dynamicContext.getOnDelta()));
+        dynamicContext.setResult(agentLoopService.run(invoke, toolContext, dynamicContext.getOnDelta()));
 
         return router(requestParameter, dynamicContext);
     }

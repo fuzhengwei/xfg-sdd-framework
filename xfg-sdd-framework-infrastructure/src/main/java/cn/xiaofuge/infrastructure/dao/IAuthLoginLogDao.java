@@ -9,6 +9,7 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface IAuthLoginLogDao {
 
+    /** 写入登录日志 */
     void insert(AuthLoginLogPO authLoginLogPO);
 
 }

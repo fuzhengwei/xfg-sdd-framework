@@ -13,4 +13,10 @@ public interface IOrderNoGeneratorPort {
      */
     String nextOrderNo();
 
+    /**
+     * 按业务前缀生成下一单号（格式 prefix + yyyyMMdd + 6 位当日递增序号；
+     * 同一序列池共享（按天递增），售后单等幂等键复用，前缀区分业务）
+     */
+    String nextNo(String prefix);
+
 }

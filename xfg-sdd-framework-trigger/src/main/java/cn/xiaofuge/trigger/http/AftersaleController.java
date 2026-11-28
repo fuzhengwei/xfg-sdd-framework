@@ -1,0 +1,127 @@
+package cn.xiaofuge.trigger.http;
+
+import cn.xiaofuge.api.dto.TradeAftersaleApplyRequestDTO;
+import cn.xiaofuge.api.dto.TradeAftersaleResponseDTO;
+import cn.xiaofuge.api.response.Response;
+import cn.xiaofuge.cases.IAftersaleCaseService;
+import cn.xiaofuge.domain.trade.model.entity.AftersaleEntity;
+import cn.xiaofuge.domain.trade.service.IAftersaleService;
+import cn.xiaofuge.types.common.AuthContext;
+import cn.xiaofuge.types.enums.ResponseCode;
+import cn.xiaofuge.types.exception.AppException;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * 售后（仅退款）接口
+ * <p>
+ * 申请即自动退款（虚拟商品无货可退；人工审核位预留 REJECT 状态）；
+ * 退款成功订单流转 REFUNDED，发货产物（兑换码/API 交付物）不收回（风控近期待办）。
+ */
+@Slf4j
+@RestController
+@CrossOrigin("*")
+@RequestMapping("/api/v1/trade/aftersale")
+public class AftersaleController {
+
+    @Resource
+    private IAftersaleCaseService aftersaleCaseService;
+
+    @Resource
+    private IAftersaleService aftersaleService;
+
+    /**
+     * 申请售后（仅退款）并自动执行渠道退款
+     * 调试：POST /api/v1/trade/aftersale/apply {"orderNo":"T2026...","reason":"不需要了"}
+     */
+    @PostMapping("/apply")
+    public Response<TradeAftersaleResponseDTO> apply(@RequestBody TradeAftersaleApplyRequestDTO requestDTO) {
+        try {
+            String userId = AuthContext.getUserId();
+            log.info("申请售后. userId={} orderNo={} reason={}", userId, requestDTO.getOrderNo(), requestDTO.getReason());
+            AftersaleEntity aftersale = aftersaleCaseService.applyAndRefund(
+                    userId, requestDTO.getOrderNo(), requestDTO.getReason());
+            return buildSuccess(toResponse(aftersale));
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 按售后单号查询（归属校验）
+     */
+    @GetMapping
+    public Response<TradeAftersaleResponseDTO> query(@RequestParam("afterSaleNo") String afterSaleNo) {
+        try {
+            String userId = AuthContext.getUserId();
+            AftersaleEntity aftersale = aftersaleService.queryByAfterSaleNo(afterSaleNo);
+            if (aftersale == null || !Objects.equals(aftersale.getUserId(), userId)) {
+                throw new AppException(ResponseCode.AFTER_SALE_NOT_EXIST.getCode(), ResponseCode.AFTER_SALE_NOT_EXIST.getInfo());
+            }
+            return buildSuccess(toResponse(aftersale));
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 我的售后单列表（申请时间倒序）
+     */
+    @GetMapping("/list")
+    public Response<List<TradeAftersaleResponseDTO>> list(@RequestParam(value = "limit", defaultValue = "20") int limit) {
+        try {
+            List<TradeAftersaleResponseDTO> list = aftersaleService
+                    .queryByUserId(AuthContext.getUserId(), limit)
+                    .stream().map(this::toResponse).toList();
+            return buildSuccess(list);
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    private TradeAftersaleResponseDTO toResponse(AftersaleEntity aftersale) {
+        return TradeAftersaleResponseDTO.builder()
+                .afterSaleNo(aftersale.getAfterSaleNo())
+                .orderNo(aftersale.getOrderNo())
+                .refundAmount(aftersale.getRefundAmount())
+                .reason(aftersale.getReason())
+                .status(aftersale.getStatus() == null ? null : aftersale.getStatus().getCode())
+                .statusDesc(aftersale.getStatus() == null ? null : aftersale.getStatus().getDesc())
+                .refundNo(aftersale.getRefundNo())
+                .failReason(aftersale.getFailReason())
+                .build();
+    }
+
+    private <T> Response<T> buildSuccess(T data) {
+        return Response.<T>builder()
+                .code(ResponseCode.SUCCESS.getCode())
+                .info(ResponseCode.SUCCESS.getInfo())
+                .data(data)
+                .build();
+    }
+
+    private <T> Response<T> buildErrorResponse(Exception e) {
+        if (e instanceof AppException appException) {
+            return Response.<T>builder()
+                    .code(appException.getCode())
+                    .info(appException.getInfo())
+                    .build();
+        }
+        log.error("售后接口未知异常", e);
+        return Response.<T>builder()
+                .code(ResponseCode.UN_ERROR.getCode())
+                .info(ResponseCode.UN_ERROR.getInfo())
+                .build();
+    }
+
+}

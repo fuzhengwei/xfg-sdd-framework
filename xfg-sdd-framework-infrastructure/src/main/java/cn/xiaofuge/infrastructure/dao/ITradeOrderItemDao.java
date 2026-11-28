@@ -12,8 +12,10 @@ import java.util.List;
 @Mapper
 public interface ITradeOrderItemDao {
 
+    /** 按订单查询子单列表 */
     List<TradeOrderItemPO> queryByOrderId(@Param("orderId") Long orderId);
 
+    /** 新增订单子单 */
     void insert(TradeOrderItemPO itemPO);
 
 }

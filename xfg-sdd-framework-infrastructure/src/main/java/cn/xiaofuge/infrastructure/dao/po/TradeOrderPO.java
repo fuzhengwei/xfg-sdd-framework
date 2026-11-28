@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Date;
 
@@ -17,6 +18,7 @@ import java.util.Date;
 @AllArgsConstructor
 public class TradeOrderPO implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /** 自增主键 */
@@ -39,6 +41,12 @@ public class TradeOrderPO implements Serializable {
 
     /** 优惠总额（分） */
     private Integer discountPrice;
+
+    /** 优惠券 ID（优惠快照） */
+    private Long couponId;
+
+    /** 券抵扣金额（分） */
+    private Integer couponAmount;
 
     /** 应付总额（分） */
     private Integer payPrice;

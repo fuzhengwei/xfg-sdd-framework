@@ -3,6 +3,8 @@ package cn.xiaofuge.infrastructure.adapter.port.payment;
 import cn.xiaofuge.domain.payment.adapter.port.IWechatPayGatewayPort;
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 import cn.xiaofuge.infrastructure.gateway.payment.wechat.WechatPayChannelGateway;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -35,4 +37,14 @@ public class WechatPayGatewayPort implements IWechatPayGatewayPort {
         return wechatPayChannelGateway.parseNotify(payload, headers);
     }
 
+
+    @Override
+    public RefundResultEntity refund(RefundCommandEntity refundCommand) {
+        return wechatPayChannelGateway.refund(refundCommand);
+    }
+
+    @Override
+    public NotifyResultEntity queryTradeStatus(String outTradeNo) {
+        return wechatPayChannelGateway.queryTradeStatus(outTradeNo);
+    }
 }

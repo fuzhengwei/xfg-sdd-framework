@@ -80,7 +80,9 @@ public class TradeController {
                     .userId(userId)
                     .skuId(requestDTO.getSkuId())
                     .count(requestDTO.getCount())
+                    .userCouponId(requestDTO.getUserCouponId())
                     .remark(requestDTO.getRemark())
+                    .payChannel(requestDTO.getPayChannel())
                     .build());
 
             return Response.<TradeOrderCreatedResponseDTO>builder()
@@ -239,6 +241,8 @@ public class TradeController {
                 .totalPrice(order.getAmount() == null ? null : order.getAmount().getTotalPrice())
                 .discountPrice(order.getAmount() == null ? null : order.getAmount().getDiscountPrice())
                 .payPrice(order.getAmount() == null ? null : order.getAmount().getPayPrice())
+                .couponId(order.getCouponId())
+                .couponAmount(order.getCouponAmount())
                 .payChannelCode(order.getPayChannelCode())
                 .payTime(order.getPayTime())
                 .deliveryType(order.getDeliveryType())

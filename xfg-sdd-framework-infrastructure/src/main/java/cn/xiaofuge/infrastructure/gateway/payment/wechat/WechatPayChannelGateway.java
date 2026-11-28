@@ -2,6 +2,8 @@ package cn.xiaofuge.infrastructure.gateway.payment.wechat;
 
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 import com.wechat.pay.java.core.RSAAutoCertificateConfig;
 import com.wechat.pay.java.core.notification.NotificationParser;
 import com.wechat.pay.java.core.notification.RequestParam;
@@ -117,6 +119,87 @@ public class WechatPayChannelGateway {
         return new com.wechat.pay.java.service.payments.nativepay.NativePayService.Builder()
                 .config(config())
                 .build();
+    }
+
+    /**
+     * 渠道退款：/v3/refund/domestic/refunds 受理（out_refund_no 幂等）；
+     * 微信退款为异步终态，受理成功即返回（ABNORMAL/CLOSED 状态按失败抛出，由调用方留痕重试）
+     */
+    public RefundResultEntity refund(RefundCommandEntity refundCommand) {
+        com.wechat.pay.java.service.refund.model.CreateRequest createRequest =
+                new com.wechat.pay.java.service.refund.model.CreateRequest();
+        createRequest.setOutTradeNo(refundCommand.getOutTradeNo());
+        createRequest.setOutRefundNo(refundCommand.getOutRefundNo());
+        createRequest.setReason(refundCommand.getReason() == null ? "用户退款" : refundCommand.getReason());
+
+        com.wechat.pay.java.service.refund.model.AmountReq amountReq =
+                new com.wechat.pay.java.service.refund.model.AmountReq();
+        amountReq.setRefund(refundCommand.getRefundAmount().longValue());
+        amountReq.setTotal(refundCommand.getRefundAmount().longValue());
+        amountReq.setCurrency("CNY");
+        createRequest.setAmount(amountReq);
+
+        try {
+            com.wechat.pay.java.service.refund.model.Refund refund =
+                    refundService().create(createRequest);
+            String status = String.valueOf(refund.getStatus());
+            // SUCCESS/PROCESSING 视为受理成功（PROCESSING 由渠道侧继续推进至终态）
+            boolean accepted = "SUCCESS".equals(status) || "PROCESSING".equals(status);
+            log.info("[微信支付] 退款受理. outRefundNo={} outTradeNo={} amount={} status={} refundId={}",
+                    refundCommand.getOutRefundNo(), refundCommand.getOutTradeNo(),
+                    refundCommand.getRefundAmount(), status, refund.getRefundId());
+            if (!accepted) {
+                throw new IllegalStateException("微信退款受理未通过: status=" + status);
+            }
+            return RefundResultEntity.builder()
+                    .channelCode("wechat")
+                    .outRefundNo(refundCommand.getOutRefundNo())
+                    .channelRefundNo(refund.getRefundId())
+                    .success(true)
+                    .build();
+        } catch (com.wechat.pay.java.core.exception.ServiceException e) {
+            log.error("[微信支付] 退款被拒绝. outRefundNo={} code={} message={}",
+                    refundCommand.getOutRefundNo(), e.getErrorCode(), e.getErrorMessage());
+            throw new IllegalStateException("微信退款被拒绝: " + e.getErrorMessage(), e);
+        }
+    }
+
+    private com.wechat.pay.java.service.refund.RefundService refundService() {
+        return new com.wechat.pay.java.service.refund.RefundService.Builder()
+                .config(config())
+                .build();
+    }
+
+    /**
+     * 主动查询交易状态：/v3/pay/transactions/out-trade-no/{outTradeNo}（漏回调补偿场景主动驱动闭环）
+     * <p>
+     * SUCCESS 视为支付成功；订单不存在（NOT_FOUND）等异常返回 success=false，不抛出。
+     */
+    public NotifyResultEntity queryTradeStatus(String outTradeNo) {
+        com.wechat.pay.java.service.payments.nativepay.model.QueryOrderByOutTradeNoRequest queryRequest =
+                new com.wechat.pay.java.service.payments.nativepay.model.QueryOrderByOutTradeNoRequest();
+        queryRequest.setMchid(mchId);
+        queryRequest.setOutTradeNo(outTradeNo);
+        try {
+            com.wechat.pay.java.service.payments.model.Transaction transaction =
+                    nativePayService().queryOrderByOutTradeNo(queryRequest);
+            boolean success = transaction.getTradeState() == Transaction.TradeStateEnum.SUCCESS;
+            log.info("[微信支付] 交易查询. outTradeNo={} transactionId={} tradeState={}",
+                    outTradeNo, transaction.getTransactionId(), transaction.getTradeState());
+            return NotifyResultEntity.builder()
+                    .channelCode("wechat")
+                    .merchantOrderId(outTradeNo)
+                    .channelTradeNo(transaction.getTransactionId())
+                    .success(success)
+                    .build();
+        } catch (com.wechat.pay.java.core.exception.ServiceException e) {
+            log.info("[微信支付] 交易查询未成交/查询失败. outTradeNo={} code={}", outTradeNo, e.getErrorCode());
+            return NotifyResultEntity.builder()
+                    .channelCode("wechat")
+                    .merchantOrderId(outTradeNo)
+                    .success(false)
+                    .build();
+        }
     }
 
     private NotificationParser notificationParser() {

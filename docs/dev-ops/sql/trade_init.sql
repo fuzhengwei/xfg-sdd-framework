@@ -186,3 +186,64 @@ CREATE TABLE IF NOT EXISTS `product_channel` (
     PRIMARY KEY (`id`),
     KEY `idx_sku_id` (`sku_id`)
 ) ENGINE = InnoDB COMMENT = 'API 渠道商品配置表';
+
+-- ============================================================
+-- 交易售后单（仅退款，对标 ruoyi aftersale/PayRefund 合一模型）
+-- 虚拟商品场景无货可退：C 端申请（APPLY）→ case 编排渠道退款 → SUCCESS/FAILED；
+-- 退款成功订单流转 REFUNDED；同一订单同一时刻仅允许一张处理中的售后单。
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `trade_aftersale` (
+    `id`              BIGINT        NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+    `after_sale_no`   VARCHAR(32)   NOT NULL COMMENT '售后单号（幂等键）',
+    `order_no`        VARCHAR(32)   NOT NULL COMMENT '关联订单号',
+    `user_id`         VARCHAR(64)   NOT NULL COMMENT '申请用户',
+    `refund_amount`   INT           NOT NULL COMMENT '退款金额（分）',
+    `reason`          VARCHAR(256)  NULL COMMENT '退款原因',
+    `status`          TINYINT       NOT NULL DEFAULT 10 COMMENT '10申请中 20已退款 30退款失败 40已拒绝',
+    `refund_no`       VARCHAR(64)   NULL COMMENT '渠道退款单号',
+    `fail_reason`     VARCHAR(512)  NULL COMMENT '失败原因',
+    `refund_time`     DATETIME      NULL COMMENT '退款完成时间',
+    `create_time`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '申请时间',
+    `update_time`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_after_sale_no` (`after_sale_no`),
+    KEY `idx_order_no` (`order_no`),
+    KEY `idx_user_id` (`user_id`)
+) ENGINE = InnoDB COMMENT = '交易售后单（仅退款）';
+
+-- ============================================================
+-- 优惠券（满减）+ 用户券 + 订单优惠快照（对标 ruoyi promotion/coupon 最小集）
+-- 领券防超发：UPDATE coupon SET issued_count=issued_count+1 WHERE issued_count<total_count 条件更新；
+-- 用券核销：下单成功后 user_coupon → USED 并回写订单号；trade_order 落 coupon_id/coupon_amount 快照。
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `coupon` (
+    `id`            BIGINT        NOT NULL AUTO_INCREMENT COMMENT '券 ID',
+    `coupon_name`   VARCHAR(64)   NOT NULL COMMENT '券名称',
+    `deduct_amount` INT           NOT NULL COMMENT '抵扣金额（分）',
+    `min_spend`     INT           NOT NULL DEFAULT 0 COMMENT '使用门槛（分，0=无门槛）',
+    `total_count`   INT           NOT NULL COMMENT '发放总量',
+    `issued_count`  INT           NOT NULL DEFAULT 0 COMMENT '已发放数量',
+    `valid_start`   DATETIME      NOT NULL COMMENT '生效时间',
+    `valid_end`     DATETIME      NOT NULL COMMENT '失效时间',
+    `status`        VARCHAR(16)   NOT NULL DEFAULT 'ENABLE' COMMENT 'ENABLE 发放中 / DISABLE 停发',
+    `create_time`   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`)
+) ENGINE = InnoDB COMMENT = '优惠券（满减）';
+
+CREATE TABLE IF NOT EXISTS `user_coupon` (
+    `id`            BIGINT       NOT NULL AUTO_INCREMENT COMMENT '用户券 ID',
+    `user_id`       VARCHAR(64)  NOT NULL COMMENT '持有人',
+    `coupon_id`     BIGINT       NOT NULL COMMENT '券 ID',
+    `status`        TINYINT      NOT NULL DEFAULT 0 COMMENT '0未使用 1已使用 2已过期',
+    `receive_time`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '领取时间',
+    `use_time`      DATETIME     NULL COMMENT '核销时间',
+    `used_order_no` VARCHAR(32)  NULL COMMENT '核销订单号（优惠快照关联）',
+    PRIMARY KEY (`id`),
+    KEY `idx_user_id` (`user_id`, `status`),
+    KEY `idx_coupon_id` (`coupon_id`)
+) ENGINE = InnoDB COMMENT = '用户优惠券';
+
+ALTER TABLE trade_order
+    ADD COLUMN coupon_id BIGINT NULL COMMENT '优惠券 ID（优惠快照）' AFTER discount_price,
+    ADD COLUMN coupon_amount INT NOT NULL DEFAULT 0 COMMENT '券抵扣金额（分）' AFTER coupon_id;

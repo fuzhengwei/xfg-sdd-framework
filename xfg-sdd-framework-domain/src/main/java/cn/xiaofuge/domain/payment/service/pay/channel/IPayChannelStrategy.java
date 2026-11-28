@@ -2,6 +2,8 @@ package cn.xiaofuge.domain.payment.service.pay.channel;
 
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 import cn.xiaofuge.domain.payment.model.valobj.PaymentChannelEnumVO;
 
 import java.util.Map;
@@ -32,5 +34,19 @@ public interface IPayChannelStrategy {
      * @param headers 回调 HTTP 头（微信 V3 验签材料；Mock/支付宝可为 null）
      */
     NotifyResultEntity parseNotify(String payload, Map<String, String> headers);
+
+    /**
+     * 渠道退款：按商户退款单号发起（outRefundNo 幂等，重复调用渠道返回同一结果）；
+     * 渠道拒绝/异常由网关抛出，调用方（case 编排）留痕失败原因
+     */
+    RefundResultEntity refund(RefundCommandEntity refundCommand);
+
+    /**
+     * 主动查询渠道交易状态（alipay.trade.query / 微信查单 API）：
+     * 渠道未成交返回 success=false；交易成功返回 success=true + 渠道交易号，
+     * 用于回调不可达场景（本地联调/沙箱/漏回调补偿）主动驱动支付闭环。
+     * 不支持查询的渠道（mock）返回 null。
+     */
+    NotifyResultEntity queryTradeStatus(String outTradeNo);
 
 }

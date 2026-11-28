@@ -3,6 +3,8 @@ package cn.xiaofuge.infrastructure.adapter.port.payment;
 import cn.xiaofuge.domain.payment.adapter.port.IMockPayGatewayPort;
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 import cn.xiaofuge.infrastructure.gateway.payment.mock.MockPayChannelGateway;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -30,4 +32,9 @@ public class MockPayGatewayPort implements IMockPayGatewayPort {
         return mockPayChannelGateway.parseNotify(payload);
     }
 
+
+    @Override
+    public RefundResultEntity refund(RefundCommandEntity refundCommand) {
+        return mockPayChannelGateway.refund(refundCommand);
+    }
 }

@@ -12,10 +12,13 @@ import java.util.Date;
 @Mapper
 public interface IPaymentOrderDao {
 
+    /** 按支付商户单号查询 */
     PaymentOrderPO queryByMerchantOrderId(@Param("merchantOrderId") String merchantOrderId);
 
+    /** 新增统一支付单（WAITING） */
     void insert(PaymentOrderPO orderPO);
 
+    /** 回写预支付信息（渠道编码 + 渠道预支付凭据） */
     int updatePrepayInfo(@Param("id") Long id,
                          @Param("channelCode") String channelCode,
                          @Param("prepayInfo") String prepayInfo);

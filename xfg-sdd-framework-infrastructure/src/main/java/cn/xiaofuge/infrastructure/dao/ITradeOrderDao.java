@@ -13,8 +13,10 @@ import java.util.List;
 @Mapper
 public interface ITradeOrderDao {
 
+    /** 按订单号查询 */
     TradeOrderPO queryByOrderNo(@Param("orderNo") String orderNo);
 
+    /** 分页查询用户订单（按创建时间倒序） */
     List<TradeOrderPO> queryPageByUser(@Param("userId") String userId,
                                        @Param("offset") int offset, @Param("size") int size);
 
@@ -29,6 +31,7 @@ public interface ITradeOrderDao {
      */
     List<TradeOrderPO> queryPaidUnDeliveredOrderList(@Param("size") int size);
 
+    /** 新增订单 */
     void insert(TradeOrderPO orderPO);
 
     /**

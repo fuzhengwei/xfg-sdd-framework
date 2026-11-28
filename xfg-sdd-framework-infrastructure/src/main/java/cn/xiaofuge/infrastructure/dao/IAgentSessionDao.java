@@ -9,8 +9,10 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface IAgentSessionDao {
 
+    /** 按会话ID查询 */
     AgentSessionPO queryBySessionId(String sessionId);
 
+    /** 新增会话 */
     void insert(AgentSessionPO agentSessionPO);
 
 }

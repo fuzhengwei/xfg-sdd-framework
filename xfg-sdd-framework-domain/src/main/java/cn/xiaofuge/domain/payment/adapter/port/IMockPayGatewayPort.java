@@ -2,6 +2,8 @@ package cn.xiaofuge.domain.payment.adapter.port;
 
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 
 /**
  * Mock 渠道网关端口（domain 定义，infrastructure 实现——同 repository 适配 dao）
@@ -20,4 +22,9 @@ public interface IMockPayGatewayPort {
      */
     NotifyResultEntity parseNotify(String payload);
 
+
+    /**
+     * 渠道退款（outRefundNo 幂等）；渠道拒绝/异常抛出由调用方留痕
+     */
+    RefundResultEntity refund(RefundCommandEntity refundCommand);
 }

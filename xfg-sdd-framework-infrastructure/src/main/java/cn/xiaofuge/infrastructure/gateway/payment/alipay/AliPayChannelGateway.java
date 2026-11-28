@@ -2,12 +2,18 @@ package cn.xiaofuge.infrastructure.gateway.payment.alipay;
 
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 import com.alipay.api.AlipayApiException;
 import com.alipay.api.AlipayClient;
 import com.alipay.api.DefaultAlipayClient;
 import com.alipay.api.internal.util.AlipaySignature;
 import com.alipay.api.request.AlipayTradePrecreateRequest;
+import com.alipay.api.request.AlipayTradeQueryRequest;
+import com.alipay.api.request.AlipayTradeRefundRequest;
 import com.alipay.api.response.AlipayTradePrecreateResponse;
+import com.alipay.api.response.AlipayTradeQueryResponse;
+import com.alipay.api.response.AlipayTradeRefundResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -122,6 +128,86 @@ public class AliPayChannelGateway {
         } catch (AlipayApiException e) {
             log.error("[支付宝] 回调验签 SDK 异常", e);
             throw new IllegalStateException("支付宝回调验签异常: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 渠道退款：alipay.trade.refund 同步受理（out_request_no 即商户退款单号，幂等）
+     */
+    public RefundResultEntity refund(RefundCommandEntity refundCommand) {
+        try {
+            String refundAmount = BigDecimal.valueOf(refundCommand.getRefundAmount())
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP).toPlainString();
+            AlipayTradeRefundRequest request = new AlipayTradeRefundRequest();
+            request.setBizContent("{" +
+                    "\"out_trade_no\":\"" + refundCommand.getOutTradeNo() + "\"," +
+                    "\"refund_amount\":\"" + refundAmount + "\"," +
+                    "\"out_request_no\":\"" + refundCommand.getOutRefundNo() + "\"," +
+                    "\"refund_reason\":\"" + (refundCommand.getReason() == null ? "用户退款" : refundCommand.getReason()) + "\"" +
+                    "}");
+
+            AlipayTradeRefundResponse response = client().execute(request);
+            boolean success = response != null && response.isSuccess();
+            log.info("[支付宝] 退款受理. outRefundNo={} outTradeNo={} amount={} success={} fundChange={}",
+                    refundCommand.getOutRefundNo(), refundCommand.getOutTradeNo(), refundAmount,
+                    success, success ? response.getFundChange() : "n/a");
+            if (!success) {
+                throw new IllegalStateException("支付宝退款失败: "
+                        + (response == null ? "空响应" : response.getSubMsg()));
+            }
+            return RefundResultEntity.builder()
+                    .channelCode("alipay")
+                    .outRefundNo(refundCommand.getOutRefundNo())
+                    .channelRefundNo(response.getTradeNo())
+                    .success(true)
+                    .build();
+        } catch (AlipayApiException e) {
+            log.error("[支付宝] 退款 SDK 异常. outRefundNo={}", refundCommand.getOutRefundNo(), e);
+            throw new IllegalStateException("支付宝退款 SDK 异常: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 主动查询交易状态：alipay.trade.query（沙箱联调/漏回调补偿场景主动驱动闭环）
+     * <p>
+     * TRADE_SUCCESS / TRADE_FINISHED 视为支付成功；交易不存在（ACQ.TRADE_NOT_EXIST）
+     * 等查询异常返回 success=false，不抛出（查询失败不代表未支付，由调用方决定补偿动作）。
+     */
+    public NotifyResultEntity queryTradeStatus(String outTradeNo) {
+        AlipayTradeQueryRequest request = new AlipayTradeQueryRequest();
+        request.setBizContent("{" +
+                "\"out_trade_no\":\"" + outTradeNo + "\"" +
+                "}");
+        try {
+            AlipayTradeQueryResponse response = client().execute(request);
+            if (response == null || !response.isSuccess()) {
+                log.info("[支付宝] 交易查询未成交/查询失败. outTradeNo={} code={} subMsg={}",
+                        outTradeNo,
+                        response == null ? "null" : response.getSubCode(),
+                        response == null ? "null" : response.getSubMsg());
+                return NotifyResultEntity.builder()
+                        .channelCode("alipay")
+                        .merchantOrderId(outTradeNo)
+                        .success(false)
+                        .build();
+            }
+            String tradeStatus = response.getTradeStatus();
+            boolean success = "TRADE_SUCCESS".equals(tradeStatus) || "TRADE_FINISHED".equals(tradeStatus);
+            log.info("[支付宝] 交易查询成功. outTradeNo={} tradeNo={} tradeStatus={} success={}",
+                    outTradeNo, response.getTradeNo(), tradeStatus, success);
+            return NotifyResultEntity.builder()
+                    .channelCode("alipay")
+                    .merchantOrderId(outTradeNo)
+                    .channelTradeNo(response.getTradeNo())
+                    .success(success)
+                    .build();
+        } catch (AlipayApiException e) {
+            log.error("[支付宝] 交易查询 SDK 异常. outTradeNo={}", outTradeNo, e);
+            return NotifyResultEntity.builder()
+                    .channelCode("alipay")
+                    .merchantOrderId(outTradeNo)
+                    .success(false)
+                    .build();
         }
     }
 

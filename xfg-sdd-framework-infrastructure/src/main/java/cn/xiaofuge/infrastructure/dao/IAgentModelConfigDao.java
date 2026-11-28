@@ -11,8 +11,10 @@ import java.util.List;
 @Mapper
 public interface IAgentModelConfigDao {
 
+    /** 按主键查询 */
     AgentModelConfigPO queryById(Long id);
 
+    /** 按用户查询模型配置列表 */
     List<AgentModelConfigPO> queryByUserId(String userId);
 
 }

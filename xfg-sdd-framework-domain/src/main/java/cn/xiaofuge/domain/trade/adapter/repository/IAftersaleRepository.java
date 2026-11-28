@@ -1,0 +1,48 @@
+package cn.xiaofuge.domain.trade.adapter.repository;
+
+import cn.xiaofuge.domain.trade.model.entity.AftersaleEntity;
+import cn.xiaofuge.domain.trade.model.valobj.AftersaleStatusEnumVO;
+
+import java.util.List;
+
+/**
+ * 售后单仓储接口（domain 定义，infrastructure 适配 trade_aftersale 表）
+ */
+public interface IAftersaleRepository {
+
+    /**
+     * 保存售后单（新申请，APPLY 状态）
+     */
+    AftersaleEntity save(AftersaleEntity aftersale);
+
+    /**
+     * 按售后单号查询
+     */
+    AftersaleEntity queryByAfterSaleNo(String afterSaleNo);
+
+    /**
+     * 查询订单的处理中售后单（APPLY 状态，防重复申请）；不存在返回 null
+     */
+    AftersaleEntity queryApplyingByOrderNo(String orderNo);
+
+    /**
+     * 查询用户的售后单列表（按申请时间倒序）
+     */
+    List<AftersaleEntity> queryByUserId(String userId, int limit);
+
+    /**
+     * 标记退款成功
+     */
+    void markSuccess(String afterSaleNo, String refundNo);
+
+    /**
+     * 标记退款失败（可重新申请）
+     */
+    void markFailed(String afterSaleNo, String failReason);
+
+    /**
+     * 标记拒绝（预留人工审核）
+     */
+    void markReject(String afterSaleNo, String failReason);
+
+}

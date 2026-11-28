@@ -39,6 +39,10 @@ public enum ResponseCode {
     ORDER_CREATE_ERROR("2105", "下单失败，请稍后再试"),
     DELIVERY_FAIL("2106", "发货失败，请联系客服处理"),
     CODE_POOL_EMPTY("2107", "兑换码库存不足，发货失败"),
+    AFTER_SALE_REPEAT("2108", "已有处理中的售后单，请勿重复申请"),
+    AFTER_SALE_NOT_EXIST("2109", "售后单不存在"),
+    COUPON_NOT_EXIST("2110", "优惠券不存在"),
+    COUPON_NOT_AVAILABLE("2111", "优惠券不可用（已使用/过期/门槛不足）"),
 
     // 支付域错误码（2200 段）
     PAY_ORDER_NOT_EXIST("2201", "支付单不存在"),

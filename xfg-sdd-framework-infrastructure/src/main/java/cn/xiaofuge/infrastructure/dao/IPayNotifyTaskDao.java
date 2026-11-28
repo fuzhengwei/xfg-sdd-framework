@@ -12,8 +12,10 @@ import java.util.List;
 @Mapper
 public interface IPayNotifyTaskDao {
 
+    /** 新增留痕记录（WAITING） */
     void insert(PayNotifyTaskPO taskPO);
 
+    /** 标记成功（终态 1） */
     int markSuccess(@Param("id") Long id);
 
     /**
@@ -26,6 +28,7 @@ public interface IPayNotifyTaskDao {
                  @Param("retryDelayMinutes") int retryDelayMinutes,
                  @Param("abandon") boolean abandon);
 
+    /** 查询待处理/重试任务（next_retry_time 已到期的 WAITING 记录，限时条数） */
     List<PayNotifyTaskPO> queryWaiting(@Param("limit") int limit);
 
 }

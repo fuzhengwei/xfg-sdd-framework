@@ -3,6 +3,8 @@ package cn.xiaofuge.domain.payment.service.pay.channel.impl;
 import cn.xiaofuge.domain.payment.adapter.port.IMockPayGatewayPort;
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 import cn.xiaofuge.domain.payment.model.valobj.PaymentChannelEnumVO;
 import cn.xiaofuge.domain.payment.service.pay.channel.IPayChannelStrategy;
 import jakarta.annotation.Resource;
@@ -40,4 +42,15 @@ public class MockPayChannelStrategy implements IPayChannelStrategy {
         return mockPayGatewayPort.parseNotify(payload);
     }
 
+
+    @Override
+    public RefundResultEntity refund(RefundCommandEntity refundCommand) {
+        return mockPayGatewayPort.refund(refundCommand);
+    }
+
+    @Override
+    public NotifyResultEntity queryTradeStatus(String outTradeNo) {
+        // Mock 渠道无外部交易可查（支付闭环走 mock-pay 接口），返回 null 表示不支持
+        return null;
+    }
 }

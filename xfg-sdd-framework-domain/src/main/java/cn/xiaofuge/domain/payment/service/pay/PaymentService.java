@@ -3,6 +3,8 @@ package cn.xiaofuge.domain.payment.service.pay;
 import cn.xiaofuge.domain.payment.adapter.repository.IPaymentOrderRepository;
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 import cn.xiaofuge.domain.payment.model.valobj.PaymentChannelEnumVO;
 import cn.xiaofuge.domain.payment.model.valobj.PaymentStatusEnumVO;
 import cn.xiaofuge.domain.payment.service.IPaymentService;
@@ -116,6 +118,25 @@ public class PaymentService implements IPaymentService {
     @Override
     public PaymentOrderAggregate queryByMerchantOrderId(String merchantOrderId) {
         return paymentOrderRepository.queryByMerchantOrderId(merchantOrderId);
+    }
+
+    @Override
+    public RefundResultEntity refund(RefundCommandEntity refundCommand) {
+        RefundResultEntity result = route(refundCommand.getChannelCode()).refund(refundCommand);
+        log.info("渠道退款受理. channel={} outRefundNo={} outTradeNo={} amount={} success={} channelRefundNo={}",
+                refundCommand.getChannelCode(), refundCommand.getOutRefundNo(), refundCommand.getOutTradeNo(),
+                refundCommand.getRefundAmount(), result.isSuccess(), result.getChannelRefundNo());
+        return result;
+    }
+
+    @Override
+    public NotifyResultEntity queryTradeStatus(String channelCode, String outTradeNo) {
+        NotifyResultEntity result = route(channelCode).queryTradeStatus(outTradeNo);
+        log.info("渠道交易状态查询. channel={} outTradeNo={} success={} channelTradeNo={}",
+                channelCode, outTradeNo,
+                result == null ? "不支持" : result.isSuccess(),
+                result == null ? "-" : result.getChannelTradeNo());
+        return result;
     }
 
     /**

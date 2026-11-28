@@ -34,10 +34,12 @@ public class CalculatePriceNode extends AbstractTradeOrderCaseSupport {
         OrderAmountValObj amount = orderService.calculatePrice(
                 requestParameter.getUserId(),
                 dynamicContext.getSku().getPrice(),
-                requestParameter.getCount());
+                requestParameter.getCount(),
+                requestParameter.getUserCouponId());
         dynamicContext.setAmount(amount);
-        log.info("交易下单-算价完成. totalPrice={} discount={} payPrice={}",
-                amount.getTotalPrice(), amount.getDiscountPrice(), amount.getPayPrice());
+        log.info("交易下单-算价完成. totalPrice={} discount={} payPrice={} couponId={} couponAmount={}",
+                amount.getTotalPrice(), amount.getDiscountPrice(), amount.getPayPrice(),
+                amount.getCouponId(), amount.getCouponAmount());
 
         return router(requestParameter, dynamicContext);
     }

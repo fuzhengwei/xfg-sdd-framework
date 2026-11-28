@@ -19,6 +19,9 @@ public class PriceCalculateContext {
     /** 下单用户（会员折扣路由依据） */
     private String userId;
 
+    /** 用户券 ID（可选，传入即尝试用券；校验失败抛异常拒绝下单） */
+    private Long userCouponId;
+
     /** SKU 单价快照（单位：分） */
     private Integer unitPrice;
 
@@ -36,5 +39,11 @@ public class PriceCalculateContext {
 
     /** 优惠明细描述（审计/展示用，链上追加） */
     private String discountDetail;
+
+    /** 优惠券 ID（券计算器装配，优惠快照落单用） */
+    private Long couponId;
+
+    /** 券抵扣金额（单位：分，优惠快照落单用） */
+    private Integer couponAmount;
 
 }

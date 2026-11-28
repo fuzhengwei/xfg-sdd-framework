@@ -2,6 +2,8 @@ package cn.xiaofuge.infrastructure.gateway.payment.mock;
 
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -34,6 +36,21 @@ public class MockPayChannelGateway {
                 .channelCode("mock")
                 .merchantOrderId(merchantOrderId)
                 .channelTradeNo(payload)
+                .success(true)
+                .build();
+    }
+
+    /**
+     * Mock 退款：即时受理成功（联调链路用），渠道退款单号由商户退款单号派生
+     */
+    public RefundResultEntity refund(RefundCommandEntity refundCommand) {
+        String channelRefundNo = "MOCKREFUND-" + refundCommand.getOutRefundNo();
+        log.info("[Mock 支付] 退款受理成功. outRefundNo={} outTradeNo={} amount={}",
+                refundCommand.getOutRefundNo(), refundCommand.getOutTradeNo(), refundCommand.getRefundAmount());
+        return RefundResultEntity.builder()
+                .channelCode("mock")
+                .outRefundNo(refundCommand.getOutRefundNo())
+                .channelRefundNo(channelRefundNo)
                 .success(true)
                 .build();
     }

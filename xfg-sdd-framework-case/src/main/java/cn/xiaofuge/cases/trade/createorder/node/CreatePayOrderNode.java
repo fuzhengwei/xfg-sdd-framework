@@ -15,6 +15,7 @@ import cn.xiaofuge.domain.trade.model.entity.CreateOrderCommandEntity;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import jakarta.annotation.Resource;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -34,11 +35,14 @@ public class CreatePayOrderNode extends AbstractTradeOrderCaseSupport {
     protected OrderCreatedValObj doApply(CreateOrderCommandEntity requestParameter,
                                               DefaultTradeOrderCaseFactory.DynamicContext dynamicContext) throws Exception {
         var order = dynamicContext.getOrder();
+        // 支付渠道：用户选择优先（payChannel 合法性由 payment 域校验），为空走部署收银渠道
+        String channel = StringUtils.isBlank(requestParameter.getPayChannel())
+                ? payChannel : requestParameter.getPayChannel().trim().toLowerCase();
         PaymentOrderAggregate paymentOrder = paymentService.createPaymentOrder(
                 order.getOrderNo(),
                 order.getUserId(),
                 order.getAmount().getPayPrice(),
-                payChannel);
+                channel);
         dynamicContext.setPaymentOrder(paymentOrder);
         log.info("交易下单-支付单创建成功. orderNo={} prepayInfo={}", order.getOrderNo(), paymentOrder.getPrepayInfo());
 
