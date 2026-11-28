@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="cn.xiaofuge.ai.infrastructure.dao.IAgentSessionDao">
+<mapper namespace="cn.xiaofuge.infrastructure.dao.IAgentSessionDao">
 
-    <resultMap id="dataMap" type="cn.xiaofuge.ai.infrastructure.dao.po.AgentSessionPO">
+    <resultMap id="dataMap" type="cn.xiaofuge.infrastructure.dao.po.AgentSessionPO">
         <id column="id" property="id"/>
         <result column="session_id" property="sessionId"/>
         <result column="user_id" property="userId"/>
@@ -19,7 +19,7 @@
         WHERE session_id = #{sessionId}
     </select>
 
-    <insert id="insert" parameterType="cn.xiaofuge.ai.infrastructure.dao.po.AgentSessionPO">
+    <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.AgentSessionPO">
         INSERT INTO agent_session (session_id, user_id, title, model_config_id, status)
         VALUES (#{sessionId}, #{userId}, #{title}, #{modelConfigId}, #{status})
     </insert>

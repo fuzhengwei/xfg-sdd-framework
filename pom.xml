@@ -2,7 +2,7 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>cn.xiaofuge.ai</groupId>
+    <groupId>cn.xiaofuge</groupId>
     <artifactId>xfg-sdd-framework</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
@@ -21,7 +21,7 @@
         <repository>
             <id>nexus-aliyun</id>
             <name>nexus-aliyun</name>
-            <url>http://maven.aliyun.com/nexus/content/groups/public/</url>
+            <url>https://maven.aliyun.com/repository/public</url>
             <releases>
                 <enabled>true</enabled>
             </releases>
@@ -147,32 +147,32 @@
 
             <!-- 工程模块 -->
             <dependency>
-                <groupId>cn.xiaofuge.ai</groupId>
+                <groupId>cn.xiaofuge</groupId>
                 <artifactId>xfg-sdd-framework-api</artifactId>
                 <version>1.0-SNAPSHOT</version>
             </dependency>
             <dependency>
-                <groupId>cn.xiaofuge.ai</groupId>
+                <groupId>cn.xiaofuge</groupId>
                 <artifactId>xfg-sdd-framework-domain</artifactId>
                 <version>1.0-SNAPSHOT</version>
             </dependency>
             <dependency>
-                <groupId>cn.xiaofuge.ai</groupId>
+                <groupId>cn.xiaofuge</groupId>
                 <artifactId>xfg-sdd-framework-infrastructure</artifactId>
                 <version>1.0-SNAPSHOT</version>
             </dependency>
             <dependency>
-                <groupId>cn.xiaofuge.ai</groupId>
+                <groupId>cn.xiaofuge</groupId>
                 <artifactId>xfg-sdd-framework-types</artifactId>
                 <version>1.0-SNAPSHOT</version>
             </dependency>
             <dependency>
-                <groupId>cn.xiaofuge.ai</groupId>
+                <groupId>cn.xiaofuge</groupId>
                 <artifactId>xfg-sdd-framework-trigger</artifactId>
                 <version>1.0-SNAPSHOT</version>
             </dependency>
             <dependency>
-                <groupId>cn.xiaofuge.ai</groupId>
+                <groupId>cn.xiaofuge</groupId>
                 <artifactId>xfg-sdd-framework-case</artifactId>
                 <version>1.0-SNAPSHOT</version>
             </dependency>
@@ -184,11 +184,13 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.0</version>
+                <version>3.13.0</version>
                 <configuration>
                     <source>${java.version}</source>
                     <target>${java.version}</target>
                     <encoding>${project.build.sourceEncoding}</encoding>
+                    <!-- JDK 23+ 默认禁用 classpath 注解处理器（Lombok），显式开启 -->
+                    <proc>full</proc>
                 </configuration>
             </plugin>
             <plugin>

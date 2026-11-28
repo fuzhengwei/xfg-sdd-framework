@@ -1,0 +1,41 @@
+# ============================================================
+# 认证场景配置：JWT / 短信 / 社交登录
+# 只放场景结构与默认策略（provider 默认 Mock）；各环境凭据值
+# 在 application-dev/prod/test.yml 提供（同 DB_USERNAME 方式），不在此重复
+# ============================================================
+
+auth:
+  jwt:
+    # 密钥值在各环境配置文件/环境变量提供（AUTH_JWT_SECRET），缺失或为空拒绝启动
+    secret: ${AUTH_JWT_SECRET}
+    access-token-expire-minutes: 30
+    refresh-token-expire-days: 7
+
+  # 短信验证码渠道：mock（验证码落日志，dev 联调） / aliyun（阿里云真实发送）
+  sms:
+    provider: mock
+    aliyun:
+      access-key-id: ${ALIYUN_SMS_ACCESS_KEY_ID}
+      access-key-secret: ${ALIYUN_SMS_ACCESS_KEY_SECRET}
+      # 短信签名（需在阿里云控制台审核通过）
+      sign-name: ${ALIYUN_SMS_SIGN_NAME}
+      # 验证码模板（模板变量为 ${code}）
+      template-code: ${ALIYUN_SMS_TEMPLATE_CODE}
+
+  # 微信登录渠道矩阵（每渠道独立开关：mock / wx，未配置回落 Mock 兜底）
+  wechat:
+    # 小程序登录（code2Session，wx.login() 授权码直传）
+    mini-app:
+      provider: mock
+      app-id: ${WECHAT_MINI_APP_ID}
+      app-secret: ${WECHAT_MINI_APP_SECRET}
+    # 开放平台扫码登录（PC 网站应用 snsapi_login，配合 /social-auth-url 获取扫码页地址）
+    open:
+      provider: mock
+      app-id: ${WECHAT_OPEN_APP_ID}
+      app-secret: ${WECHAT_OPEN_APP_SECRET}
+    # 公众号网页授权（H5 snsapi_userinfo，配合 /social-auth-url 获取授权页地址）
+    mp:
+      provider: mock
+      app-id: ${WECHAT_MP_APP_ID}
+      app-secret: ${WECHAT_MP_APP_SECRET}

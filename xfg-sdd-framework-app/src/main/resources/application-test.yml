@@ -1,41 +1,39 @@
-server:
-  port: 8091
+# ============================================================
+# test 环境值：测试环境数据库 / Redis / 认证渠道凭据
+# 场景通用配置见 config/datasource.yml、config/redis.yml、config/auth.yml
+# 此处键即为 config 场景文件中 ${...} 占位符的取值来源
+# ============================================================
 
-# 线程池配置
-thread:
-  pool:
-    executor:
-      config:
-        core-pool-size: 20
-        max-pool-size: 50
-        keep-alive-time: 5000
-        block-queue-size: 5000
-        policy: CallerRunsPolicy
+DB_USERNAME: root
+DB_PASSWORD: 12345678
+DB_URL: jdbc:mysql://127.0.0.1:3306/xfg_sdd_framework_test?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
 
-# 数据库配置
-#spring:
-#  datasource:
-#    username: root
-#    password: 123456
-#    url: jdbc:mysql://127.0.0.1:3306/xfg_sdd_framework?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
-#    driver-class-name: com.mysql.cj.jdbc.Driver
-#  hikari:
-#    pool-name: Retail_HikariCP
-#    minimum-idle: 15 #最小空闲连接数量
-#    idle-timeout: 180000 #空闲连接存活最大时间，默认600000（10分钟）
-#    maximum-pool-size: 25 #连接池最大连接数，默认是10
-#    auto-commit: true  #此属性控制从池返回的连接的默认自动提交行为,默认值：true
-#    max-lifetime: 1800000 #此属性控制池中连接的最长生命周期，值0表示无限生命周期，默认1800000即30分钟
-#    connection-timeout: 30000 #数据库连接超时时间,默认30秒，即30000
-#    connection-test-query: SELECT 1
-#  type: com.zaxxer.hikari.HikariDataSource
+REDIS_HOST: 127.0.0.1
+REDIS_PORT: 6379
+REDIS_PASSWORD:
 
-#mybatis:
-#  mapper-locations: classpath:/mybatis/mapper/*.xml
-#  config-location:  classpath:/mybatis/config/mybatis-config.xml
+# JWT 密钥（测试环境；CI 可用环境变量覆盖）
+AUTH_JWT_SECRET: dev-only-secret-change-me
+
+# 阿里云短信凭据（test 渠道为 Mock 不需要真实值；联调真实渠道时填入或环境变量覆盖）
+ALIYUN_SMS_ACCESS_KEY_ID:
+ALIYUN_SMS_ACCESS_KEY_SECRET:
+ALIYUN_SMS_SIGN_NAME:
+ALIYUN_SMS_TEMPLATE_CODE:
+
+# 微信渠道凭据（test 渠道为 Mock 不需要真实值；联调真实渠道时填入或环境变量覆盖）
+WECHAT_MINI_APP_ID:
+WECHAT_MINI_APP_SECRET:
+WECHAT_OPEN_APP_ID:
+WECHAT_OPEN_APP_SECRET:
+WECHAT_MP_APP_ID:
+WECHAT_MP_APP_SECRET:
 
 # 日志
 logging:
   level:
     root: info
   config: classpath:logback-spring.xml
+
+# test 渠道策略：默认保持 Mock（验证码落日志、mock:{openId} 约定），
+# 需要真实渠道联调时在此覆盖 provider（如 auth.sms.provider: aliyun）

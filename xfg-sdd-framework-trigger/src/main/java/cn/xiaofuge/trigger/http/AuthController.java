@@ -1,0 +1,269 @@
+package cn.xiaofuge.trigger.http;
+
+import cn.xiaofuge.api.dto.AuthLoginRequestDTO;
+import cn.xiaofuge.api.dto.AuthLoginResponseDTO;
+import cn.xiaofuge.api.dto.AuthRegisterRequestDTO;
+import cn.xiaofuge.api.dto.AuthRefreshTokenRequestDTO;
+import cn.xiaofuge.api.dto.AuthSocialAuthorizeUrlResponseDTO;
+import cn.xiaofuge.api.dto.AuthUserInfoResponseDTO;
+import cn.xiaofuge.api.response.Response;
+import cn.xiaofuge.cases.IAuthLoginCaseService;
+import cn.xiaofuge.domain.auth.model.entity.AuthTokenEntity;
+import cn.xiaofuge.domain.auth.model.entity.LoginCommandEntity;
+import cn.xiaofuge.domain.auth.model.entity.RegisterCommandEntity;
+import cn.xiaofuge.domain.auth.model.entity.UserEntity;
+import cn.xiaofuge.domain.auth.service.IAuthService;
+import cn.xiaofuge.types.common.AuthContext;
+import cn.xiaofuge.types.enums.ResponseCode;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 认证登录入站适配器
+ * <p>
+ * 职责：DTO 校验与转换 → 轻量能力直调 Domain（注册/发码/刷新/登出/用户信息）、
+ * 登录主流程调 Case 层（wrench 策略树）→ 包装 Response；不做任何业务逻辑。
+ */
+@Slf4j
+@RestController
+@CrossOrigin
+@RequestMapping("/api/v1/auth")
+public class AuthController {
+
+    private static final String AUTH_HEADER = "Authorization";
+    private static final String BEARER_PREFIX = "Bearer ";
+
+    @Resource
+    private IAuthLoginCaseService authLoginCaseService;
+
+    @Resource
+    private IAuthService authService;
+
+    /**
+     * 注册（账号密码）
+     * <p>
+     * 调试：{"username":"xiaofuge","password":"123456","nickname":"小傅哥"}
+     */
+    @PostMapping("/register")
+    public Response<String> register(@RequestBody AuthRegisterRequestDTO requestDTO, HttpServletRequest request) {
+        try {
+            log.info("用户注册. username={}", requestDTO.getUsername());
+
+            RegisterCommandEntity command = RegisterCommandEntity.builder()
+                    .username(requestDTO.getUsername())
+                    .password(requestDTO.getPassword())
+                    .nickname(requestDTO.getNickname())
+                    .phone(requestDTO.getPhone())
+                    .ip(clientIp(request))
+                    .build();
+            String userId = authService.register(command);
+
+            return Response.<String>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(userId)
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 统一登录入口（loginType 路由：password / sms / social_wechat / social_wechat_open / social_wechat_mp / qrcode）
+     * <p>
+     * 调试：{"loginType":"password","username":"xiaofuge","password":"123456"}
+     */
+    @PostMapping("/login")
+    public Response<AuthLoginResponseDTO> login(@RequestBody AuthLoginRequestDTO requestDTO, HttpServletRequest request) {
+        try {
+            log.info("用户登录. loginType={}", requestDTO.getLoginType());
+
+            LoginCommandEntity command = buildLoginCommand(requestDTO, request);
+            AuthTokenEntity authToken = authLoginCaseService.login(command);
+
+            return Response.<AuthLoginResponseDTO>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(toLoginResponse(authToken))
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 社交授权跳转地址（匿名可访问）
+     * <p>
+     * 开放平台扫码 / 公众号网页授权场景先取授权 URL 引导用户；
+     * 授权完成回调携带授权码后，走统一登录接口完成登录。
+     * 调试：GET /api/v1/auth/social-auth-url?platform=social_wechat_open&redirectUri=https://example.com/callback
+     */
+    @GetMapping("/social-auth-url")
+    public Response<AuthSocialAuthorizeUrlResponseDTO> socialAuthUrl(@RequestParam("platform") String platform,
+                                                                     @RequestParam(value = "redirectUri", required = false) String redirectUri) {
+        try {
+            log.info("获取社交授权地址. platform={} redirectUri={}", platform, redirectUri);
+            String authorizeUrl = authService.buildSocialAuthorizeUrl(platform, redirectUri);
+
+            return Response.<AuthSocialAuthorizeUrlResponseDTO>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(AuthSocialAuthorizeUrlResponseDTO.builder()
+                            .authorizeUrl(authorizeUrl)
+                            .build())
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 发送短信验证码
+     * <p>
+     * 调试：{"phone":"13800008000"}；Mock 渠道验证码打日志
+     */
+    @PostMapping("/sms/send-code")
+    public Response<Boolean> sendSmsCode(@RequestBody AuthLoginRequestDTO requestDTO) {
+        try {
+            log.info("发送短信验证码. phone={}", requestDTO.getPhone());
+            authService.sendSmsCode(requestDTO.getPhone());
+
+            return Response.<Boolean>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(true)
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 刷新令牌（旋转续期）
+     */
+    @PostMapping("/refresh-token")
+    public Response<AuthLoginResponseDTO> refreshToken(@RequestBody AuthRefreshTokenRequestDTO requestDTO) {
+        try {
+            log.info("刷新令牌");
+            AuthTokenEntity authToken = authService.refreshToken(requestDTO.getRefreshToken());
+
+            return Response.<AuthLoginResponseDTO>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(toLoginResponse(authToken))
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 登出（需鉴权）
+     */
+    @PostMapping("/logout")
+    public Response<Boolean> logout(@RequestHeader(value = AUTH_HEADER, required = false) String authorization) {
+        try {
+            String accessToken = extractToken(authorization);
+            log.info("用户登出");
+            authService.logout(accessToken);
+
+            return Response.<Boolean>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(true)
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 当前登录用户信息（需鉴权）
+     */
+    @GetMapping("/user-info")
+    public Response<AuthUserInfoResponseDTO> userInfo() {
+        try {
+            String userId = AuthContext.getUserId();
+            log.info("查询用户信息. userId={}", userId);
+            UserEntity user = authService.userInfo(userId);
+
+            return Response.<AuthUserInfoResponseDTO>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(AuthUserInfoResponseDTO.builder()
+                            .userId(user.getUserId())
+                            .username(user.getUsername())
+                            .nickname(user.getNickname())
+                            .phone(user.getPhone())
+                            .status(user.getStatus() == null ? null : user.getStatus().getCode())
+                            .build())
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    // ---------------- 内部支撑 ----------------
+
+    private LoginCommandEntity buildLoginCommand(AuthLoginRequestDTO requestDTO, HttpServletRequest request) {
+        return LoginCommandEntity.builder()
+                .loginType(requestDTO.getLoginType())
+                .username(requestDTO.getUsername())
+                .password(requestDTO.getPassword())
+                .phone(requestDTO.getPhone())
+                .smsCode(requestDTO.getSmsCode())
+                .socialCode(requestDTO.getSocialCode())
+                .qrTicket(requestDTO.getQrTicket())
+                .ip(clientIp(request))
+                .build();
+    }
+
+    private AuthLoginResponseDTO toLoginResponse(AuthTokenEntity authToken) {
+        return AuthLoginResponseDTO.builder()
+                .accessToken(authToken.getAccessToken())
+                .refreshToken(authToken.getRefreshToken())
+                .expiresInMinutes(30)
+                .userId(authToken.getUserId())
+                .build();
+    }
+
+    private String extractToken(String authorization) {
+        if (StringUtils.isBlank(authorization) || !authorization.startsWith(BEARER_PREFIX)) {
+            return null;
+        }
+        return authorization.substring(BEARER_PREFIX.length());
+    }
+
+    private String clientIp(HttpServletRequest request) {
+        String ip = request.getHeader("X-Forwarded-For");
+        return StringUtils.isBlank(ip) ? request.getRemoteAddr() : StringUtils.split(ip, ",")[0].trim();
+    }
+
+    /**
+     * AppException → 业务错误码；未知异常 → 0001 统一文案（不泄露内部细节）
+     */
+    private <T> Response<T> buildErrorResponse(Exception e) {
+        if (e instanceof cn.xiaofuge.types.exception.AppException appException) {
+            return Response.<T>builder()
+                    .code(appException.getCode())
+                    .info(appException.getInfo())
+                    .build();
+        }
+        log.error("认证接口未知异常", e);
+        return Response.<T>builder()
+                .code(ResponseCode.UN_ERROR.getCode())
+                .info(ResponseCode.UN_ERROR.getInfo())
+                .build();
+    }
+
+}

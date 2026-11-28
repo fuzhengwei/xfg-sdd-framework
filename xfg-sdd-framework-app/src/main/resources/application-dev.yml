@@ -1,59 +1,39 @@
-server:
-  port: 8091
+# ============================================================
+# dev 环境值：本地数据库 / Redis / 认证渠道凭据
+# 场景通用配置见 config/datasource.yml、config/redis.yml、config/auth.yml
+# 此处键即为 config 场景文件中 ${...} 占位符的取值来源
+# ============================================================
 
-# 线程池配置
-thread:
-  pool:
-    executor:
-      config:
-        core-pool-size: 20
-        max-pool-size: 50
-        keep-alive-time: 5000
-        block-queue-size: 5000
-        policy: CallerRunsPolicy
+DB_USERNAME: root
+DB_PASSWORD: 12345678
+DB_URL: jdbc:mysql://127.0.0.1:3306/xfg_sdd_framework?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
 
-# 数据库配置；启动时配置数据库资源信息
-spring:
-  datasource:
-    username: root
-    password: 12345678
-    url: jdbc:mysql://127.0.0.1:3306/xfg_sdd_framework?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    type: com.zaxxer.hikari.HikariDataSource
-    hikari:
-      pool-name: Retail_HikariCP
-      minimum-idle: 15 #最小空闲连接数量
-      idle-timeout: 180000 #空闲连接存活最大时间，默认600000（10分钟）
-      maximum-pool-size: 25 #连接池最大连接数，默认是10
-      auto-commit: true  #此属性控制从池返回的连接的默认自动提交行为,默认值：true
-      max-lifetime: 1800000 #此属性控制池中连接的最长生命周期，值0表示无限生命周期，默认1800000即30分钟
-      connection-timeout: 30000 #数据库连接超时时间,默认30秒，即30000
-      connection-test-query: SELECT 1
+REDIS_HOST: 127.0.0.1
+REDIS_PORT: 6379
+REDIS_PASSWORD:
 
-# MyBatis 配置
-mybatis:
-  mapper-locations: classpath:/mybatis/mapper/*.xml
-  config-location:  classpath:/mybatis/config/mybatis-config.xml
+# JWT 密钥（仅本地开发用，生产必须环境变量注入）
+AUTH_JWT_SECRET: dev-only-secret-change-me
 
-# Agent 配置
-agent:
-  # Agent Loop 步数熔断
-  loop:
-    max-rounds: 10
-  # 护栏配置
-  guard:
-    max-input-length: 2000
-    sensitive-words: root,rm -rf,drop database
-  # 历史压缩：mode = sliding(滑动窗口) / summary(模型摘要)
-  compact:
-    mode: sliding
-    window-size: 16
-  # 上下文历史窗口
-  history:
-    window-size: 16
+# 阿里云短信凭据（dev 渠道为 Mock 不需要真实值；切 aliyun 时填入或环境变量覆盖）
+ALIYUN_SMS_ACCESS_KEY_ID:
+ALIYUN_SMS_ACCESS_KEY_SECRET:
+ALIYUN_SMS_SIGN_NAME:
+ALIYUN_SMS_TEMPLATE_CODE:
+
+# 微信渠道凭据（dev 渠道为 Mock 不需要真实值；切 wx 时填入或环境变量覆盖）
+WECHAT_MINI_APP_ID:
+WECHAT_MINI_APP_SECRET:
+WECHAT_OPEN_APP_ID:
+WECHAT_OPEN_APP_SECRET:
+WECHAT_MP_APP_ID:
+WECHAT_MP_APP_SECRET:
 
 # 日志
 logging:
   level:
     root: info
   config: classpath:logback-spring.xml
+
+# dev 渠道策略：不覆盖 provider，保持 config/auth.yml 默认 Mock
+# （验证码落日志、社交 mock:{openId} 约定，便于本地联调）

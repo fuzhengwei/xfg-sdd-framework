@@ -2,7 +2,7 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>cn.xiaofuge.ai</groupId>
+        <groupId>cn.xiaofuge</groupId>
         <artifactId>xfg-sdd-framework</artifactId>
         <version>1.0-SNAPSHOT</version>
     </parent>
@@ -13,6 +13,38 @@
         <dependency>
             <groupId>org.mybatis.spring.boot</groupId>
             <artifactId>mybatis-spring-boot-starter</artifactId>
+        </dependency>
+
+        <!-- Redis：登录态/验证码/扫码票据承载 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
+        <!-- 阿里云短信真实渠道（激活条件：auth.sms.provider=aliyun） -->
+        <dependency>
+            <groupId>com.aliyun</groupId>
+            <artifactId>dysmsapi20170525</artifactId>
+            <version>3.1.1</version>
+        </dependency>
+
+        <!-- WxJava 微信小程序：code2Session 登录（激活条件：auth.wechat.mini-app.provider=wx） -->
+        <dependency>
+            <groupId>com.github.binarywang</groupId>
+            <artifactId>weixin-java-miniapp</artifactId>
+            <version>4.8.0</version>
+        </dependency>
+
+        <!-- JustAuth：微信开放平台扫码/公众号网页授权 OAuth 统一封装（对齐 ruoyi 技术选型） -->
+        <dependency>
+            <groupId>me.zhyd.oauth</groupId>
+            <artifactId>JustAuth</artifactId>
+            <version>1.16.7</version>
+        </dependency>
+        <dependency>
+            <groupId>com.squareup.okhttp3</groupId>
+            <artifactId>okhttp</artifactId>
+            <version>4.12.0</version>
         </dependency>
 
         <!-- Spring AI：模型调用技术栈（版本由根 pom BOM 管理） -->
@@ -32,7 +64,7 @@
 
         <!-- 系统模块 -->
         <dependency>
-            <groupId>cn.xiaofuge.ai</groupId>
+            <groupId>cn.xiaofuge</groupId>
             <artifactId>xfg-sdd-framework-domain</artifactId>
         </dependency>
     </dependencies>

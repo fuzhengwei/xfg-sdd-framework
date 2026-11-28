@@ -1,0 +1,24 @@
+# ============================================================
+# 框架场景配置：服务端口 / 线程池 / MyBatis
+# 环境差异（连接池参数、日志）在 application-{profile}.yml 覆盖
+# ============================================================
+
+# 服务端口（可通过环境变量 SERVER_PORT 覆盖）
+server:
+  port: ${SERVER_PORT:8091}
+
+# 线程池配置
+thread:
+  pool:
+    executor:
+      config:
+        core-pool-size: 20
+        max-pool-size: 50
+        keep-alive-time: 5000
+        block-queue-size: 5000
+        policy: CallerRunsPolicy
+
+# MyBatis 配置
+mybatis:
+  mapper-locations: classpath:/mybatis/mapper/*.xml
+  config-location: classpath:/mybatis/config/mybatis-config.xml

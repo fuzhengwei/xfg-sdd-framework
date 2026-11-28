@@ -1,0 +1,72 @@
+package cn.xiaofuge.domain.auth.service;
+
+import cn.xiaofuge.domain.auth.model.aggregate.UserAggregate;
+import cn.xiaofuge.domain.auth.model.entity.AuthTokenEntity;
+import cn.xiaofuge.domain.auth.model.entity.LoginCommandEntity;
+import cn.xiaofuge.domain.auth.model.entity.RegisterCommandEntity;
+import cn.xiaofuge.domain.auth.model.entity.UserEntity;
+
+/**
+ * 认证领域服务接口
+ * <p>
+ * 轻量能力（注册/发码/用户信息）由 trigger 直接调用；登录主流程
+ * 由 case 层 wrench 策略树编排，仅经由本接口的 verifyIdentity 进入策略路由。
+ */
+public interface IAuthService {
+
+    /**
+     * 身份校验（统一登录入口）：按 loginType 路由登录策略，校验凭据
+     *
+     * @return 用户聚合
+     */
+    UserAggregate verifyIdentity(LoginCommandEntity command);
+
+    /**
+     * 注册用户（用户名唯一校验 + BCrypt 加密 + 创建）
+     *
+     * @return 业务用户ID
+     */
+    String register(RegisterCommandEntity command);
+
+    /**
+     * 发送短信验证码（60s 频控，验证码 Redis 5 分钟有效）
+     */
+    void sendSmsCode(String phone);
+
+    /**
+     * 查询用户安全视图（剥离凭据）
+     */
+    UserEntity userInfo(String userId);
+
+    /**
+     * 签发双令牌（校验凭据通过后调用）
+     */
+    AuthTokenEntity issueToken(UserAggregate user);
+
+    /**
+     * 构建社交授权跳转地址（开放平台扫码 / 公众号网页授权需先引导用户授权）
+     *
+     * @param platform    社交平台标识（social_wechat_open / social_wechat_mp）
+     * @param redirectUri 授权完成后的回调地址
+     * @return 授权跳转地址；平台未配置返回 null
+     */
+    String buildSocialAuthorizeUrl(String platform, String redirectUri);
+
+    /**
+     * 刷新令牌（旋转续期：旧 refresh 作废，签发新令牌对）
+     */
+    AuthTokenEntity refreshToken(String refreshToken);
+
+    /**
+     * 登出（删除当前访问令牌登录态与刷新令牌白名单）
+     */
+    void logout(String accessToken);
+
+    /**
+     * 校验访问令牌（拦截器调用）：验签 + 过期 + Redis 登录态
+     *
+     * @return 业务用户ID；无效抛 AppException（TOKEN_EXPIRED / TOKEN_INVALID）
+     */
+    String validateAccessToken(String accessToken);
+
+}
