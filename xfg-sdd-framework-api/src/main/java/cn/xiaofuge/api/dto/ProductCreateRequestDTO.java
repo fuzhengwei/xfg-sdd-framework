@@ -1,0 +1,54 @@
+package cn.xiaofuge.api.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+/**
+ * 商品创建请求（管理侧）
+ * <p>
+ * 调试：{"productName":"星球年度会员","description":"知识星球一年期会员","deliveryType":"virtual_code",
+ *        "skus":[{"skuName":"标准版","price":9900,"marketPrice":19900,"stock":100}]}
+ */
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class ProductCreateRequestDTO {
+
+    /** 商品名称 */
+    private String productName;
+
+    /** 商品描述 */
+    private String description;
+
+    /** 默认发货类型：virtual_code/virtual_rights/express */
+    private String deliveryType;
+
+    /** SKU 列表 */
+    private List<SkuItemDTO> skus;
+
+    @Data
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class SkuItemDTO {
+
+        /** 规格名称 */
+        private String skuName;
+
+        /** 售价（单位：分） */
+        private Integer price;
+
+        /** 市场价（单位：分） */
+        private Integer marketPrice;
+
+        /** 初始库存 */
+        private Integer stock;
+
+    }
+
+}

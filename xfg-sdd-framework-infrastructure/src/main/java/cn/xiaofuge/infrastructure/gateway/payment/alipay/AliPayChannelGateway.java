@@ -1,0 +1,160 @@
+package cn.xiaofuge.infrastructure.gateway.payment.alipay;
+
+import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
+import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import com.alipay.api.AlipayApiException;
+import com.alipay.api.AlipayClient;
+import com.alipay.api.DefaultAlipayClient;
+import com.alipay.api.internal.util.AlipaySignature;
+import com.alipay.api.request.AlipayTradePrecreateRequest;
+import com.alipay.api.response.AlipayTradePrecreateResponse;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * 支付宝渠道网关（官方 SDK 真实实现）
+ * <p>
+ * 对接支付宝开放平台：当面付扫码预支付（alipay.trade.precreate，返回二维码串）
+ * 与异步通知 RSA2 验签解析（out_trade_no/trade_no/trade_status）。
+ * 激活条件 trade.pay.channel=alipay（渠道策略控制，未激活不装配）；
+ * 凭据经环境变量注入（config/payment.yml 占位符）。
+ */
+@Slf4j
+@Component
+@ConditionalOnProperty(name = "trade.pay.channel", havingValue = "alipay")
+public class AliPayChannelGateway {
+
+    @Value("${trade.pay.alipay.app-id}")
+    private String appId;
+
+    /** 应用私钥（PKCS8，环境变量注入，换行可用 \n 转义） */
+    @Value("${trade.pay.alipay.private-key}")
+    private String privateKey;
+
+    /** 支付宝公钥（验签用，非应用公钥） */
+    @Value("${trade.pay.alipay.alipay-public-key}")
+    private String alipayPublicKey;
+
+    @Value("${trade.pay.alipay.gateway-url:https://openapi.alipay.com/gateway.do}")
+    private String gatewayUrl;
+
+    /** 异步通知地址（必须外网可达，否则收不到回调） */
+    @Value("${trade.pay.alipay.notify-url:}")
+    private String notifyUrl;
+
+    /** SDK 客户端无状态可复用（懒加载 + 双重检查） */
+    private volatile AlipayClient client;
+
+    /**
+     * 预支付下单：alipay.trade.precreate 扫码支付，返回二维码串（prepayInfo 即收款码内容）
+     */
+    public String prepay(PaymentOrderAggregate paymentOrder) {
+        try {
+            AlipayTradePrecreateRequest request = new AlipayTradePrecreateRequest();
+            request.setNotifyUrl(notifyUrl);
+
+            // BizContent 用 JSON 组装（SDK 对象对嵌套字段支持更繁，金额单位 分 → 元 两位小数）
+            String totalAmount = BigDecimal.valueOf(paymentOrder.getAmount())
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP).toPlainString();
+            request.setBizContent("{" +
+                    "\"out_trade_no\":\"" + paymentOrder.getMerchantOrderId() + "\"," +
+                    "\"total_amount\":\"" + totalAmount + "\"," +
+                    "\"subject\":\"" + paymentOrder.getMerchantOrderId() + "\"" +
+                    "}");
+
+            AlipayTradePrecreateResponse response = client().execute(request);
+            if (response == null || !response.isSuccess()) {
+                log.error("[支付宝] 预支付失败. merchantOrderId={} code={} msg={} subMsg={}",
+                        paymentOrder.getMerchantOrderId(),
+                        response == null ? "null" : response.getCode(),
+                        response == null ? "null" : response.getMsg(),
+                        response == null ? "null" : response.getSubMsg());
+                throw new IllegalStateException("支付宝预支付失败: "
+                        + (response == null ? "空响应" : response.getSubMsg()));
+            }
+            log.info("[支付宝] 预支付成功. merchantOrderId={} qrCodeLen={}",
+                    paymentOrder.getMerchantOrderId(), response.getQrCode().length());
+            return response.getQrCode();
+        } catch (AlipayApiException e) {
+            log.error("[支付宝] 预支付 SDK 异常. merchantOrderId={}", paymentOrder.getMerchantOrderId(), e);
+            throw new IllegalStateException("支付宝预支付 SDK 异常: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 异步通知验签与解析：RSA2 验签（支付宝公钥）→ 校验 trade_status → 提取商户单号/渠道交易号
+     * <p>
+     * 支付宝通知为 application/x-www-form-urlencoded 表单串（异步通知协议）。
+     */
+    public NotifyResultEntity parseNotify(String payload) {
+        Map<String, String> params = parseFormParams(payload);
+        try {
+            // RSA2 验签；失败直接拒绝（防伪造回调资金风险）
+            boolean signVerified = AlipaySignature.rsaCheckV1(params, alipayPublicKey, "UTF-8", "RSA2");
+            if (!signVerified) {
+                log.error("[支付宝] 回调验签失败. outTradeNo={}", params.get("out_trade_no"));
+                throw new IllegalStateException("支付宝回调验签失败");
+            }
+
+            String outTradeNo = params.get("out_trade_no");
+            String tradeNo = params.get("trade_no");
+            String tradeStatus = params.get("trade_status");
+            // TRADE_SUCCESS / TRADE_FINISHED 均视为支付成功（后者支持退款后终态）
+            boolean success = "TRADE_SUCCESS".equals(tradeStatus) || "TRADE_FINISHED".equals(tradeStatus);
+            log.info("[支付宝] 回调验签通过. outTradeNo={} tradeNo={} tradeStatus={} success={}",
+                    outTradeNo, tradeNo, tradeStatus, success);
+
+            return NotifyResultEntity.builder()
+                    .channelCode("alipay")
+                    .merchantOrderId(outTradeNo)
+                    .channelTradeNo(tradeNo)
+                    .success(success)
+                    .build();
+        } catch (AlipayApiException e) {
+            log.error("[支付宝] 回调验签 SDK 异常", e);
+            throw new IllegalStateException("支付宝回调验签异常: " + e.getMessage(), e);
+        }
+    }
+
+    private AlipayClient client() {
+        if (client == null) {
+            synchronized (this) {
+                if (client == null) {
+                    client = new DefaultAlipayClient(gatewayUrl, appId, privateKey, "json",
+                            "UTF-8", alipayPublicKey, "RSA2");
+                }
+            }
+        }
+        return client;
+    }
+
+    /**
+     * 解析 form-urlencoded 表单串为参数 Map（值做 URL 解码，验签用原文 Map）
+     */
+    private Map<String, String> parseFormParams(String payload) {
+        Map<String, String> params = new HashMap<>();
+        if (payload == null || payload.isBlank()) {
+            return params;
+        }
+        for (String pair : payload.split("&")) {
+            int idx = pair.indexOf('=');
+            if (idx <= 0) {
+                continue;
+            }
+            String key = URLDecoder.decode(pair.substring(0, idx), StandardCharsets.UTF_8);
+            String value = URLDecoder.decode(pair.substring(idx + 1), StandardCharsets.UTF_8);
+            params.put(key, value);
+        }
+        return params;
+    }
+
+}

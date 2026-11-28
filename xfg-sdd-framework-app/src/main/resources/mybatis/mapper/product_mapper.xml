@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.xiaofuge.infrastructure.dao.IProductDao">
+
+    <resultMap id="dataMap" type="cn.xiaofuge.infrastructure.dao.po.ProductPO">
+        <id column="id" property="id"/>
+        <result column="product_name" property="productName"/>
+        <result column="description" property="description"/>
+        <result column="delivery_type" property="deliveryType"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <resultMap id="skuMap" type="cn.xiaofuge.infrastructure.dao.po.ProductSkuPO">
+        <id column="id" property="id"/>
+        <result column="product_id" property="productId"/>
+        <result column="sku_name" property="skuName"/>
+        <result column="price" property="price"/>
+        <result column="market_price" property="marketPrice"/>
+        <result column="stock" property="stock"/>
+        <result column="sales" property="sales"/>
+        <result column="delivery_type" property="deliveryType"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, product_name, description, delivery_type, status, create_time, update_time
+    </sql>
+
+    <select id="queryById" parameterType="java.lang.Long" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM product
+        WHERE id = #{productId}
+    </select>
+
+    <select id="queryOnShelfPage" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM product
+        WHERE status = 'ON_SHELF'
+        ORDER BY id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.ProductPO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO product (product_name, description, delivery_type, status)
+        VALUES (#{productName}, #{description}, #{deliveryType}, #{status})
+    </insert>
+
+    <insert id="insertSku" parameterType="cn.xiaofuge.infrastructure.dao.po.ProductSkuPO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO product_sku (product_id, sku_name, price, market_price, stock, sales, delivery_type)
+        VALUES (#{productId}, #{skuName}, #{price}, #{marketPrice}, #{stock}, #{sales}, #{deliveryType})
+    </insert>
+
+</mapper>

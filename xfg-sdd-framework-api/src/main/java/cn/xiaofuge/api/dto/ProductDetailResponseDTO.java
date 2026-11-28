@@ -1,0 +1,63 @@
+package cn.xiaofuge.api.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+/**
+ * 商品详情/分页响应
+ */
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class ProductDetailResponseDTO {
+
+    /** 商品 ID */
+    private Long productId;
+
+    /** 商品名称 */
+    private String productName;
+
+    /** 商品描述 */
+    private String description;
+
+    /** 发货类型 */
+    private String deliveryType;
+
+    /** 状态 */
+    private String status;
+
+    /** SKU 列表 */
+    private List<SkuItemDTO> skus;
+
+    @Data
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class SkuItemDTO {
+
+        /** SKU ID */
+        private Long skuId;
+
+        /** 规格名称 */
+        private String skuName;
+
+        /** 售价（分） */
+        private Integer price;
+
+        /** 市场价（分） */
+        private Integer marketPrice;
+
+        /** 库存 */
+        private Integer stock;
+
+        /** 销量 */
+        private Integer sales;
+
+    }
+
+}

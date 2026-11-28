@@ -12,6 +12,13 @@ REDIS_HOST: 127.0.0.1
 REDIS_PORT: 6379
 REDIS_PASSWORD:
 
+# RabbitMQ（测试环境启用 MQ 异步发货编排）
+RABBITMQ_ENABLED: true
+RABBITMQ_HOST: 127.0.0.1
+RABBITMQ_PORT: 5672
+RABBITMQ_USERNAME: guest
+RABBITMQ_PASSWORD: guest
+
 # JWT 密钥（测试环境；CI 可用环境变量覆盖）
 AUTH_JWT_SECRET: dev-only-secret-change-me
 
@@ -34,6 +41,24 @@ logging:
   level:
     root: info
   config: classpath:logback-spring.xml
+
+# 收银渠道（test 默认 mock 联调；切 alipay/wechat 需配套注入下方凭据，见 config/payment.yml 占位符）
+PAY_CHANNEL: mock
+
+# 支付宝开放平台凭据（PAY_CHANNEL=alipay 时必填；test 默认 mock 留空，环境变量覆盖）
+PAY_ALIPAY_APP_ID:
+PAY_ALIPAY_PRIVATE_KEY:
+PAY_ALIPAY_PUBLIC_KEY:
+PAY_ALIPAY_GATEWAY_URL: https://openapi.alipay.com/gateway.do
+PAY_ALIPAY_NOTIFY_URL:
+
+# 微信支付 V3 凭据（PAY_CHANNEL=wechat 时必填；test 默认 mock 留空，环境变量覆盖）
+PAY_WECHAT_MCH_ID:
+PAY_WECHAT_MCH_SERIAL_NO:
+PAY_WECHAT_PRIVATE_KEY:
+PAY_WECHAT_API_V3_KEY:
+PAY_WECHAT_APP_ID:
+PAY_WECHAT_NOTIFY_URL:
 
 # test 渠道策略：默认保持 Mock（验证码落日志、mock:{openId} 约定），
 # 需要真实渠道联调时在此覆盖 provider（如 auth.sms.provider: aliyun）

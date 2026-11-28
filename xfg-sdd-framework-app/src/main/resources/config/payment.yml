@@ -1,0 +1,27 @@
+# ============================================================
+# 交易/支付场景配置（通用场景值，环境差异值在 application-{profile}.yml）
+# 收银渠道：mock（联调兜底）/ wechat / alipay（真实渠道，激活对应策略+网关装配）
+# 真实渠道凭据经环境变量注入；未配置渠道回落 Mock 策略
+# ============================================================
+
+trade:
+  pay:
+    channel: ${PAY_CHANNEL:mock}
+    alipay:
+      app-id: ${PAY_ALIPAY_APP_ID:}
+      # 应用私钥 PKCS8（换行用 \n 转义注入）
+      private-key: ${PAY_ALIPAY_PRIVATE_KEY:}
+      # 支付宝公钥（验签用，非应用公钥）
+      alipay-public-key: ${PAY_ALIPAY_PUBLIC_KEY:}
+      gateway-url: ${PAY_ALIPAY_GATEWAY_URL:https://openapi.alipay.com/gateway.do}
+      # 异步通知地址（必须外网可达）
+      notify-url: ${PAY_ALIPAY_NOTIFY_URL:}
+    wechat:
+      mch-id: ${PAY_WECHAT_MCH_ID:}
+      mch-serial-no: ${PAY_WECHAT_MCH_SERIAL_NO:}
+      # 商户 API 私钥 apiclient_key.pem 内容（换行用 \n 转义注入）
+      private-key: ${PAY_WECHAT_PRIVATE_KEY:}
+      api-v3-key: ${PAY_WECHAT_API_V3_KEY:}
+      app-id: ${PAY_WECHAT_APP_ID:}
+      # 异步通知地址（必须外网可达）
+      notify-url: ${PAY_WECHAT_NOTIFY_URL:}

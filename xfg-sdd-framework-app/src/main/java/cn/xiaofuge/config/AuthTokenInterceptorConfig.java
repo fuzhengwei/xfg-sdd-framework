@@ -2,15 +2,24 @@ package cn.xiaofuge.config;
 
 import cn.xiaofuge.trigger.http.AuthTokenInterceptor;
 import jakarta.annotation.Resource;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * 认证拦截器注册配置
  * <p>
  * 拦截 /api/v1/** 全部业务接口，放行认证公开接口（注册/登录/发码/刷新）；
  * agent 域接口由此纳入真实用户身份（AuthContext 替代前端直传 userId）。
+ * <p>
+ * 资金安全：/mock-pay 为模拟支付联调入口（知道 mockPayNo 即可标记支付成功），
+ * 仅 trade.pay.channel=mock 时免登录放行；真实渠道（alipay/wechat）下纳入登录拦截，
+ * 防止生产环境未授权调用绕过渠道扣款。
  */
 @Configuration
 public class AuthTokenInterceptorConfig implements WebMvcConfigurer {
@@ -21,17 +30,30 @@ public class AuthTokenInterceptorConfig implements WebMvcConfigurer {
             "/api/v1/auth/login",
             "/api/v1/auth/sms/send-code",
             "/api/v1/auth/refresh-token",
-            "/api/v1/auth/social-auth-url"
+            "/api/v1/auth/social-auth-url",
+            // 支付回调（免登录，验签/幂等保障）
+            "/api/v1/payment/notify/**"
     };
+
+    /** mock 渠道联调入口（仅 trade.pay.channel=mock 时放行） */
+    private static final String MOCK_PAY_PATH = "/api/v1/trade/order/mock-pay";
+
+    @Value("${trade.pay.channel:mock}")
+    private String payChannel;
 
     @Resource
     private AuthTokenInterceptor authTokenInterceptor;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        List<String> exclusions = new ArrayList<>(Arrays.asList(AUTH_WHITELIST));
+        if ("mock".equals(payChannel)) {
+            exclusions.add(MOCK_PAY_PATH);
+        }
+
         registry.addInterceptor(authTokenInterceptor)
                 .addPathPatterns("/api/v1/**")
-                .excludePathPatterns(AUTH_WHITELIST);
+                .excludePathPatterns(exclusions);
     }
 
 }

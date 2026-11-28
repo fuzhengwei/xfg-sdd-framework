@@ -1,0 +1,137 @@
+package cn.xiaofuge.domain.payment.service.pay;
+
+import cn.xiaofuge.domain.payment.adapter.repository.IPaymentOrderRepository;
+import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
+import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.valobj.PaymentChannelEnumVO;
+import cn.xiaofuge.domain.payment.model.valobj.PaymentStatusEnumVO;
+import cn.xiaofuge.domain.payment.service.IPaymentService;
+import cn.xiaofuge.domain.payment.service.pay.channel.IPayChannelStrategy;
+import cn.xiaofuge.types.enums.ResponseCode;
+import cn.xiaofuge.types.exception.AppException;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+/**
+ * 支付领域服务实现
+ * <p>
+ * 渠道策略路由内聚在领域层：按策略 channel() 组装路由表（参考 group-buy-market
+ * Map 注入路由模式），未命中真实渠道时回落 Mock，保证 dev/test 全链路可用；
+ * 渠道 SDK 细节经 domain port（infrastructure 委托 gateway 实现）触达。
+ * 回调幂等由聚合根状态机断言 + 仓储条件更新双保险。
+ */
+@Slf4j
+@Service
+public class PaymentService implements IPaymentService {
+
+    private final IPaymentOrderRepository paymentOrderRepository;
+    private final Map<PaymentChannelEnumVO, IPayChannelStrategy> strategyMap;
+    private final IPayChannelStrategy fallbackStrategy;
+
+    public PaymentService(IPaymentOrderRepository paymentOrderRepository,
+                          List<IPayChannelStrategy> strategies) {
+        this.paymentOrderRepository = paymentOrderRepository;
+        this.strategyMap = strategies.stream()
+                .collect(Collectors.toMap(IPayChannelStrategy::channel, Function.identity()));
+        this.fallbackStrategy = strategyMap.get(PaymentChannelEnumVO.MOCK);
+        if (this.fallbackStrategy == null) {
+            throw new IllegalStateException("Mock 支付渠道策略缺失");
+        }
+        log.info("支付渠道策略路由表装配完成. channels={}",
+                strategyMap.keySet().stream().map(PaymentChannelEnumVO::getCode).toList());
+    }
+
+    @Override
+    public PaymentOrderAggregate createPaymentOrder(String merchantOrderId, String userId, int amount, String channelCode) {
+        if (StringUtils.isBlank(merchantOrderId) || StringUtils.isBlank(userId)
+                || amount <= 0 || PaymentChannelEnumVO.matches(channelCode) == null) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "支付单参数非法");
+        }
+
+        // merchantOrderId 幂等：已存在直接复用（WAITING 重新 prepay，SUCCESS 由调用方感知）
+        PaymentOrderAggregate exist = paymentOrderRepository.queryByMerchantOrderId(merchantOrderId);
+        if (exist != null) {
+            if (exist.getStatus() == PaymentStatusEnumVO.SUCCESS) {
+                throw new AppException(ResponseCode.ORDER_STATUS_ERROR.getCode(), "订单已支付，无需重复支付");
+            }
+            log.info("支付单已存在，复用. merchantOrderId={}", merchantOrderId);
+            return exist;
+        }
+
+        PaymentOrderAggregate order = PaymentOrderAggregate.builder()
+                .merchantOrderId(merchantOrderId)
+                .userId(userId)
+                .amount(amount)
+                .channelCode(channelCode)
+                .status(PaymentStatusEnumVO.WAITING)
+                .build();
+
+        PaymentOrderAggregate saved = paymentOrderRepository.saveOrder(order);
+
+        // 渠道预支付 + 回写预支付参数
+        String prepayInfo = route(channelCode).prepay(saved);
+        paymentOrderRepository.updatePrepayInfo(saved.getId(), channelCode, prepayInfo);
+        saved.setPrepayInfo(prepayInfo);
+
+        log.info("支付单创建完成. merchantOrderId={} channel={} amount={} prepayInfo={}",
+                merchantOrderId, channelCode, amount, prepayInfo);
+        return saved;
+    }
+
+    @Override
+    public NotifyResultEntity parseNotify(String channelCode, String payload, Map<String, String> headers) {
+        if (PaymentChannelEnumVO.matches(channelCode) == null) {
+            throw new AppException(ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getCode(), ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getInfo());
+        }
+        NotifyResultEntity result = route(channelCode).parseNotify(payload, headers);
+        if (result == null || StringUtils.isBlank(result.getMerchantOrderId())) {
+            throw new AppException(ResponseCode.PAY_NOTIFY_INVALID.getCode(), ResponseCode.PAY_NOTIFY_INVALID.getInfo());
+        }
+        return result;
+    }
+
+    @Override
+    public PaymentOrderAggregate markPaymentSuccess(String merchantOrderId, String channelTradeNo) {
+        PaymentOrderAggregate order = paymentOrderRepository.queryByMerchantOrderId(merchantOrderId);
+        if (order == null) {
+            throw new AppException(ResponseCode.PAY_ORDER_NOT_EXIST.getCode(), ResponseCode.PAY_ORDER_NOT_EXIST.getInfo());
+        }
+        // 状态机流转断言在聚合根（幂等：重复回调返回 false 直接放行）
+        boolean changed = order.success(channelTradeNo);
+        if (!changed) {
+            log.info("支付单幂等跳过. merchantOrderId={} status={}", merchantOrderId, order.getStatus().getDesc());
+            return order;
+        }
+        // 条件更新双保险（并发回调仅一笔生效）
+        boolean updated = paymentOrderRepository.updateStatusToSuccess(order.getId(), channelTradeNo, order.getPayTime());
+        log.info("支付单流转成功. merchantOrderId={} updated={}", merchantOrderId, updated);
+        return order;
+    }
+
+    @Override
+    public PaymentOrderAggregate queryByMerchantOrderId(String merchantOrderId) {
+        return paymentOrderRepository.queryByMerchantOrderId(merchantOrderId);
+    }
+
+    /**
+     * 渠道路由：命中已装配策略；未装配（未激活真实渠道）回落 Mock 兜底
+     */
+    private IPayChannelStrategy route(String channelCode) {
+        PaymentChannelEnumVO channel = PaymentChannelEnumVO.matches(channelCode);
+        if (channel == null) {
+            throw new AppException(ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getCode(), ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getInfo());
+        }
+        IPayChannelStrategy strategy = strategyMap.get(channel);
+        if (strategy == null) {
+            log.info("支付渠道未装配，回落 Mock 策略. channel={}", channelCode);
+            return fallbackStrategy;
+        }
+        return strategy;
+    }
+
+}

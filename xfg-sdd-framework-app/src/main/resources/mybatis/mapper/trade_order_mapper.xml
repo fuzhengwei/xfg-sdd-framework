@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.xiaofuge.infrastructure.dao.ITradeOrderDao">
+
+    <resultMap id="dataMap" type="cn.xiaofuge.infrastructure.dao.po.TradeOrderPO">
+        <id column="id" property="id"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="user_id" property="userId"/>
+        <result column="status" property="status"/>
+        <result column="product_count" property="productCount"/>
+        <result column="total_price" property="totalPrice"/>
+        <result column="discount_price" property="discountPrice"/>
+        <result column="pay_price" property="payPrice"/>
+        <result column="pay_channel_code" property="payChannelCode"/>
+        <result column="pay_merchant_order_id" property="payMerchantOrderId"/>
+        <result column="pay_time" property="payTime"/>
+        <result column="delivery_type" property="deliveryType"/>
+        <result column="delivery_time" property="deliveryTime"/>
+        <result column="close_time" property="closeTime"/>
+        <result column="remark" property="remark"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, order_no, user_id, status, product_count, total_price, discount_price, pay_price,
+        pay_channel_code, pay_merchant_order_id, pay_time, delivery_type, delivery_time, close_time,
+        remark, create_time, update_time
+    </sql>
+
+    <select id="queryByOrderNo" parameterType="java.lang.String" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM trade_order
+        WHERE order_no = #{orderNo}
+    </select>
+
+    <select id="queryPageByUser" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM trade_order
+        WHERE user_id = #{userId}
+        ORDER BY id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="queryTimeoutUnpaidOrderList" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM trade_order
+        WHERE status = 10 AND create_time &lt; DATE_SUB(NOW(), INTERVAL #{timeoutMinutes} MINUTE)
+        ORDER BY id ASC
+        LIMIT #{size}
+    </select>
+
+    <select id="queryPaidUnDeliveredOrderList" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM trade_order o
+        WHERE o.status = 20
+          AND NOT EXISTS (SELECT 1 FROM trade_delivery d
+                          WHERE d.order_id = o.id AND d.status = 'SUCCESS')
+        ORDER BY o.id ASC
+        LIMIT #{size}
+    </select>
+
+    <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.TradeOrderPO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO trade_order (order_no, user_id, status, product_count, total_price, discount_price,
+                                 pay_price, delivery_type, remark)
+        VALUES (#{orderNo}, #{userId}, #{status}, #{productCount}, #{totalPrice}, #{discountPrice},
+                #{payPrice}, #{deliveryType}, #{remark})
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE trade_order
+        <choose>
+            <when test="targetStatus == 20">
+                SET status = #{targetStatus}, pay_time = #{eventTime}
+            </when>
+            <when test="targetStatus == 30">
+                SET status = #{targetStatus}, delivery_time = #{eventTime}
+            </when>
+            <otherwise>
+                SET status = #{targetStatus}, close_time = #{eventTime}
+            </otherwise>
+        </choose>
+        WHERE order_no = #{orderNo} AND status = #{expectStatus}
+    </update>
+
+    <update id="updatePayInfo">
+        UPDATE trade_order
+        SET pay_channel_code = #{payChannelCode}, pay_merchant_order_id = #{payMerchantOrderId},
+            pay_time = #{payTime}
+        WHERE order_no = #{orderNo}
+    </update>
+
+</mapper>

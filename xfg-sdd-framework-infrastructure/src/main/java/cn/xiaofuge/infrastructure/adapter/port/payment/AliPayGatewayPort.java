@@ -1,0 +1,36 @@
+package cn.xiaofuge.infrastructure.adapter.port.payment;
+
+import cn.xiaofuge.domain.payment.adapter.port.IAliPayGatewayPort;
+import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
+import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.infrastructure.gateway.payment.alipay.AliPayChannelGateway;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+/**
+ * 支付宝渠道网关端口实现（领域 port 只在 adapter/port 实现——同 repository 适配 dao）
+ * <p>
+ * 纯委托 AliPayChannelGateway 封装的支付宝开放平台能力，不含业务逻辑；
+ * 激活条件 trade.pay.channel=alipay（与领域策略、网关同条件装配）。
+ */
+@Slf4j
+@Component
+@ConditionalOnProperty(name = "trade.pay.channel", havingValue = "alipay")
+public class AliPayGatewayPort implements IAliPayGatewayPort {
+
+    @Resource
+    private AliPayChannelGateway aliPayChannelGateway;
+
+    @Override
+    public String prepay(PaymentOrderAggregate paymentOrder) {
+        return aliPayChannelGateway.prepay(paymentOrder);
+    }
+
+    @Override
+    public NotifyResultEntity parseNotify(String payload) {
+        return aliPayChannelGateway.parseNotify(payload);
+    }
+
+}

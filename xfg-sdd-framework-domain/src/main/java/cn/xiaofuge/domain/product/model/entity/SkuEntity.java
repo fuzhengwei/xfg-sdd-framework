@@ -1,0 +1,48 @@
+package cn.xiaofuge.domain.product.model.entity;
+
+import cn.xiaofuge.domain.product.model.valobj.DeliveryTypeEnumVO;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/**
+ * SKU 实体 —— 最小售卖单元
+ * <p>
+ * 承载定价（单位：分）与库存，deliveryType 决定发货策略路由。
+ */
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class SkuEntity {
+
+    /** 自增主键 */
+    private Long id;
+
+    /** 所属商品 ID */
+    private Long productId;
+
+    /** 规格名称 */
+    private String skuName;
+
+    /** 售价（单位：分） */
+    private Integer price;
+
+    /** 市场价（单位：分，可空） */
+    private Integer marketPrice;
+
+    /** 库存 */
+    private Integer stock;
+
+    /** 累计销量 */
+    private Integer sales;
+
+    /** 发货类型（DeliveryTypeEnumVO.code） */
+    private String deliveryType;
+
+    public DeliveryTypeEnumVO deliveryType() {
+        return DeliveryTypeEnumVO.matches(deliveryType);
+    }
+
+}

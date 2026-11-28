@@ -1,4 +1,4 @@
-package cn.xiaofuge.infrastructure.adapter.port;
+package cn.xiaofuge.infrastructure.adapter.port.llm;
 
 import cn.xiaofuge.domain.agent.adapter.port.IAiModelPort;
 import cn.xiaofuge.domain.agent.service.tool.AbstractAgentTool;

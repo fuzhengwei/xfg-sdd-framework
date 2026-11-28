@@ -1,0 +1,93 @@
+package cn.xiaofuge.trigger.http;
+
+import cn.xiaofuge.api.response.Response;
+import cn.xiaofuge.cases.IPayNotifyCaseService;
+import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.entity.PayNotifyCommandEntity;
+import cn.xiaofuge.types.enums.ResponseCode;
+import cn.xiaofuge.types.exception.AppException;
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * 支付回调入站适配器（免登录白名单，验签/幂等保障）
+ * <p>
+ * 渠道异步回调统一入口：/api/v1/payment/notify/{channel}；
+ * 响应 0000 即渠道侧确认成功（渠道重试机制兜底失败场景）。
+ */
+@Slf4j
+@RestController
+@CrossOrigin
+@RequestMapping("/api/v1/payment")
+public class PaymentController {
+
+    @Resource
+    private IPayNotifyCaseService payNotifyCaseService;
+
+    /**
+     * 渠道异步回调统一入口（真实渠道验签 + 幂等保障；Mock 渠道经 /trade/order/mock-pay 复用同一回调树）
+     * <p>
+     * 调试：POST /api/v1/payment/notify/mock，body 为渠道原始报文（Mock 渠道即 mockPayNo）
+     */
+    @PostMapping("/notify/{channel}")
+    public Response<Boolean> notify(@PathVariable("channel") String channel,
+                                    @RequestBody String payload,
+                                    HttpServletRequest request) {
+        try {
+            Map<String, String> headers = collectHeaders(request);
+            log.info("支付渠道回调. channel={} payloadLen={} headers={}", channel,
+                    payload == null ? 0 : payload.length(), headers.keySet());
+
+            NotifyResultEntity result = payNotifyCaseService.payNotify(PayNotifyCommandEntity.builder()
+                    .channelCode(channel)
+                    .payload(payload)
+                    .headers(headers)
+                    .build());
+
+            return Response.<Boolean>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(result.isSuccess())
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 收集回调 HTTP 头（微信 V3 验签需要 Wechatpay-* 系列头；全部透传避免渠道扩展遗漏）
+     */
+    private Map<String, String> collectHeaders(HttpServletRequest request) {
+        Map<String, String> headers = new HashMap<>();
+        for (String name : Collections.list(request.getHeaderNames())) {
+            headers.put(name, request.getHeader(name));
+        }
+        return headers;
+    }
+
+    private <T> Response<T> buildErrorResponse(Exception e) {
+        if (e instanceof AppException appException) {
+            return Response.<T>builder()
+                    .code(appException.getCode())
+                    .info(appException.getInfo())
+                    .build();
+        }
+        log.error("支付回调未知异常", e);
+        return Response.<T>builder()
+                .code(ResponseCode.UN_ERROR.getCode())
+                .info(ResponseCode.UN_ERROR.getInfo())
+                .build();
+    }
+
+}

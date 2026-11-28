@@ -21,11 +21,35 @@
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
 
+        <!-- Redisson：IRedisService/RedissonService 统一封装底层客户端 -->
+        <dependency>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson</artifactId>
+        </dependency>
+
+        <!-- RabbitMQ：交易事件异步编排（EventPublisher 发送，收侧 trigger/listener） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+
         <!-- 阿里云短信真实渠道（激活条件：auth.sms.provider=aliyun） -->
         <dependency>
             <groupId>com.aliyun</groupId>
             <artifactId>dysmsapi20170525</artifactId>
             <version>3.1.1</version>
+        </dependency>
+
+        <!-- 支付宝开放平台官方 SDK（gateway/payment/alipay 封装；版本由根 pom 管理） -->
+        <dependency>
+            <groupId>com.alipay.sdk</groupId>
+            <artifactId>alipay-sdk-java</artifactId>
+        </dependency>
+
+        <!-- 微信支付 V3 官方 SDK（gateway/payment/wechat 封装；版本由根 pom 管理） -->
+        <dependency>
+            <groupId>com.github.wechatpay-apiv3</groupId>
+            <artifactId>wechatpay-java</artifactId>
         </dependency>
 
         <!-- WxJava 微信小程序：code2Session 登录（激活条件：auth.wechat.mini-app.provider=wx） -->

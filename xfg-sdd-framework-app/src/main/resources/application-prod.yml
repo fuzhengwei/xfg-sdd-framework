@@ -13,6 +13,13 @@ REDIS_HOST: 127.0.0.1
 REDIS_PORT: 6379
 REDIS_PASSWORD:
 
+# RabbitMQ（生产启用 MQ 异步发货编排）
+RABBITMQ_ENABLED: true
+RABBITMQ_HOST: 127.0.0.1
+RABBITMQ_PORT: 5672
+RABBITMQ_USERNAME: guest
+RABBITMQ_PASSWORD: guest
+
 # JWT 密钥：上线前必须通过环境变量 AUTH_JWT_SECRET 注入真实密钥；
 # 此处留空时 TokenService 空密钥防护会拒绝启动，避免以空密钥签发令牌
 AUTH_JWT_SECRET:
@@ -36,6 +43,24 @@ logging:
   level:
     root: info
   config: classpath:logback-spring.xml
+
+# 收银渠道（mock=联调兜底 / alipay / wechat；真实渠道需配套注入下方凭据）
+PAY_CHANNEL: mock
+
+# 支付宝开放平台凭据（PAY_CHANNEL=alipay 时必填，上线前环境变量注入）
+PAY_ALIPAY_APP_ID:
+PAY_ALIPAY_PRIVATE_KEY:
+PAY_ALIPAY_PUBLIC_KEY:
+PAY_ALIPAY_GATEWAY_URL: https://openapi.alipay.com/gateway.do
+PAY_ALIPAY_NOTIFY_URL:
+
+# 微信支付 V3 凭据（PAY_CHANNEL=wechat 时必填，上线前环境变量注入）
+PAY_WECHAT_MCH_ID:
+PAY_WECHAT_MCH_SERIAL_NO:
+PAY_WECHAT_PRIVATE_KEY:
+PAY_WECHAT_API_V3_KEY:
+PAY_WECHAT_APP_ID:
+PAY_WECHAT_NOTIFY_URL:
 
 # 渠道真实化：按实际接入情况保留，未启用的渠道删掉 provider 覆盖即可回落 Mock
 auth:

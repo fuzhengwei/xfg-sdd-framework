@@ -25,6 +25,25 @@ public enum ResponseCode {
     AUTH_TOKEN_EXPIRED("1009", "登录已过期，请重新登录"),
     AUTH_QRCODE_EXPIRED("1010", "二维码已过期"),
     AUTH_SOCIAL_AUTH_FAIL("1011", "社交授权失败"),
+
+    // 商品域错误码（2000 段）
+    PRODUCT_NOT_EXIST("2001", "商品不存在"),
+    PRODUCT_OFF_SHELF("2002", "商品已下架"),
+    SKU_NOT_EXIST("2003", "商品规格不存在"),
+
+    // 交易域错误码（2100 段）
+    STOCK_NOT_ENOUGH("2101", "商品库存不足"),
+    ORDER_NOT_EXIST("2102", "订单不存在"),
+    ORDER_STATUS_ERROR("2103", "订单状态不支持当前操作"),
+    ORDER_NO_PERMISSION("2104", "无权操作该订单"),
+    ORDER_CREATE_ERROR("2105", "下单失败，请稍后再试"),
+    DELIVERY_FAIL("2106", "发货失败，请联系客服处理"),
+    CODE_POOL_EMPTY("2107", "兑换码库存不足，发货失败"),
+
+    // 支付域错误码（2200 段）
+    PAY_ORDER_NOT_EXIST("2201", "支付单不存在"),
+    PAY_NOTIFY_INVALID("2202", "支付回调校验失败"),
+    PAY_CHANNEL_NOT_SUPPORT("2203", "不支持的支付渠道"),
     ;
 
     private String code;

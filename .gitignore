@@ -41,3 +41,4 @@ build/
 /xfg-sdd-framework-app/data/log/log_error.log
 /xfg-sdd-framework-app/data/log/log_info.log
 /xfg-sdd-framework-app/data/
+/docs/design/trade-service-design.md

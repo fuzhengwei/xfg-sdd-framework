@@ -124,6 +124,34 @@
                 <version>3.3.0-springframework-4.0</version>
             </dependency>
 
+            <!-- 动态任务调度框架（定时任务确保交易一致性：超时关单/发货补偿） -->
+            <dependency>
+                <groupId>cn.bugstack.wrench</groupId>
+                <artifactId>xfg-wrench-starter-task-job</artifactId>
+                <version>3.3.0-springframework-4.0</version>
+            </dependency>
+
+            <!-- 支付宝开放平台官方 SDK（预支付下单 / RSA2 回调验签；激活条件 trade.pay.channel=alipay） -->
+            <dependency>
+                <groupId>com.alipay.sdk</groupId>
+                <artifactId>alipay-sdk-java</artifactId>
+                <version>4.40.1097.ALL</version>
+            </dependency>
+
+            <!-- 微信支付 V3 官方 SDK（Native 下单 / 平台证书验签 + AES-GCM 解密；激活条件 trade.pay.channel=wechat） -->
+            <dependency>
+                <groupId>com.github.wechatpay-apiv3</groupId>
+                <artifactId>wechatpay-java</artifactId>
+                <version>0.2.17</version>
+            </dependency>
+
+            <!-- Redisson：统一 Redis 封装（IRedisService/RedissonService 底层客户端） -->
+            <dependency>
+                <groupId>org.redisson</groupId>
+                <artifactId>redisson</artifactId>
+                <version>3.50.0</version>
+            </dependency>
+
             <!-- Spring AI https://central.sonatype.com/artifact/org.springframework.ai/spring-ai-bom -->
             <dependency>
                 <groupId>org.springframework.ai</groupId>

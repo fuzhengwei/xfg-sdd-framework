@@ -49,6 +49,10 @@
             <artifactId>spring-context</artifactId>
         </dependency>
         <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-autoconfigure</artifactId>
+        </dependency>
+        <dependency>
             <groupId>jakarta.annotation</groupId>
             <artifactId>jakarta.annotation-api</artifactId>
         </dependency>
@@ -61,6 +65,12 @@
         <dependency>
             <groupId>cn.xiaofuge</groupId>
             <artifactId>xfg-sdd-framework-types</artifactId>
+        </dependency>
+        <!-- 单元测试（状态机/策略路由纯单测，JUnit5 + Mockito） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 

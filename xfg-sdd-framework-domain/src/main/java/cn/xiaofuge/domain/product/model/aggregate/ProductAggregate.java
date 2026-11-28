@@ -1,0 +1,51 @@
+package cn.xiaofuge.domain.product.model.aggregate;
+
+import cn.xiaofuge.domain.product.model.entity.SkuEntity;
+import cn.xiaofuge.domain.product.model.valobj.ProductStatusEnumVO;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+/**
+ * 商品聚合根（SPU）
+ * <p>
+ * 聚合 SKU 列表与上架状态：上架断言收口在本聚合，
+ * 交易域只能通过查询侧拿到聚合快照，不允许绕过状态校验直接售卖。
+ */
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class ProductAggregate {
+
+    /** 自增主键 */
+    private Long id;
+
+    /** 商品名称 */
+    private String productName;
+
+    /** 商品描述 */
+    private String description;
+
+    /** 默认发货类型（DeliveryTypeEnumVO.code，SKU 可覆盖） */
+    private String deliveryType;
+
+    /** 状态 */
+    private ProductStatusEnumVO status;
+
+    /** SKU 列表 */
+    private List<SkuEntity> skus;
+
+    /**
+     * 上架断言：未上架商品禁止售卖
+     */
+    public void assertOnShelf() {
+        if (status != ProductStatusEnumVO.ON_SHELF) {
+            throw new IllegalStateException("商品未上架: " + id);
+        }
+    }
+
+}

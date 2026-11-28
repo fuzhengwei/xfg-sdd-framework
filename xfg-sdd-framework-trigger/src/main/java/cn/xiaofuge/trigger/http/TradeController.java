@@ -1,0 +1,280 @@
+package cn.xiaofuge.trigger.http;
+
+import cn.xiaofuge.api.dto.TradeMockPayRequestDTO;
+import cn.xiaofuge.api.dto.TradeOrderNoRequestDTO;
+import cn.xiaofuge.api.dto.TradeOrderCreateRequestDTO;
+import cn.xiaofuge.api.dto.TradeOrderCreatedResponseDTO;
+import cn.xiaofuge.api.dto.TradeOrderResponseDTO;
+import cn.xiaofuge.api.response.Response;
+import cn.xiaofuge.cases.IDeliveryCaseService;
+import cn.xiaofuge.cases.ITradeOrderCaseService;
+import cn.xiaofuge.domain.trade.model.valobj.OrderCreatedValObj;
+import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
+import cn.xiaofuge.domain.payment.model.entity.PayNotifyCommandEntity;
+import cn.xiaofuge.cases.IPayNotifyCaseService;
+import cn.xiaofuge.domain.trade.model.aggregate.OrderAggregate;
+import cn.xiaofuge.domain.trade.model.entity.CreateOrderCommandEntity;
+import cn.xiaofuge.domain.trade.model.entity.DeliveryCommandEntity;
+import cn.xiaofuge.domain.trade.model.entity.DeliveryRecordEntity;
+import cn.xiaofuge.domain.trade.service.IDeliveryService;
+import cn.xiaofuge.domain.trade.service.IOrderService;
+import cn.xiaofuge.types.common.AuthContext;
+import cn.xiaofuge.types.enums.ResponseCode;
+import cn.xiaofuge.types.exception.AppException;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 交易订单入站适配器
+ * <p>
+ * 职责：DTO 校验与转换 → 下单/取消/mock 支付调 Case 层（wrench 策略树）、
+ * 详情/分页直调 Domain（轻量查询）→ 包装 Response；不做任何业务逻辑。
+ */
+@Slf4j
+@RestController
+@CrossOrigin
+@RequestMapping("/api/v1/trade/order")
+public class TradeController {
+
+    @Resource
+    private ITradeOrderCaseService tradeOrderCaseService;
+
+    @Resource
+    private IPayNotifyCaseService payNotifyCaseService;
+
+    @Resource
+    private IDeliveryCaseService deliveryCaseService;
+
+    @Resource
+    private IOrderService orderService;
+
+    @Resource
+    private IDeliveryService deliveryService;
+
+    /** 当前收银渠道（mock-pay 仅 mock 渠道可用，真实渠道下拒绝模拟扣款——资金安全） */
+    @Value("${trade.pay.channel:mock}")
+    private String payChannel;
+
+    /**
+     * 下单（登录态）：校验商品 → 预扣库存 → 算价 → 落单 → 创建支付单
+     * <p>
+     * 调试：{"skuId":1,"count":1}
+     */
+    @PostMapping("/create")
+    public Response<TradeOrderCreatedResponseDTO> create(@RequestBody TradeOrderCreateRequestDTO requestDTO) {
+        try {
+            String userId = AuthContext.getUserId();
+            log.info("用户下单. userId={} skuId={} count={}", userId, requestDTO.getSkuId(), requestDTO.getCount());
+
+            OrderCreatedValObj result = tradeOrderCaseService.createOrder(CreateOrderCommandEntity.builder()
+                    .userId(userId)
+                    .skuId(requestDTO.getSkuId())
+                    .count(requestDTO.getCount())
+                    .remark(requestDTO.getRemark())
+                    .build());
+
+            return Response.<TradeOrderCreatedResponseDTO>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(TradeOrderCreatedResponseDTO.builder()
+                            .orderId(result.getOrderId())
+                            .orderNo(result.getOrderNo())
+                            .payPrice(result.getPayPrice())
+                            .merchantOrderId(result.getMerchantOrderId())
+                            .channelCode(result.getChannelCode())
+                            .prepayInfo(result.getPrepayInfo())
+                            .build())
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 订单详情（登录态，含发货产物）
+     * <p>
+     * 调试：GET /api/v1/trade/order/detail?orderNo=T2026xxxx
+     */
+    @GetMapping("/detail")
+    public Response<TradeOrderResponseDTO> detail(@RequestParam("orderNo") String orderNo) {
+        try {
+            String userId = AuthContext.getUserId();
+            // 归属校验：非本人订单与不存在订单同一文案（不泄露存在性）
+            OrderAggregate order = orderService.queryByOrderNoAndUser(orderNo, userId);
+            if (order == null) {
+                throw new AppException(ResponseCode.ORDER_NOT_EXIST.getCode(), ResponseCode.ORDER_NOT_EXIST.getInfo());
+            }
+            List<DeliveryRecordEntity> deliveries = deliveryService.queryByOrderId(order.getId());
+
+            return Response.<TradeOrderResponseDTO>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(toOrderResponse(order, deliveries))
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 我的订单分页（登录态）
+     * <p>
+     * 调试：GET /api/v1/trade/order/page?page=1&size=10
+     */
+    @GetMapping("/page")
+    public Response<List<TradeOrderResponseDTO>> page(@RequestParam(value = "page", defaultValue = "1") int page,
+                                                      @RequestParam(value = "size", defaultValue = "10") int size) {
+        try {
+            String userId = AuthContext.getUserId();
+            List<TradeOrderResponseDTO> orders = orderService.queryPageByUser(userId, page, size).stream()
+                    .map(order -> toOrderResponse(order, null))
+                    .toList();
+            return Response.<List<TradeOrderResponseDTO>>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(orders)
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 取消待支付订单（登录态，库存回补）
+     * <p>
+     * 调试：POST /api/v1/trade/order/cancel {"orderNo":"T2026xxxx"}
+     */
+    @PostMapping("/cancel")
+    public Response<Boolean> cancel(@RequestBody TradeOrderNoRequestDTO requestDTO) {
+        try {
+            String userId = AuthContext.getUserId();
+            log.info("用户取消订单. userId={} orderNo={}", userId, requestDTO.getOrderNo());
+            tradeOrderCaseService.cancelOrder(requestDTO.getOrderNo(), userId);
+
+            return Response.<Boolean>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(true)
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * mock 渠道支付（联调核心接口）
+     * <p>
+     * 模拟渠道回调 → 触发回调树：支付单流转 → 订单 PAID → 虚拟商品自动发货。
+     * 资金安全：仅 trade.pay.channel=mock 时可用；真实渠道（alipay/wechat）下拒绝，
+     * 防止模拟扣款绕过渠道资金流。
+     * 调试：POST /api/v1/trade/order/mock-pay {"mockPayNo":"MOCKPAY-T2026xxxx"}
+     */
+    @PostMapping("/mock-pay")
+    public Response<Boolean> mockPay(@RequestBody TradeMockPayRequestDTO requestDTO) {
+        if (!"mock".equals(payChannel)) {
+            log.warn("mock-pay 渠道守卫拒绝. payChannel={}", payChannel);
+            return Response.<Boolean>builder()
+                    .code(ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getCode())
+                    .info("mock 渠道未启用（当前渠道 " + payChannel + "），拒绝模拟支付")
+                    .build();
+        }
+        try {
+            log.info("mock 渠道支付. mockPayNo={}", requestDTO.getMockPayNo());
+            payNotifyCaseService.payNotify(PayNotifyCommandEntity.builder()
+                    .channelCode("mock")
+                    .payload(requestDTO.getMockPayNo())
+                    .build());
+
+            return Response.<Boolean>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(true)
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 手动补发（管理侧兜底，登录态）
+     * <p>
+     * 调试：POST /api/v1/trade/order/deliver {"orderNo":"T2026xxxx"}
+     */
+    @PostMapping("/deliver")
+    public Response<String> deliver(@RequestBody TradeOrderNoRequestDTO requestDTO) {
+        try {
+            log.info("手动补发. orderNo={}", requestDTO.getOrderNo());
+            DeliveryRecordEntity record = deliveryCaseService.deliver(DeliveryCommandEntity.builder()
+                    .orderNo(requestDTO.getOrderNo())
+                    .build());
+
+            return Response.<String>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(record.getDeliveryContent())
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    // ---------------- 内部支撑 ----------------
+
+    private TradeOrderResponseDTO toOrderResponse(OrderAggregate order, List<DeliveryRecordEntity> deliveries) {
+        return TradeOrderResponseDTO.builder()
+                .orderId(order.getId())
+                .orderNo(order.getOrderNo())
+                .status(order.getStatus() == null ? null : order.getStatus().name())
+                .productCount(order.getProductCount())
+                .totalPrice(order.getAmount() == null ? null : order.getAmount().getTotalPrice())
+                .discountPrice(order.getAmount() == null ? null : order.getAmount().getDiscountPrice())
+                .payPrice(order.getAmount() == null ? null : order.getAmount().getPayPrice())
+                .payChannelCode(order.getPayChannelCode())
+                .payTime(order.getPayTime())
+                .deliveryType(order.getDeliveryType())
+                .deliveryTime(order.getDeliveryTime())
+                .items(order.getItems() == null ? null : order.getItems().stream()
+                        .map(item -> TradeOrderResponseDTO.ItemDTO.builder()
+                                .skuId(item.getSkuId())
+                                .skuName(item.getSkuName())
+                                .count(item.getCount())
+                                .unitPrice(item.getUnitPrice())
+                                .payPrice(item.getPayPrice())
+                                .build())
+                        .toList())
+                .deliveries(deliveries == null ? null : deliveries.stream()
+                        .map(d -> TradeOrderResponseDTO.DeliveryDTO.builder()
+                                .deliveryType(d.getDeliveryType())
+                                .deliveryContent(d.getDeliveryContent())
+                                .status(d.getStatus())
+                                .deliverTime(d.getDeliverTime())
+                                .build())
+                        .toList())
+                .build();
+    }
+
+    private <T> Response<T> buildErrorResponse(Exception e) {
+        if (e instanceof AppException appException) {
+            return Response.<T>builder()
+                    .code(appException.getCode())
+                    .info(appException.getInfo())
+                    .build();
+        }
+        log.error("交易接口未知异常", e);
+        return Response.<T>builder()
+                .code(ResponseCode.UN_ERROR.getCode())
+                .info(ResponseCode.UN_ERROR.getInfo())
+                .build();
+    }
+
+}

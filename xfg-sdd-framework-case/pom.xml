@@ -20,6 +20,12 @@
             <groupId>cn.bugstack.wrench</groupId>
             <artifactId>xfg-wrench-starter-design-framework</artifactId>
         </dependency>
+
+        <!-- 动态任务调度框架：ITaskDataProvider 提供超时关单/发货补偿定时任务 -->
+        <dependency>
+            <groupId>cn.bugstack.wrench</groupId>
+            <artifactId>xfg-wrench-starter-task-job</artifactId>
+        </dependency>
     </dependencies>
 
     <build>
