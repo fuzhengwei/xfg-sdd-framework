@@ -1,0 +1,5 @@
+spring:
+  config:
+    name: xfg-sdd-framework-app
+  profiles:
+    active: dev
