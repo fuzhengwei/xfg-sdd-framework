@@ -1,0 +1,38 @@
+package cn.xiaofuge.ai.infrastructure.adapter.port.tool;
+
+import cn.xiaofuge.ai.domain.agent.service.tool.AbstractAgentTool;
+import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.definition.ToolDefinition;
+
+/**
+ * 领域工具 → Spring AI 工具回调适配器
+ * 将 domain 的 AgentTool SPI 桥接为 Spring AI ToolCallback 协议
+ */
+public class AgentToolCallback implements ToolCallback {
+
+    private final AbstractAgentTool agentTool;
+
+    public AgentToolCallback(AbstractAgentTool agentTool) {
+        this.agentTool = agentTool;
+    }
+
+    @Override
+    public ToolDefinition getToolDefinition() {
+        return ToolDefinition.builder()
+                .name(agentTool.name())
+                .description(agentTool.description())
+                .inputSchema(agentTool.inputSchema())
+                .build();
+    }
+
+    @Override
+    public String call(String toolInput) {
+        try {
+            return agentTool.execute(toolInput);
+        } catch (Exception e) {
+            // 异常也是观察：转为文本交回模型
+            return "工具执行异常: " + e.getMessage();
+        }
+    }
+
+}

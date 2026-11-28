@@ -16,8 +16,8 @@ thread:
 spring:
   datasource:
     username: root
-    password: 123456
-    url: jdbc:mysql://127.0.0.1:3306/xfg_frame_archetype?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
+    password: 12345678
+    url: jdbc:mysql://127.0.0.1:3306/xfg_sdd_framework?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
     driver-class-name: com.mysql.cj.jdbc.Driver
     type: com.zaxxer.hikari.HikariDataSource
     hikari:
@@ -30,10 +30,27 @@ spring:
       connection-timeout: 30000 #数据库连接超时时间,默认30秒，即30000
       connection-test-query: SELECT 1
 
-# MyBatis 配置【如需使用记得打开】
-#mybatis:
-#  mapper-locations: classpath:/mybatis/mapper/*.xml
-#  config-location:  classpath:/mybatis/config/mybatis-config.xml
+# MyBatis 配置
+mybatis:
+  mapper-locations: classpath:/mybatis/mapper/*.xml
+  config-location:  classpath:/mybatis/config/mybatis-config.xml
+
+# Agent 配置
+agent:
+  # Agent Loop 步数熔断
+  loop:
+    max-rounds: 10
+  # 护栏配置
+  guard:
+    max-input-length: 2000
+    sensitive-words: root,rm -rf,drop database
+  # 历史压缩：mode = sliding(滑动窗口) / summary(模型摘要)
+  compact:
+    mode: sliding
+    window-size: 16
+  # 上下文历史窗口
+  history:
+    window-size: 16
 
 # 日志
 logging:

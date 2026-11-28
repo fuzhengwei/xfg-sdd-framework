@@ -124,6 +124,27 @@
                 <version>3.3.0-springframework-4.0</version>
             </dependency>
 
+            <!-- Spring AI https://central.sonatype.com/artifact/org.springframework.ai/spring-ai-bom -->
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>2.0.1</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- Spring AI 2.x OpenAI 客户端底层实现（OpenAI 官方 Java SDK OkHttp） -->
+            <dependency>
+                <groupId>com.openai</groupId>
+                <artifactId>openai-java-client-okhttp</artifactId>
+                <version>4.49.0</version>
+            </dependency>
+            <!-- 锁定 okhttp 4.x：openai-java-client-okhttp 依赖 RequestBody.Companion（3.x 无此成员） -->
+            <dependency>
+                <groupId>com.squareup.okhttp3</groupId>
+                <artifactId>okhttp</artifactId>
+                <version>4.12.0</version>
+            </dependency>
+
             <!-- 工程模块 -->
             <dependency>
                 <groupId>cn.xiaofuge.ai</groupId>

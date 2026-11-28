@@ -1,0 +1,38 @@
+package cn.xiaofuge.ai.domain.agent.service.tool.impl;
+
+import cn.xiaofuge.ai.domain.agent.service.tool.AbstractAgentTool;
+import cn.xiaofuge.ai.domain.agent.service.tool.ToolSupport;
+import org.springframework.stereotype.Component;
+
+import java.util.Map;
+
+/**
+ * get_weather 工具：查询城市实时天气（模拟数据，由 hashCode 派生，无需网络）
+ */
+@Component("get_weather")
+public class GetWeatherAgentTool extends AbstractAgentTool {
+
+    @Override
+    public String name() {
+        return "get_weather";
+    }
+
+    @Override
+    public String description() {
+        return "查询指定城市的实时天气（模拟数据）。";
+    }
+
+    @Override
+    public String inputSchema() {
+        return "{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\",\"description\":\"城市名，如：北京\"}},\"required\":[\"city\"]}";
+    }
+
+    @Override
+    public String execute(String arguments) {
+        Map<String, Object> args = ToolSupport.parse(arguments);
+        String city = ToolSupport.text(args, "city");
+        int t = 18 + (Math.abs(city.hashCode()) % 15);
+        return city + " 晴，" + t + "℃，湿度 " + (40 + Math.abs(city.hashCode()) % 40) + "%（模拟数据）";
+    }
+
+}

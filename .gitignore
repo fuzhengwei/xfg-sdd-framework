@@ -40,3 +40,4 @@ build/
 /.mvn/
 /xfg-sdd-framework-app/data/log/log_error.log
 /xfg-sdd-framework-app/data/log/log_info.log
+/xfg-sdd-framework-app/data/
