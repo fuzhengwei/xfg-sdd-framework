@@ -28,6 +28,14 @@ public interface IPayChannelStrategy {
     String prepay(PaymentOrderAggregate paymentOrder);
 
     /**
+     * 跳转支付链接：返回可点击直达收银台的完整 URL（如支付宝 wap.pay），
+     * 与扫码支付互为补充；不支持跳转的渠道（mock/wechat）返回 null
+     */
+    default String payUrl(PaymentOrderAggregate paymentOrder) {
+        return null;
+    }
+
+    /**
      * 验签并解析渠道回调报文；验签失败抛 AppException（2202）
      *
      * @param payload 回调原始报文（支付宝为表单串，微信为 JSON body）

@@ -44,6 +44,9 @@ public class PaymentOrderAggregate {
     /** 渠道预支付参数（prepay_id / mockPayNo） */
     private String prepayInfo;
 
+    /** 渠道跳转支付链接（alipay.trade.wap.pay 收银台 URL，非持久化，下单响应透传） */
+    private String payUrl;
+
     /** 支付过期时间（可空） */
     private Date expireTime;
 

@@ -95,6 +95,7 @@ public class TradeController {
                             .merchantOrderId(result.getMerchantOrderId())
                             .channelCode(result.getChannelCode())
                             .prepayInfo(result.getPrepayInfo())
+                            .payUrl(result.getPayUrl())
                             .build())
                     .build();
         } catch (Exception e) {

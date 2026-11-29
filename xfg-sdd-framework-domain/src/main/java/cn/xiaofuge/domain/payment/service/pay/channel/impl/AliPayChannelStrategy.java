@@ -40,6 +40,11 @@ public class AliPayChannelStrategy implements IPayChannelStrategy {
     }
 
     @Override
+    public String payUrl(PaymentOrderAggregate paymentOrder) {
+        return aliPayGatewayPort.prepayPageUrl(paymentOrder);
+    }
+
+    @Override
     public NotifyResultEntity parseNotify(String payload, Map<String, String> headers) {
         return aliPayGatewayPort.parseNotify(payload);
     }

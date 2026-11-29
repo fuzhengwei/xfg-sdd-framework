@@ -234,6 +234,8 @@ public class AuthController {
                 .refreshToken(authToken.getRefreshToken())
                 .expiresInMinutes(30)
                 .userId(authToken.getUserId())
+                .username(authToken.getUsername())
+                .nickname(authToken.getNickname())
                 .build();
     }
 

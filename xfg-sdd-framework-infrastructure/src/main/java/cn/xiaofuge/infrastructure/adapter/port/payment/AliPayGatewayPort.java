@@ -31,6 +31,11 @@ public class AliPayGatewayPort implements IAliPayGatewayPort {
     }
 
     @Override
+    public String prepayPageUrl(PaymentOrderAggregate paymentOrder) {
+        return aliPayChannelGateway.prepayPageUrl(paymentOrder);
+    }
+
+    @Override
     public NotifyResultEntity parseNotify(String payload) {
         return aliPayChannelGateway.parseNotify(payload);
     }

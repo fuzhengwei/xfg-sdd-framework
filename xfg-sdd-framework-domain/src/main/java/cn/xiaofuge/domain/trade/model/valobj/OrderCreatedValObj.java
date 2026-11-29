@@ -35,4 +35,7 @@ public class OrderCreatedValObj {
     /** 渠道预支付参数（mock 渠道即 mockPayNo） */
     private String prepayInfo;
 
+    /** 渠道跳转支付链接（alipay wap.pay 收银台 URL，可空） */
+    private String payUrl;
+
 }

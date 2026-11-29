@@ -19,6 +19,12 @@ public interface IAliPayGatewayPort {
     String prepay(PaymentOrderAggregate paymentOrder);
 
     /**
+     * 跳转支付链接（alipay.trade.wap.pay）：返回完整收银台 URL（GET 模式 pageExecute 产物），
+     * 浏览器/支付宝 App 点击直达支付页；与扫码（precreate）互为补充支付方式
+     */
+    String prepayPageUrl(PaymentOrderAggregate paymentOrder);
+
+    /**
      * 验签并解析支付宝异步回调报文；验签失败抛 AppException（2202）
      */
     NotifyResultEntity parseNotify(String payload);

@@ -1,19 +1,24 @@
 package cn.xiaofuge.trigger.http;
 
+import cn.xiaofuge.api.dto.PaymentCashierResponseDTO;
 import cn.xiaofuge.api.response.Response;
 import cn.xiaofuge.cases.IPayNotifyCaseService;
+import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
 import cn.xiaofuge.domain.payment.model.entity.PayNotifyCommandEntity;
+import cn.xiaofuge.types.common.AuthContext;
 import cn.xiaofuge.types.enums.ResponseCode;
 import cn.xiaofuge.types.exception.AppException;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
@@ -37,6 +42,32 @@ public class PaymentController {
 
     @Resource
     private cn.xiaofuge.domain.payment.service.IPaymentService paymentService;
+
+    /**
+     * 恢复收银台（登录态）：待支付订单重新唤起支付面板（订单列表「立即支付」/ 订单详情入口）。
+     * 返回落库的 prepayInfo（扫码）+ 实时重签的 payUrl（跳转收银台）；他人支付单按不存在处理。
+     * 调试：GET /api/v1/payment/cashier?orderNo=T2026xxxx
+     */
+    @GetMapping("/cashier")
+    public Response<PaymentCashierResponseDTO> cashier(@RequestParam("orderNo") String orderNo) {
+        try {
+            PaymentOrderAggregate order = paymentService.refreshCashier(orderNo, AuthContext.getUserId());
+            return Response.<PaymentCashierResponseDTO>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(PaymentCashierResponseDTO.builder()
+                            .orderNo(order.getMerchantOrderId())
+                            .channelCode(order.getChannelCode())
+                            .status(String.valueOf(order.getStatus().getCode()))
+                            .amount(order.getAmount())
+                            .prepayInfo(order.getPrepayInfo())
+                            .payUrl(order.getPayUrl())
+                            .build())
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
 
     /**
      * 主动查询交易状态并确认支付（对标参考项目 active_pay_notify）：

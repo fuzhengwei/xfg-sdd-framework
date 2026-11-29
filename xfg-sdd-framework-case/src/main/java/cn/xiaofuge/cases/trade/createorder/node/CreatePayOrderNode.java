@@ -54,6 +54,7 @@ public class CreatePayOrderNode extends AbstractTradeOrderCaseSupport {
                 .merchantOrderId(paymentOrder.getMerchantOrderId())
                 .channelCode(paymentOrder.getChannelCode())
                 .prepayInfo(paymentOrder.getPrepayInfo())
+                .payUrl(paymentOrder.getPayUrl())
                 .build();
     }
 

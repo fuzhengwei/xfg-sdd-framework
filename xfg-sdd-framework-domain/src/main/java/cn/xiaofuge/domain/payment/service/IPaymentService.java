@@ -43,6 +43,16 @@ public interface IPaymentService {
     PaymentOrderAggregate queryByMerchantOrderId(String merchantOrderId);
 
     /**
+     * 恢复收银台：按商户单号取支付单（prepayInfo 落库值），待支付状态实时重新生成
+     * 跳转支付链接（payUrl 不落库，每次唤起重签）。
+     * 归属校验：userId 与支付单不符按不存在处理（防越权枚举）。
+     *
+     * @param merchantOrderId 商户单号（= 订单号）
+     * @param requestUserId   当前登录用户
+     */
+    PaymentOrderAggregate refreshCashier(String merchantOrderId, String requestUserId);
+
+    /**
      * 渠道退款（按渠道路由策略；未装配渠道回落 Mock）
      *
      * @param refundCommand 退款指令（outRefundNo 幂等）

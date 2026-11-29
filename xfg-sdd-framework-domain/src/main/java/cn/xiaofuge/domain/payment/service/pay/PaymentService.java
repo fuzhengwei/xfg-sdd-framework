@@ -92,6 +92,13 @@ public class PaymentService implements IPaymentService {
         paymentOrderRepository.updatePrepayInfo(saved.getId(), actualChannelCode, prepayInfo);
         saved.setPrepayInfo(prepayInfo);
 
+        // 跳转支付链接（可选能力，仅支付宝等渠道支持）：生成失败不阻断下单，仅降级为扫码
+        try {
+            saved.setPayUrl(strategy.payUrl(saved));
+        } catch (Exception e) {
+            log.warn("跳转支付链接生成失败，降级扫码支付. merchantOrderId={} err={}", merchantOrderId, e.getMessage());
+        }
+
         log.info("支付单创建完成. merchantOrderId={} channel={} amount={} prepayInfo={}",
                 merchantOrderId, actualChannelCode, amount, prepayInfo);
         return saved;
@@ -130,6 +137,26 @@ public class PaymentService implements IPaymentService {
     @Override
     public PaymentOrderAggregate queryByMerchantOrderId(String merchantOrderId) {
         return paymentOrderRepository.queryByMerchantOrderId(merchantOrderId);
+    }
+
+    @Override
+    public PaymentOrderAggregate refreshCashier(String merchantOrderId, String requestUserId) {
+        PaymentOrderAggregate order = paymentOrderRepository.queryByMerchantOrderId(merchantOrderId);
+        // 归属校验：他人支付单一律按不存在处理（防越权枚举单号）
+        if (order == null || !order.getUserId().equals(requestUserId)) {
+            throw new AppException(ResponseCode.PAY_ORDER_NOT_EXIST.getCode(), ResponseCode.PAY_ORDER_NOT_EXIST.getInfo());
+        }
+        // 待支付单实时重签跳转链接（payUrl 不落库）；已支付/关闭单仅回传状态由前端引导
+        if (order.getStatus() == PaymentStatusEnumVO.WAITING) {
+            try {
+                order.setPayUrl(route(order.getChannelCode()).payUrl(order));
+            } catch (Exception e) {
+                log.warn("恢复收银台跳转链接生成失败，降级扫码. merchantOrderId={} err={}", merchantOrderId, e.getMessage());
+            }
+        }
+        log.info("恢复收银台. merchantOrderId={} channel={} status={} hasPayUrl={}",
+                merchantOrderId, order.getChannelCode(), order.getStatus(), order.getPayUrl() != null);
+        return order;
     }
 
     @Override

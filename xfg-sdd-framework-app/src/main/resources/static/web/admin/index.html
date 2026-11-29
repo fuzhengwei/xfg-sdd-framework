@@ -238,6 +238,18 @@ th.num{text-align:right}
 .msg-row.me .bubble{background:var(--accent);color:#fff;border-bottom-right-radius:4px}
 .msg-row.bot .bubble{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px;box-shadow:var(--shadow-sm)}
 .bubble .meta{font-size:11px;color:var(--text-3);margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+/* markdown 渲染（对齐商城客服页：表格/加粗/高亮/标题/列表） */
+.md-p{margin:0}
+.md-h{font-weight:700;font-size:14px;margin:4px 0 2px}
+.md-li{margin:0;padding-left:14px;text-indent:-14px}
+.md-num{font-weight:700;color:var(--accent);margin-right:4px}
+.md-gap{height:7px}
+.md-table{margin:6px 0;overflow-x:auto}
+.md-table table{border-collapse:collapse;font-size:12.5px;min-width:60%}
+.md-table th{background:var(--accent-weak);color:var(--accent-dark);font-weight:600;padding:6px 11px;border:1px solid #d5e2d8;text-align:left;white-space:nowrap}
+.md-table td{padding:6px 11px;border:1px solid var(--line);white-space:nowrap}
+.md-table tr:nth-child(even) td{background:#faf9f5}
+.bubble .hl{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--accent-weak);color:var(--accent-dark);border-radius:4px;padding:1px 5px}
 .bubble .meta .mchip{background:var(--line-soft);border-radius:5px;padding:1px 7px}
 .msg-row.me .bubble .meta{color:rgba(255,255,255,.72)}
 .msg-row.me .bubble .meta .mchip{background:rgba(255,255,255,.16);color:rgba(255,255,255,.85)}
@@ -651,7 +663,7 @@ th.num{text-align:right}
  * XFG 管理控制台 · Admin Console
  * ============================================================ */
 const API = '';
-const TOKEN_KEY = 'xfg_admin_token', USER_KEY = 'xfg_admin_user', SESSION_KEY = 'xfg_admin_cs_session';
+const TOKEN_KEY = 'xfg_admin_token', USER_KEY = 'xfg_admin_user', SESSION_KEY = 'xfg_admin_cs_session_v2';
 const $ = id => document.getElementById(id);
 
 let token = localStorage.getItem(TOKEN_KEY) || '';
@@ -698,7 +710,7 @@ function fillTestAccount(){
   toast('已填入测试账号，点击「登 录」即可进入控制台', true);
 }
 function renderUser(){
-  $('adminName').textContent = me ? (me.nickname || me.username) : '未登录';
+  $('adminName').textContent = me ? (me.nickname || me.username || '用户') : '未登录';
   $('avatarTxt').textContent = me ? (me.nickname || me.username || '?').slice(0,1).toUpperCase() : '?';
   $('loginBtn').style.display = token ? 'none' : '';
   $('logoutBtn').style.display = token ? '' : 'none';
@@ -737,7 +749,7 @@ async function doLogin(){
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(d));
     renderUser(); hideMask('authMask');
-    toast('登录成功，欢迎 ' + (d.nickname || d.username));
+    toast('登录成功，欢迎 ' + (d.nickname || d.username || '用户'));
     refreshCurrent();
   }catch(e){}
 }
@@ -1171,6 +1183,43 @@ function clearChat(){
 }
 function quickAsk(q){ $('chatInput').value = q; sendChat(); }
 
+/* AI 回复轻量渲染（对齐商城客服页 mdLite）：markdown 表格 → 真实表格、**加粗**、`高亮`、标题、列表。
+   先整体转义防 XSS，再只注入受控标签。 */
+function mdInline(s){
+  return s
+    .replace(/`([^`\n]+)`/g, '<span class="hl">$1</span>')
+    .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+}
+function mdLite(raw){
+  const lines = esc(raw).split('\n');
+  let html = '', i = 0;
+  const isRow = s => /^\s*\|.*\|\s*$/.test(s);
+  const isSep = s => /^\s*\|[\s:\-|]*\|\s*$/.test(s);
+  const cells = s => s.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+  while(i < lines.length){
+    const L = lines[i];
+    if(isRow(L) && i + 1 < lines.length && isSep(lines[i+1])){
+      const rows = [cells(lines[i])];
+      i += 2;
+      while(i < lines.length && isRow(lines[i])){ rows.push(cells(lines[i])); i++; }
+      html += '<div class="md-table"><table><thead><tr>'
+        + rows[0].map(c => `<th>${mdInline(c)}</th>`).join('') + '</tr></thead><tbody>'
+        + rows.slice(1).map(r => '<tr>' + r.map(c => `<td>${mdInline(c)}</td>`).join('') + '</tr>').join('')
+        + '</tbody></table></div>';
+      continue;
+    }
+    const hm = L.match(/^\s*#{1,4}\s*(.+)$/);
+    if(hm){ html += `<div class="md-h">${mdInline(hm[1])}</div>`; i++; continue; }
+    if(/^\s*[-*]\s+\S/.test(L)){ html += `<div class="md-li">${mdInline(L.replace(/^\s*[-*]\s+/, ''))}</div>`; i++; continue; }
+    const nm = L.match(/^\s*(\d+)[.、)]\s+(.*)$/);
+    if(nm){ html += `<div class="md-li"><span class="md-num">${nm[1]}.</span>${mdInline(nm[2])}</div>`; i++; continue; }
+    if(!L.trim()){ html += '<div class="md-gap"></div>'; i++; continue; }
+    html += `<div class="md-p">${mdInline(L)}</div>`;
+    i++;
+  }
+  return html || '<br>';
+}
+
 async function sendChat(){
   if(generating && chatAbort){ chatAbort.abort(); return; }
   if(!requireLogin()) return;
@@ -1178,8 +1227,9 @@ async function sendChat(){
   if(!input) return;
   $('chatInput').value = '';
 
-  if(!localStorage.getItem(SESSION_KEY)) localStorage.setItem(SESSION_KEY, 'admin-' + Date.now());
-  const sessionId = localStorage.getItem(SESSION_KEY);
+  /* 会话由服务端创建：首轮发空 sessionId，从 done 事件取回后保存（前端自造 ID 会报「会话不存在」） */
+  const sessionId = localStorage.getItem(SESSION_KEY) || '';
+  const isNewSession = !sessionId;
   const scenario = $('agentScenario').value;
   lastQuestion = input;
 
@@ -1214,22 +1264,31 @@ async function sendChat(){
       const events = buf.split('\n\n');
       buf = events.pop();
       for(const ev of events){
-        let name = 'message', data = '';
+        let name = 'message';
+        /* SSE 规范：一个事件可含多条 data: 行，须按 \n 拼接（服务端 SseEmitter 对含换行的增量会拆行发送，
+           覆盖式解析会丢失 markdown 表格/段落的换行） */
+        let dataLines = [];
         for(const line of ev.split('\n')){
           if(line.startsWith('event:')) name = line.slice(6).trim();
-          if(line.startsWith('data:'))  data = line.slice(5).trim();
+          else if(line.startsWith('data:')) dataLines.push(line.slice(5).replace(/^ /, ''));
         }
+        const data = dataLines.join('\n');
         if(name === 'message'){
           full += data;
-          bot.innerHTML = esc(full) + '<span class="cursor"></span>';
+          bot.innerHTML = mdLite(full) + '<span class="cursor"></span>';
           scrollChat();
         }
-        else if(name === 'done'){ try{ doneMeta = JSON.parse(data); }catch(e){} }
+        else if(name === 'done'){
+          try{
+            doneMeta = JSON.parse(data);
+            if(doneMeta && doneMeta.sessionId) localStorage.setItem(SESSION_KEY, doneMeta.sessionId);
+          }catch(e){}
+        }
         else if(name === 'error'){ let info = data; try{ info = JSON.parse(data).info || data; }catch(e){} throw new Error(info); }
       }
     }
     if(full){
-      bot.textContent = full;
+      bot.innerHTML = mdLite(full);
       const metaBits = [];
       if(doneMeta && doneMeta.modelName) metaBits.push(`<span class="mchip">${esc(doneMeta.modelName)}</span>`);
       if(doneMeta && doneMeta.rounds) metaBits.push(`<span>轮次 ${doneMeta.rounds}</span>`);
@@ -1245,10 +1304,20 @@ async function sendChat(){
   }catch(e){
     if(e.name === 'AbortError'){
       bot.innerHTML = '（已停止生成）';
+    }else if(e.message && e.message.includes('会话不存在')){
+      /* 服务端会话失效（重启/过期/旧键残留）：清本地会话，删失败行与用户行，自动重发
+         （addMsg 返回 bubble 元素，删行须经 closest('.msg-row')） */
+      localStorage.removeItem(SESSION_KEY);
+      bot.closest('.msg-row')?.remove();
+      const meRows = $('chatBox').querySelectorAll('.msg-row.me');
+      if(meRows.length) meRows[meRows.length-1].remove();
+      $('chatInput').value = input;
+      setTimeout(sendChat, 100);
     }else{
       try{
         const d = await api('/api/v1/agent/chat', {method:'POST', body:{sessionId, input, scenario}});
-        bot.textContent = d.content;
+        if(d.sessionId) localStorage.setItem(SESSION_KEY, d.sessionId);
+        bot.innerHTML = mdLite(d.content);
         finishMeta(bot, `<span class="mchip">${esc(d.modelName||'')}</span>`);
       }catch(e2){
         bot.innerHTML = `⚠️ ${esc(e2.message || '服务暂不可用')} <button class="retry-btn" onclick="retryLast()">重试</button>`;

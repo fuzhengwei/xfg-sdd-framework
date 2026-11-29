@@ -11,9 +11,11 @@ import com.alipay.api.internal.util.AlipaySignature;
 import com.alipay.api.request.AlipayTradePrecreateRequest;
 import com.alipay.api.request.AlipayTradeQueryRequest;
 import com.alipay.api.request.AlipayTradeRefundRequest;
+import com.alipay.api.request.AlipayTradeWapPayRequest;
 import com.alipay.api.response.AlipayTradePrecreateResponse;
 import com.alipay.api.response.AlipayTradeQueryResponse;
 import com.alipay.api.response.AlipayTradeRefundResponse;
+import com.alipay.api.response.AlipayTradeWapPayResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -29,7 +31,8 @@ import java.util.Map;
 /**
  * 支付宝渠道网关（官方 SDK 真实实现）
  * <p>
- * 对接支付宝开放平台：当面付扫码预支付（alipay.trade.precreate，返回二维码串）
+ * 对接支付宝开放平台：当面付扫码预支付（alipay.trade.precreate，返回二维码串）、
+ * 手机网站跳转支付（alipay.trade.wap.pay，返回收银台跳转 URL）、
  * 与异步通知 RSA2 验签解析（out_trade_no/trade_no/trade_status）。
  * 激活条件 trade.pay.channel=alipay（渠道策略控制，未激活不装配）；
  * 凭据经环境变量注入（config/payment.yml 占位符）。
@@ -93,6 +96,45 @@ public class AliPayChannelGateway {
         } catch (AlipayApiException e) {
             log.error("[支付宝] 预支付 SDK 异常. merchantOrderId={}", paymentOrder.getMerchantOrderId(), e);
             throw new IllegalStateException("支付宝预支付 SDK 异常: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 跳转支付链接：alipay.trade.wap.pay 手机网站支付（GET 模式 pageExecute 产物为完整收银台 URL）
+     * <p>
+     * 浏览器点击跳转支付宝收银台（移动端唤起支付宝 App，桌面端展示收银台页面），
+     * 与当面付扫码（precreate）互为补充支付方式；同一 out_trade_no 双入口不冲突（同一交易）。
+     */
+    public String prepayPageUrl(PaymentOrderAggregate paymentOrder) {
+        try {
+            String totalAmount = BigDecimal.valueOf(paymentOrder.getAmount())
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP).toPlainString();
+            AlipayTradeWapPayRequest request = new AlipayTradeWapPayRequest();
+            request.setNotifyUrl(notifyUrl);
+            request.setBizContent("{" +
+                    "\"out_trade_no\":\"" + paymentOrder.getMerchantOrderId() + "\"," +
+                    "\"total_amount\":\"" + totalAmount + "\"," +
+                    "\"subject\":\"" + paymentOrder.getMerchantOrderId() + "\"," +
+                    "\"product_code\":\"QUICK_WAP_WAY\"" +
+                    "}");
+
+            // GET 模式：getBody() 返回签名后的完整跳转 URL（非表单 HTML）
+            AlipayTradeWapPayResponse response = client().pageExecute(request, "GET");
+            if (response == null || !response.isSuccess() || response.getBody() == null) {
+                log.error("[支付宝] wap.pay 下单失败. merchantOrderId={} code={} msg={} subMsg={}",
+                        paymentOrder.getMerchantOrderId(),
+                        response == null ? "null" : response.getCode(),
+                        response == null ? "null" : response.getMsg(),
+                        response == null ? "null" : response.getSubMsg());
+                throw new IllegalStateException("支付宝 wap.pay 下单失败: "
+                        + (response == null ? "空响应" : response.getSubMsg()));
+            }
+            log.info("[支付宝] wap.pay 下单成功. merchantOrderId={} urlLen={}",
+                    paymentOrder.getMerchantOrderId(), response.getBody().length());
+            return response.getBody();
+        } catch (AlipayApiException e) {
+            log.error("[支付宝] wap.pay SDK 异常. merchantOrderId={}", paymentOrder.getMerchantOrderId(), e);
+            throw new IllegalStateException("支付宝 wap.pay SDK 异常: " + e.getMessage(), e);
         }
     }
 

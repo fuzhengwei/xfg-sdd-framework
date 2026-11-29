@@ -82,6 +82,8 @@ public class TokenService {
         log.info("令牌签发完成. userId={} accessTokenExpire={}", user.getUserId(), accessTokenExpire);
         return AuthTokenEntity.builder()
                 .userId(user.getUserId())
+                .username(user.getUsername())
+                .nickname(user.getNickname())
                 .accessToken(accessToken)
                 .accessTokenExpire(accessTokenExpire)
                 .refreshToken(refreshToken)

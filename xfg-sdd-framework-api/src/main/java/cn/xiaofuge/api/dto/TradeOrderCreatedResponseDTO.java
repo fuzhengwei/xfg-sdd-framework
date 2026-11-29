@@ -32,4 +32,7 @@ public class TradeOrderCreatedResponseDTO {
     /** 渠道预支付参数（mock 渠道即 mockPayNo，可直接用于 /mock-pay） */
     private String prepayInfo;
 
+    /** 渠道跳转支付链接（alipay wap.pay 收银台 URL，点击直达支付页；可空） */
+    private String payUrl;
+
 }

@@ -19,6 +19,12 @@ public class AuthTokenEntity {
     /** 业务用户ID */
     private String userId;
 
+    /** 登录名（登录响应展示用，refresh 场景可空） */
+    private String username;
+
+    /** 昵称（登录响应展示用，refresh 场景可空） */
+    private String nickname;
+
     /** 访问令牌（JWT） */
     private String accessToken;
 
