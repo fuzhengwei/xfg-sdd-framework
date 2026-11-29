@@ -13,4 +13,4 @@ spring:
       - classpath:config/taskjob.yml
   profiles:
     # 默认激活 dev；部署时通过 --spring.profiles.active=prod 或环境变量 SPRING_PROFILES_ACTIVE 切换
-    active: dev
+    active: test

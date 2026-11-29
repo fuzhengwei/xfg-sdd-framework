@@ -1,11 +1,13 @@
 package cn.xiaofuge.domain.payment.service.pay.channel.impl;
 
 import cn.xiaofuge.domain.payment.adapter.port.IMockPayGatewayPort;
+import cn.xiaofuge.domain.payment.adapter.repository.IPaymentOrderRepository;
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
 import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
 import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 import cn.xiaofuge.domain.payment.model.valobj.PaymentChannelEnumVO;
+import cn.xiaofuge.domain.payment.model.valobj.PaymentStatusEnumVO;
 import cn.xiaofuge.domain.payment.service.pay.channel.IPayChannelStrategy;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +28,9 @@ public class MockPayChannelStrategy implements IPayChannelStrategy {
 
     @Resource
     private IMockPayGatewayPort mockPayGatewayPort;
+
+    @Resource
+    private IPaymentOrderRepository paymentOrderRepository;
 
     @Override
     public PaymentChannelEnumVO channel() {
@@ -50,7 +55,17 @@ public class MockPayChannelStrategy implements IPayChannelStrategy {
 
     @Override
     public NotifyResultEntity queryTradeStatus(String outTradeNo) {
-        // Mock 渠道无外部交易可查（支付闭环走 mock-pay 接口），返回 null 表示不支持
-        return null;
+        // Mock 渠道无外部交易可查，改为查本地支付单状态：
+        // 补偿「mock-pay 已成功但回调树中断」的场景（幂等可重入）；支付单不存在返回 null 表示不支持
+        PaymentOrderAggregate payOrder = paymentOrderRepository.queryByMerchantOrderId(outTradeNo);
+        if (payOrder == null) {
+            return null;
+        }
+        return NotifyResultEntity.builder()
+                .channelCode(PaymentChannelEnumVO.MOCK.getCode())
+                .merchantOrderId(payOrder.getMerchantOrderId())
+                .channelTradeNo(payOrder.getChannelTradeNo())
+                .success(payOrder.getStatus() == PaymentStatusEnumVO.SUCCESS)
+                .build();
     }
 }

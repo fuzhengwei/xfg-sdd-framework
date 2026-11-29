@@ -19,6 +19,9 @@ public class CouponViewEntity implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    /** 优惠券 ID（前端导购卡片"立即领取"按钮所需） */
+    private Long couponId;
+
     /** 券名称 */
     private String couponName;
 

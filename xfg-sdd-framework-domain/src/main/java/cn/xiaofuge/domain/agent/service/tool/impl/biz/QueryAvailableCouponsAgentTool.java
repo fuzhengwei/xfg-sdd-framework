@@ -1,6 +1,7 @@
 package cn.xiaofuge.domain.agent.service.tool.impl.biz;
 
 import cn.xiaofuge.domain.agent.adapter.port.ITradeQueryPort;
+import cn.xiaofuge.domain.agent.model.entity.AgentCardEntity;
 import cn.xiaofuge.domain.agent.model.entity.CouponViewEntity;
 import cn.xiaofuge.domain.agent.service.tool.AbstractAgentTool;
 import cn.xiaofuge.domain.agent.service.tool.ToolContext;
@@ -42,6 +43,15 @@ public class QueryAvailableCouponsAgentTool extends AbstractAgentTool {
         List<CouponViewEntity> coupons = tradeQueryPort.queryAvailableCoupons(LIMIT);
         if (coupons.isEmpty()) {
             return "当前没有可领取的优惠券活动";
+        }
+        for (CouponViewEntity coupon : coupons) {
+            context.emitCard(AgentCardEntity.coupon(
+                    coupon.getCouponId(),
+                    coupon.getCouponName(),
+                    coupon.getDeductAmount(),
+                    coupon.getMinSpend(),
+                    null == coupon.getValidEnd() ? null : coupon.getValidEnd().getTime(),
+                    coupon.getRemainingCount()));
         }
         StringBuilder sb = new StringBuilder("可领取的优惠券:\n");
         for (CouponViewEntity coupon : coupons) {

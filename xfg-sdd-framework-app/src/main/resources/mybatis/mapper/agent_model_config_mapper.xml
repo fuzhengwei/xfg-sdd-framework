@@ -32,4 +32,14 @@
         ORDER BY id
     </select>
 
+    <!-- 平台共享模型配置（user_id='platform'），供未指定 modelConfigId 的客服等平台级场景回落 -->
+    <select id="queryPlatformDefault" resultMap="dataMap">
+        SELECT id, config_name, user_id, protocol_type, base_url, api_key,
+               model_name, temperature, max_tokens, status, create_time, update_time
+        FROM agent_model_config
+        WHERE user_id = 'platform' AND status = 'enable'
+        ORDER BY id
+        LIMIT 1
+    </select>
+
 </mapper>

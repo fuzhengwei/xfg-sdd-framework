@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XFG SDD 交易中台</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6f4ef;color:#252a22}
+  .serif{font-family:"Songti SC","STSong","Noto Serif SC","SimSun",serif}
+  .wrap{text-align:center}
+  h1{font-size:28px;font-weight:700;margin-bottom:10px;letter-spacing:1px}
+  p.sub{color:#6e7264;font-size:14px;margin-bottom:36px}
+  .entries{display:flex;gap:20px;justify-content:center}
+  .entry{display:block;width:280px;padding:28px 24px;background:#fff;border:1px solid #e7e3d9;border-radius:14px;text-decoration:none;color:#252a22;transition:all .15s;text-align:left}
+  .entry:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(70,64,50,.12)}
+  .entry .icon{font-size:34px;margin-bottom:12px}
+  .entry h2{font-size:17px;margin-bottom:8px}
+  .entry.user h2{color:#1e6b4f}
+  .entry.admin h2{color:#b3731c}
+  .entry p{font-size:13px;color:#6e7264;line-height:1.8}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 class="serif">XFG SDD 交易中台</h1>
+    <p class="sub">基于 xfg-sdd-framework 的虚拟商品交易服务 · 商城前端 / 管理端</p>
+    <div class="entries">
+      <a class="entry user" href="/web/index.html">
+        <div class="icon">🛒</div>
+        <h2>用户商城</h2>
+        <p>注册登录 · 商品浏览下单<br>优惠券 · 订单管理 · 售后退款<br>在线智能客服（SSE 流式）</p>
+      </a>
+      <a class="entry admin" href="/web/admin/index.html">
+        <div class="icon">⚙️</div>
+        <h2>管理端</h2>
+        <p>商品管理 · 订单运维 · 售后管理<br>支付补偿查询 · mock 支付联调<br>Agent 客服工作台</p>
+      </a>
+    </div>
+  </div>
+</body>
+</html>

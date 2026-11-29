@@ -7,9 +7,13 @@ import cn.xiaofuge.domain.trade.model.valobj.UserCouponStatusEnumVO;
 import cn.xiaofuge.infrastructure.dao.ICouponDao;
 import cn.xiaofuge.infrastructure.dao.po.CouponPO;
 import cn.xiaofuge.infrastructure.dao.po.UserCouponPO;
+import cn.xiaofuge.types.enums.ResponseCode;
+import cn.xiaofuge.types.exception.AppException;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -40,13 +44,20 @@ public class CouponRepository implements ICouponRepository {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean receiveCoupon(String userId, Long couponId) {
-        // 先条件更新发放计数（防超发），命中才发用户券
+        // 1. 先写用户持券记录：uk_user_coupon(user_id, coupon_id) 唯一索引挡重复领取（不虚耗库存配额）
+        try {
+            couponDao.insertUserCoupon(userId, couponId);
+        } catch (DuplicateKeyException e) {
+            log.info("用户重复领券. userId={} couponId={}", userId, couponId);
+            throw new AppException(ResponseCode.COUPON_REPEAT.getCode(), ResponseCode.COUPON_REPEAT.getInfo());
+        }
+        // 2. 再条件更新发放计数（防超发），未命中抛异常由事务回滚上面的持券写入
         int changed = couponDao.increaseIssuedCount(couponId);
         if (changed != 1) {
-            return false;
+            throw new AppException(ResponseCode.COUPON_NOT_AVAILABLE.getCode(), "优惠券已领完或停发");
         }
-        couponDao.insertUserCoupon(userId, couponId);
         return true;
     }
 

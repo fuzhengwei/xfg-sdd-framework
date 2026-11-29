@@ -66,6 +66,14 @@ public class AgentSessionService {
      * （统一返回"会话不存在"，避免泄露他人会话的存在性）。
      */
     public AgentSessionEntity ensureSession(ChatRequestEntity request) {
+        return ensureSession(request, request.getModelConfigId());
+    }
+
+    /**
+     * 会话保障（显式模型配置）：新建会话时使用编排层解析出的模型配置 ID
+     * （未指定 modelConfigId 的请求经平台共享配置回落解析后传入），保证 agent_session.model_config_id 非空
+     */
+    public AgentSessionEntity ensureSession(ChatRequestEntity request, Long resolvedModelConfigId) {
         if (StringUtils.isNotBlank(request.getSessionId())) {
             AgentSessionEntity session = sessionRepository.queryBySessionId(request.getSessionId());
             if (null == session
@@ -79,7 +87,7 @@ public class AgentSessionService {
                 .sessionId(UUID.randomUUID().toString().replace("-", ""))
                 .userId(request.getUserId())
                 .title(StringUtils.abbreviate(request.getInput(), 32))
-                .modelConfigId(request.getModelConfigId())
+                .modelConfigId(resolvedModelConfigId)
                 .build();
         sessionRepository.createSession(session);
         return session;

@@ -26,7 +26,8 @@ public class BuildContextNode extends AbstractAgentChatCaseSupport {
     @Override
     protected ChatResponseEntity doApply(ChatRequestEntity requestParameter,
                                          DefaultAgentChatCaseFactory.DynamicContext dynamicContext) throws Exception {
-        AgentSessionEntity session = agentSessionService.ensureSession(requestParameter);
+        AgentSessionEntity session = agentSessionService.ensureSession(
+                requestParameter, dynamicContext.getModelConfig().getId());
         List<MessageEntity> contextMessages = agentSessionService.buildContext(
                 session, requestParameter.getInput(), dynamicContext.getModelConfig());
         dynamicContext.setSession(session);

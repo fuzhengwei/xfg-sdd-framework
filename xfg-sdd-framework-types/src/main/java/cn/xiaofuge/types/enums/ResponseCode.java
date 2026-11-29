@@ -43,6 +43,7 @@ public enum ResponseCode {
     AFTER_SALE_NOT_EXIST("2109", "售后单不存在"),
     COUPON_NOT_EXIST("2110", "优惠券不存在"),
     COUPON_NOT_AVAILABLE("2111", "优惠券不可用（已使用/过期/门槛不足）"),
+    COUPON_REPEAT("2112", "已领取过该优惠券，请勿重复领取"),
 
     // 支付域错误码（2200 段）
     PAY_ORDER_NOT_EXIST("2201", "支付单不存在"),

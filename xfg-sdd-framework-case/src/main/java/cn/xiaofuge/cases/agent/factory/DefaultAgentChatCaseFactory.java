@@ -2,6 +2,7 @@ package cn.xiaofuge.cases.agent.factory;
 
 import cn.xiaofuge.cases.agent.node.RootNode;
 import cn.xiaofuge.domain.agent.model.entity.AgentSessionEntity;
+import cn.xiaofuge.domain.agent.model.entity.AgentCardEntity;
 import cn.xiaofuge.domain.agent.model.entity.ChatRequestEntity;
 import cn.xiaofuge.domain.agent.model.entity.ChatResponseEntity;
 import cn.xiaofuge.domain.agent.model.entity.MessageEntity;
@@ -50,6 +51,9 @@ public class DefaultAgentChatCaseFactory {
 
         /** 流式文本增量回调（null = 同步对话） */
         private Consumer<String> onDelta;
+
+        /** 流式导购卡片回调（null = 宿主不消费卡片） */
+        private Consumer<AgentCardEntity> onCard;
 
         /** 装载的模型配置（LoadModelConfigNode 产出） */
         private ModelConfigEntity modelConfig;

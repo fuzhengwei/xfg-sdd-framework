@@ -1,6 +1,7 @@
 package cn.xiaofuge.domain.agent.service.tool.impl.biz;
 
 import cn.xiaofuge.domain.agent.adapter.port.ITradeQueryPort;
+import cn.xiaofuge.domain.agent.model.entity.AgentCardEntity;
 import cn.xiaofuge.domain.agent.model.entity.UserCouponViewEntity;
 import cn.xiaofuge.domain.agent.service.tool.AbstractAgentTool;
 import cn.xiaofuge.domain.agent.service.tool.ToolContext;
@@ -58,6 +59,13 @@ public class QueryMyCouponsAgentTool extends AbstractAgentTool {
         List<UserCouponViewEntity> coupons = tradeQueryPort.queryUserCoupons(userId, status, limit);
         if (coupons.isEmpty()) {
             return "没有符合条件的优惠券";
+        }
+        for (UserCouponViewEntity coupon : coupons) {
+            context.emitCard(AgentCardEntity.myCoupon(
+                    coupon.getCouponName(),
+                    coupon.getDeductAmount(),
+                    coupon.getMinSpend(),
+                    coupon.getStatusDesc()));
         }
         StringBuilder sb = new StringBuilder("我的优惠券:\n");
         for (UserCouponViewEntity coupon : coupons) {

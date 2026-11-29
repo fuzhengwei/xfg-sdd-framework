@@ -124,6 +124,7 @@ public class TradeQueryPort implements ITradeQueryPort {
         }
         return list.stream()
                 .map(coupon -> CouponViewEntity.builder()
+                        .couponId(coupon.getId())
                         .couponName(coupon.getCouponName())
                         .deductAmount(coupon.getDeductAmount())
                         .minSpend(coupon.getMinSpend())

@@ -24,19 +24,40 @@ public class LoadModelConfigNode extends AbstractAgentChatCaseSupport {
     @Resource(name = "agentChatBuildContextNode")
     private BuildContextNode buildContextNode;
 
+    /** 平台共享模型配置归属用户标识（客服等平台级场景共用，种子数据 user_id='platform'） */
+    private static final String PLATFORM_MODEL_OWNER = "platform";
+
     @Override
     protected ChatResponseEntity doApply(ChatRequestEntity requestParameter,
                                          DefaultAgentChatCaseFactory.DynamicContext dynamicContext) throws Exception {
-        ModelConfigEntity modelConfig = modelConfigRepository.queryEnabledById(requestParameter.getModelConfigId());
-        if (null == modelConfig) {
-            log.warn("Agent 聊天编排 LoadModelConfigNode. 模型配置不存在或已停用: {}", requestParameter.getModelConfigId());
-            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(),
-                    "模型配置不存在或已停用: " + requestParameter.getModelConfigId());
+        ModelConfigEntity modelConfig;
+        if (requestParameter.getModelConfigId() == null) {
+            // 未指定模型配置：优先用户自有配置，无则回落平台共享配置（商城客服等平台级场景）
+            modelConfig = firstEnabled(modelConfigRepository.queryByUserId(requestParameter.getUserId()));
+            if (modelConfig == null) {
+                modelConfig = modelConfigRepository.queryPlatformDefault();
+            }
+            if (modelConfig == null) {
+                log.warn("Agent 聊天编排 LoadModelConfigNode. 用户无模型配置且平台共享配置缺失. userId={}",
+                        requestParameter.getUserId());
+                throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "暂无可用的模型配置，请联系管理员");
+            }
+            log.info("Agent 聊天编排 LoadModelConfigNode. 回落默认配置. userId={} configId={}",
+                    requestParameter.getUserId(), modelConfig.getId());
+        } else {
+            modelConfig = modelConfigRepository.queryEnabledById(requestParameter.getModelConfigId());
+            if (null == modelConfig) {
+                log.warn("Agent 聊天编排 LoadModelConfigNode. 模型配置不存在或已停用: {}", requestParameter.getModelConfigId());
+                throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(),
+                        "模型配置不存在或已停用: " + requestParameter.getModelConfigId());
+            }
         }
-        // 归属校验：多用户隔离，禁止使用他人模型配置（他人 apiKey 含费用与安全风险）
+        // 归属校验：多用户隔离，禁止使用他人模型配置（他人 apiKey 含费用与安全风险）；
+        // 平台共享配置（user_id='platform'）放行所有登录用户
         if (StringUtils.isNotBlank(requestParameter.getUserId())
                 && StringUtils.isNotBlank(modelConfig.getUserId())
-                && !requestParameter.getUserId().equals(modelConfig.getUserId())) {
+                && !requestParameter.getUserId().equals(modelConfig.getUserId())
+                && !PLATFORM_MODEL_OWNER.equals(modelConfig.getUserId())) {
             log.warn("Agent 聊天编排 LoadModelConfigNode. 用户{} 越权使用配置{}", requestParameter.getUserId(), modelConfig.getId());
             throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(),
                     "无权使用该模型配置: " + requestParameter.getModelConfigId());
@@ -44,6 +65,13 @@ public class LoadModelConfigNode extends AbstractAgentChatCaseSupport {
         dynamicContext.setModelConfig(modelConfig);
 
         return router(requestParameter, dynamicContext);
+    }
+
+    private ModelConfigEntity firstEnabled(java.util.List<ModelConfigEntity> configs) {
+        if (configs == null || configs.isEmpty()) {
+            return null;
+        }
+        return configs.stream().findFirst().orElse(null);
     }
 
     @Override

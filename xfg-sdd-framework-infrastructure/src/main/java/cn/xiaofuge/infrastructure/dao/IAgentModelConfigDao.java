@@ -17,4 +17,7 @@ public interface IAgentModelConfigDao {
     /** 按用户查询模型配置列表 */
     List<AgentModelConfigPO> queryByUserId(String userId);
 
+    /** 平台共享模型配置（user_id='platform'，已启用，最早一条） */
+    AgentModelConfigPO queryPlatformDefault();
+
 }

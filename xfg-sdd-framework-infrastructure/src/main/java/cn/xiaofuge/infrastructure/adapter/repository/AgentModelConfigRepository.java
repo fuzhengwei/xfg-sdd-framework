@@ -33,8 +33,15 @@ public class AgentModelConfigRepository implements IAgentModelConfigRepository {
     @Override
     public List<ModelConfigEntity> queryByUserId(String userId) {
         return agentModelConfigDao.queryByUserId(userId).stream()
+                .filter(po -> ModelConfigStatusEnumVO.ENABLE.getCode().equals(po.getStatus()))
                 .map(this::toEntity)
                 .toList();
+    }
+
+    @Override
+    public ModelConfigEntity queryPlatformDefault() {
+        AgentModelConfigPO configPO = agentModelConfigDao.queryPlatformDefault();
+        return null == configPO ? null : toEntity(configPO);
     }
 
     private ModelConfigEntity toEntity(AgentModelConfigPO configPO) {

@@ -30,6 +30,7 @@ public class AgentLoopNode extends AbstractAgentChatCaseSupport {
         ToolContext toolContext = ToolContext.builder()
                 .userId(requestParameter.getUserId())
                 .scenario(scenario)
+                .onCard(dynamicContext.getOnCard())
                 .build();
         log.info("Agent Loop 场景裁决. userId={} scenario={}", requestParameter.getUserId(), scenario);
 

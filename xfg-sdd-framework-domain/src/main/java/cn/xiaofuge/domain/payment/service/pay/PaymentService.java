@@ -76,12 +76,24 @@ public class PaymentService implements IPaymentService {
         PaymentOrderAggregate saved = paymentOrderRepository.saveOrder(order);
 
         // 渠道预支付 + 回写预支付参数
-        String prepayInfo = route(channelCode).prepay(saved);
-        paymentOrderRepository.updatePrepayInfo(saved.getId(), channelCode, prepayInfo);
+        // 渠道未装配（未激活真实渠道）时回落 Mock 执行，渠道码必须记实际执行渠道，
+        // 否则会出现 channel_code=alipay 而预支付参数为 MOCKPAY-* 的不一致，回调/主动查询也会路由错渠道
+        IPayChannelStrategy strategy = route(channelCode);
+        String actualChannelCode = strategyMap.entrySet().stream()
+                .filter(e -> e.getValue() == strategy)
+                .map(e -> e.getKey().getCode())
+                .findFirst()
+                .orElse(PaymentChannelEnumVO.MOCK.getCode());
+        if (!actualChannelCode.equals(channelCode)) {
+            log.info("支付渠道未装配，回落 Mock 执行. requested={} actual={}", channelCode, actualChannelCode);
+        }
+        String prepayInfo = strategy.prepay(saved);
+        saved.setChannelCode(actualChannelCode);
+        paymentOrderRepository.updatePrepayInfo(saved.getId(), actualChannelCode, prepayInfo);
         saved.setPrepayInfo(prepayInfo);
 
         log.info("支付单创建完成. merchantOrderId={} channel={} amount={} prepayInfo={}",
-                merchantOrderId, channelCode, amount, prepayInfo);
+                merchantOrderId, actualChannelCode, amount, prepayInfo);
         return saved;
     }
 

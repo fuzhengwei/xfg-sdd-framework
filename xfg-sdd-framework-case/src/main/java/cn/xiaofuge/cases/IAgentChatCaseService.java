@@ -1,5 +1,6 @@
 package cn.xiaofuge.cases;
 
+import cn.xiaofuge.domain.agent.model.entity.AgentCardEntity;
 import cn.xiaofuge.domain.agent.model.entity.ChatRequestEntity;
 import cn.xiaofuge.domain.agent.model.entity.ChatResponseEntity;
 
@@ -16,8 +17,10 @@ public interface IAgentChatCaseService {
     ChatResponseEntity chat(ChatRequestEntity requestEntity);
 
     /**
-     * 流式 Agent 对话：文本增量经 onDelta 外推（供 SSE 推送），返回值为聚合后的完整回复
+     * 流式 Agent 对话：文本增量经 onDelta 外推（供 SSE message 事件），
+     * 导购卡片经 onCard 外推（供 SSE card 事件），返回值为聚合后的完整回复
      */
-    ChatResponseEntity chatStream(ChatRequestEntity requestEntity, Consumer<String> onDelta);
+    ChatResponseEntity chatStream(ChatRequestEntity requestEntity, Consumer<String> onDelta,
+                                  Consumer<AgentCardEntity> onCard);
 
 }

@@ -16,8 +16,13 @@ public interface IAgentModelConfigRepository {
     ModelConfigEntity queryEnabledById(Long configId);
 
     /**
-     * 按用户查询模型配置列表
+     * 按用户查询模型配置列表（仅启用）
      */
     List<ModelConfigEntity> queryByUserId(String userId);
+
+    /**
+     * 平台共享模型配置（user_id='platform'），供未指定 modelConfigId 的平台级场景回落
+     */
+    ModelConfigEntity queryPlatformDefault();
 
 }

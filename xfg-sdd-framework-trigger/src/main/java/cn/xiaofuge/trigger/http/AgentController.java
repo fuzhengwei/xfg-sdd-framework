@@ -4,8 +4,10 @@ import cn.xiaofuge.api.dto.AgentChatRequestDTO;
 import cn.xiaofuge.api.dto.AgentChatResponseDTO;
 import cn.xiaofuge.api.response.Response;
 import cn.xiaofuge.cases.IAgentChatCaseService;
+import cn.xiaofuge.domain.agent.model.entity.AgentCardEntity;
 import cn.xiaofuge.domain.agent.model.entity.ChatRequestEntity;
 import cn.xiaofuge.domain.agent.model.entity.ChatResponseEntity;
+import cn.xiaofuge.types.common.AuthContext;
 import cn.xiaofuge.types.enums.ResponseCode;
 import cn.xiaofuge.types.exception.AppException;
 import com.alibaba.fastjson.JSON;
@@ -21,6 +23,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 /**
  * Agent 聊天入站适配器
@@ -92,13 +95,21 @@ public class AgentController {
 
         sseExecutor.execute(() -> {
             try {
+                // 导购卡片推送：工具查询到的商品/优惠券结构化数据，经独立 card 事件发给前端渲染
+                Consumer<AgentCardEntity> onCard = card -> {
+                    try {
+                        emitter.send(SseEmitter.event().name("card").data(JSON.toJSONString(card)));
+                    } catch (Exception e) {
+                        log.warn("SSE 卡片推送失败（忽略）: {}", e.getMessage());
+                    }
+                };
                 ChatResponseEntity responseEntity = agentChatCaseService.chatStream(requestEntity, delta -> {
                     try {
                         emitter.send(SseEmitter.event().name("message").data(delta));
                     } catch (Exception e) {
                         throw new AppException(ResponseCode.UN_ERROR.getCode(), "SSE 推送中断: " + e.getMessage());
                     }
-                });
+                }, onCard);
                 // 完成事件：聚合后的完整回复（含 sessionId 供多轮续聊）
                 emitter.send(SseEmitter.event().name("done").data(JSON.toJSONString(toResponseDTO(responseEntity))));
                 completed.set(true);
@@ -118,8 +129,9 @@ public class AgentController {
     }
 
     private ChatRequestEntity buildRequestEntity(AgentChatRequestDTO requestDTO) {
+        // 身份由宿主层显式下发（取登录态），忽略客户端传入的 userId——模型/会话不可伪造身份
         return ChatRequestEntity.builder()
-                .userId(requestDTO.getUserId())
+                .userId(AuthContext.getUserId())
                 .sessionId(requestDTO.getSessionId())
                 .modelConfigId(requestDTO.getModelConfigId())
                 .input(requestDTO.getInput())

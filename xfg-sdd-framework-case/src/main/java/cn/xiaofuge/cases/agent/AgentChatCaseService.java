@@ -2,6 +2,7 @@ package cn.xiaofuge.cases.agent;
 
 import cn.xiaofuge.cases.IAgentChatCaseService;
 import cn.xiaofuge.cases.agent.factory.DefaultAgentChatCaseFactory;
+import cn.xiaofuge.domain.agent.model.entity.AgentCardEntity;
 import cn.xiaofuge.domain.agent.model.entity.ChatRequestEntity;
 import cn.xiaofuge.domain.agent.model.entity.ChatResponseEntity;
 import cn.xiaofuge.types.enums.ResponseCode;
@@ -30,24 +31,27 @@ public class AgentChatCaseService implements IAgentChatCaseService {
 
     @Override
     public ChatResponseEntity chat(ChatRequestEntity requestEntity) {
-        return invokeFlow(requestEntity, null);
+        return invokeFlow(requestEntity, null, null);
     }
 
     @Override
-    public ChatResponseEntity chatStream(ChatRequestEntity requestEntity, Consumer<String> onDelta) {
-        return invokeFlow(requestEntity, onDelta);
+    public ChatResponseEntity chatStream(ChatRequestEntity requestEntity, Consumer<String> onDelta,
+                                         Consumer<AgentCardEntity> onCard) {
+        return invokeFlow(requestEntity, onDelta, onCard);
     }
 
     /**
      * 驱动编排流程（AppException 原样抛出供 trigger 转码，其余异常统一收口）
      */
-    private ChatResponseEntity invokeFlow(ChatRequestEntity requestEntity, Consumer<String> onDelta) {
+    private ChatResponseEntity invokeFlow(ChatRequestEntity requestEntity, Consumer<String> onDelta,
+                                          Consumer<AgentCardEntity> onCard) {
         try {
             StrategyHandler<ChatRequestEntity, DefaultAgentChatCaseFactory.DynamicContext, ChatResponseEntity>
                     strategyHandler = agentChatCaseFactory.strategyHandler();
             return strategyHandler.apply(requestEntity,
                     DefaultAgentChatCaseFactory.DynamicContext.builder()
                             .onDelta(onDelta)
+                            .onCard(onCard)
                             .build());
         } catch (AppException e) {
             throw e;

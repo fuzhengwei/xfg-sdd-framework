@@ -31,6 +31,9 @@ public class AuthTokenInterceptorConfig implements WebMvcConfigurer {
             "/api/v1/auth/sms/send-code",
             "/api/v1/auth/refresh-token",
             "/api/v1/auth/social-auth-url",
+            // 商品浏览（游客逛店：商城首页/详情页公开，领券/下单仍需登录）
+            "/api/v1/product/page",
+            "/api/v1/product/detail",
             // 支付回调（免登录，验签/幂等保障）
             "/api/v1/payment/notify/**"
     };

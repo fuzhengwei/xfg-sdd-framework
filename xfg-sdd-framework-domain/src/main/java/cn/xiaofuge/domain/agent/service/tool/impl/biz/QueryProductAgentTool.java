@@ -1,6 +1,7 @@
 package cn.xiaofuge.domain.agent.service.tool.impl.biz;
 
 import cn.xiaofuge.domain.agent.adapter.port.IProductQueryPort;
+import cn.xiaofuge.domain.agent.model.entity.AgentCardEntity;
 import cn.xiaofuge.domain.agent.model.entity.ProductViewEntity;
 import cn.xiaofuge.domain.agent.service.tool.AbstractAgentTool;
 import cn.xiaofuge.domain.agent.service.tool.ToolContext;
@@ -47,13 +48,20 @@ public class QueryProductAgentTool extends AbstractAgentTool {
         Map<String, Object> args = ToolSupport.parse(arguments);
         long productId = ToolSupport.intArg(args, "productId", 0);
         if (productId > 0) {
-            return formatDetail(productQueryPort.queryProductById(productId), productId);
+            ProductViewEntity product = productQueryPort.queryProductById(productId);
+            if (null != product) {
+                emitProductCard(context, product);
+            }
+            return formatDetail(product, productId);
         }
         int page = Math.max(1, ToolSupport.intArg(args, "page", 1));
         int size = Math.min(MAX_PAGE_SIZE, Math.max(1, ToolSupport.intArg(args, "size", 5)));
         List<ProductViewEntity> products = productQueryPort.queryOnShelfPage(page, size);
         if (products.isEmpty()) {
             return "第 " + page + " 页没有上架商品";
+        }
+        for (ProductViewEntity product : products) {
+            emitProductCard(context, product);
         }
         StringBuilder sb = new StringBuilder("第 ").append(page).append(" 页上架商品:\n");
         for (ProductViewEntity product : products) {
@@ -63,6 +71,28 @@ public class QueryProductAgentTool extends AbstractAgentTool {
                     .append(" | ").append(firstSkuPrice(product)).append(" 起\n");
         }
         return ToolSupport.clip(sb.toString(), 3000);
+    }
+
+    /** 推送商品导购卡片（经 ToolContext 回调，宿主未消费则空操作） */
+    private void emitProductCard(ToolContext context, ProductViewEntity product) {
+        if (null == product || null == product.getProductId()) {
+            return;
+        }
+        context.emitCard(AgentCardEntity.product(
+                product.getProductId(),
+                product.getProductName(),
+                product.getDeliveryType(),
+                firstSkuPriceFen(product),
+                (null == product.getSkus() || product.getSkus().isEmpty())
+                        ? 0 : product.getSkus().stream().mapToInt(sku -> null == sku.getSales() ? 0 : sku.getSales()).sum()));
+    }
+
+    /** 首个 SKU 价格（分）；无 SKU 返回 0 */
+    private Integer firstSkuPriceFen(ProductViewEntity product) {
+        if (null == product.getSkus() || product.getSkus().isEmpty()) {
+            return 0;
+        }
+        return product.getSkus().get(0).getPrice();
     }
 
     private String formatDetail(ProductViewEntity product, long productId) {
