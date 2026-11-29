@@ -168,7 +168,7 @@ java -jar target/xfg-sdd-framework-app.jar --spring.profiles.active=dev
 
 AI 完成功能开发后，必须至少执行一次 `mvn clean package -DskipTests` 确认编译通过；涉及启动链路的修改需做启动验证。
 
----
+---AGENTS.md
 
 ## 6. 代码风格
 
