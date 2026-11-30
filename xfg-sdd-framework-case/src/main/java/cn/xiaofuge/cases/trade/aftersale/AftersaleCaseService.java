@@ -3,6 +3,7 @@ package cn.xiaofuge.cases.trade.aftersale;
 import cn.xiaofuge.cases.IAftersaleCaseService;
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundNotifyEntity;
 import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 import cn.xiaofuge.domain.payment.service.IPaymentService;
 import cn.xiaofuge.domain.trade.model.entity.AftersaleEntity;
@@ -56,14 +57,55 @@ public class AftersaleCaseService implements IAftersaleCaseService {
             return aftersale;
         }
 
-        // 3. 闭环：成功 → SUCCESS + 订单 REFUNDED；渠道明确拒绝 → FAILED
+        // 3. 闭环：成功 → SUCCESS + 订单 REFUNDED；异步终态（微信 PROCESSING）→ 退款中等回调；
+        // 渠道明确拒绝 → FAILED
         if (result.isSuccess()) {
-            aftersaleService.markSuccess(aftersale.getAfterSaleNo(), result.getChannelRefundNo());
+            if (result.isPendingNotify()) {
+                // 渠道受理成功但终态未达（微信退款），售后单 PROCESSING，退款回调推进终态
+                aftersaleService.markProcessing(aftersale.getAfterSaleNo(), result.getChannelRefundNo());
+            } else {
+                aftersaleService.markSuccess(aftersale.getAfterSaleNo(), result.getChannelRefundNo());
+            }
         } else {
             aftersaleService.markFailed(aftersale.getAfterSaleNo(),
                     truncate(result.getErrorMessage() == null ? "渠道退款失败" : result.getErrorMessage()));
         }
         return aftersaleService.queryByAfterSaleNo(aftersale.getAfterSaleNo());
+    }
+
+    @Override
+    public void refundNotify(String channelCode, String payload, java.util.Map<String, String> headers) {
+        // 1. payment 域：验签 + 解密退款通知（验签失败抛出，由 Trigger 收口拒绝）
+        RefundNotifyEntity notify = paymentService.parseRefundNotify(channelCode, payload, headers);
+
+        // 2. 按商户退款单号定位售后单（outRefundNo 即售后单号）；不存在留痕放行（幂等确认，渠道停止重试）
+        AftersaleEntity aftersale = aftersaleService.queryByAfterSaleNo(notify.getOutRefundNo());
+        if (aftersale == null) {
+            log.warn("退款通知未匹配到售后单，放行. outRefundNo={} channel={}", notify.getOutRefundNo(), channelCode);
+            return;
+        }
+
+        // 3. 幂等：已终态（SUCCESS/FAILED）跳过重复回调；退款单号不匹配视为脏通知跳过
+        if (aftersale.getStatus() == AftersaleStatusEnumVO.SUCCESS
+                || aftersale.getStatus() == AftersaleStatusEnumVO.FAILED) {
+            log.info("售后单已终态，退款回调幂等跳过. afterSaleNo={} status={} notifyStatus={}",
+                    aftersale.getAfterSaleNo(), aftersale.getStatus(), notify.getRefundStatus());
+            return;
+        }
+
+        // 4. 终态推进：SUCCESS 闭环（售后 SUCCESS + 订单 REFUNDED）；ABNORMAL/CLOSED 失败留痕；
+        // PROCESSING 继续等待渠道后续通知（不动单）
+        if (notify.isSuccess()) {
+            aftersaleService.markSuccess(aftersale.getAfterSaleNo(), notify.getChannelRefundNo());
+            log.info("退款回调闭环成功. afterSaleNo={} orderNo={} channelRefundNo={}",
+                    aftersale.getAfterSaleNo(), aftersale.getOrderNo(), notify.getChannelRefundNo());
+        } else if ("PROCESSING".equals(notify.getRefundStatus())) {
+            log.info("退款仍在进行中，继续等待渠道终态通知. afterSaleNo={}", aftersale.getAfterSaleNo());
+        } else {
+            aftersaleService.markFailed(aftersale.getAfterSaleNo(), truncate(notify.getErrorMessage()));
+            log.warn("退款回调终态失败留痕. afterSaleNo={} status={} reason={}",
+                    aftersale.getAfterSaleNo(), notify.getRefundStatus(), notify.getErrorMessage());
+        }
     }
 
     /**

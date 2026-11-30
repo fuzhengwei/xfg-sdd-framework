@@ -318,7 +318,7 @@ CREATE TABLE `user_social_binding` (
 | trigger | `http/AuthController`、`http/AuthTokenInterceptor` | — |
 | infrastructure | `adapter/repository/UserRepository`、`AuthTokenRepository`、`adapter/port/sms/MockSmsSendPort`、`adapter/port/social/MockSocialAuthPort`、`dao/IUserDao`、`IAuthLoginLogDao` + 2 PO、`redis/AuthTokenRedisDAO` | — |
 | app | `config/AuthTokenInterceptorConfig`、`mybatis/mapper/User_Mapper.xml`、`AuthLoginLog_Mapper.xml` | `application-dev.yml` 增 `auth:` 与 redis 配置 |
-| docs/dev-ops | `sql/auth_init.sql` | — |
+| docs/dev-ops | `mysql/sql/xfg_sdd_framework.sql` | — |
 
 依赖新增：`java-jwt 4.4.0`（已在 dependencyManagement，无需改版本）、`spring-security-crypto`（评审决策点 ①）。
 

@@ -3,6 +3,7 @@ package cn.xiaofuge.domain.payment.service;
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
 import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundNotifyEntity;
 import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 
 import java.util.Map;
@@ -31,6 +32,16 @@ public interface IPaymentService {
      * @param headers     回调 HTTP 头（微信 V3 验签材料；可为 null）
      */
     NotifyResultEntity parseNotify(String channelCode, String payload, Map<String, String> headers);
+
+    /**
+     * 验签并解析渠道退款异步通知（微信退款终态回推）；验签失败抛 2202，
+     * 无退款异步通知的渠道（mock/alipay 同步终态）抛 2203
+     *
+     * @param channelCode 渠道编码
+     * @param payload     回调原始报文（微信退款通知 JSON body）
+     * @param headers     回调 HTTP 头（微信 V3 验签材料）
+     */
+    RefundNotifyEntity parseRefundNotify(String channelCode, String payload, Map<String, String> headers);
 
     /**
      * 支付成功流转：WAITING → SUCCESS（幂等，重复回调返回 changed=false）

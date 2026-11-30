@@ -62,6 +62,12 @@ PAY_WECHAT_API_V3_KEY:
 PAY_WECHAT_APP_ID:
 PAY_WECHAT_NOTIFY_URL:
 
+# 物流轨迹网关（prod 默认 mock；生产切快递鸟真实查询：TRADE_EXPRESS_CLIENT=kd_niao
+# 并注入 TRADE_KDNIAO_EBUSINESS_ID / TRADE_KDNIAO_API_KEY，注册 https://www.kdniao.com）
+TRADE_EXPRESS_CLIENT: mock
+TRADE_KDNIAO_EBUSINESS_ID:
+TRADE_KDNIAO_API_KEY:
+
 # 渠道真实化：按实际接入情况保留，未启用的渠道删掉 provider 覆盖即可回落 Mock
 auth:
   sms:

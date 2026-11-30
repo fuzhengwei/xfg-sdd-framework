@@ -53,6 +53,16 @@ public interface IAuthService {
     String buildSocialAuthorizeUrl(String platform, String redirectUri);
 
     /**
+     * 绑定社交账号（登录态）：授权码换 openId 后建立 user_social_binding 绑定关系，
+     * platform + open_id 唯一约束幂等（重复绑定放行）。
+     *
+     * @param userId     当前登录用户（AuthContext 下发，不可由请求参数伪造）
+     * @param platform   社交平台标识（social_wechat_open / social_wechat_mp 等）
+     * @param socialCode 社交授权码（mock 环境约定 mock:{openId}）
+     */
+    void bindSocial(String userId, String platform, String socialCode);
+
+    /**
      * 刷新令牌（旋转续期：旧 refresh 作废，签发新令牌对）
      */
     AuthTokenEntity refreshToken(String refreshToken);

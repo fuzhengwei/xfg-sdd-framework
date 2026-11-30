@@ -83,6 +83,7 @@ public class TradeController {
                     .userCouponId(requestDTO.getUserCouponId())
                     .remark(requestDTO.getRemark())
                     .payChannel(requestDTO.getPayChannel())
+                    .addressNo(requestDTO.getAddressNo())
                     .build());
 
             return Response.<TradeOrderCreatedResponseDTO>builder()
@@ -248,6 +249,9 @@ public class TradeController {
                 .payTime(order.getPayTime())
                 .deliveryType(order.getDeliveryType())
                 .deliveryTime(order.getDeliveryTime())
+                .receiverName(order.getReceiverName())
+                .receiverPhone(order.getReceiverPhone())
+                .receiverAddress(order.getReceiverAddress())
                 .items(order.getItems() == null ? null : order.getItems().stream()
                         .map(item -> TradeOrderResponseDTO.ItemDTO.builder()
                                 .skuId(item.getSkuId())

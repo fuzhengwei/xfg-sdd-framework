@@ -27,7 +27,10 @@ public interface ITradeAftersaleDao {
     /** 标记退款成功（状态 20，回写渠道退款单号） */
     int markSuccess(@Param("afterSaleNo") String afterSaleNo, @Param("refundNo") String refundNo);
 
-    /** 标记退款失败（状态 30，记录失败原因） */
+    /** 标记退款中（状态 15，记录渠道退款单号；终态由退款回调推进） */
+    int markProcessing(@Param("afterSaleNo") String afterSaleNo, @Param("refundNo") String refundNo);
+
+    /** 标记退款失败（状态 30，记录失败原因；允许从申请中/退款中流转） */
     int markFailed(@Param("afterSaleNo") String afterSaleNo, @Param("failReason") String failReason);
 
     /** 标记已拒绝（状态 40，记录拒绝原因） */

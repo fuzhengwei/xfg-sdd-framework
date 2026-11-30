@@ -26,6 +26,12 @@ public interface IAftersaleService {
     void markSuccess(String afterSaleNo, String refundNo);
 
     /**
+     * 退款中：渠道受理成功但终态未达（微信 PROCESSING），记录渠道退款单号；
+     * 终态由渠道退款回调推进（markSuccess/markFailed），幂等可重入
+     */
+    void markProcessing(String afterSaleNo, String refundNo);
+
+    /**
      * 退款失败留痕（售后单 FAILED，可重新申请）
      */
     void markFailed(String afterSaleNo, String failReason);

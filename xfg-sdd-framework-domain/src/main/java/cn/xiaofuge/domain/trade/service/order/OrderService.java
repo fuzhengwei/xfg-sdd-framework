@@ -3,8 +3,10 @@ package cn.xiaofuge.domain.trade.service.order;
 import cn.xiaofuge.domain.trade.adapter.port.IOrderNoGeneratorPort;
 import cn.xiaofuge.domain.trade.adapter.repository.ICouponRepository;
 import cn.xiaofuge.domain.trade.adapter.repository.IOrderRepository;
+import cn.xiaofuge.domain.trade.service.IAddressService;
 import cn.xiaofuge.domain.trade.service.IOrderService;
 import cn.xiaofuge.domain.trade.model.aggregate.OrderAggregate;
+import cn.xiaofuge.domain.trade.model.entity.AddressEntity;
 import cn.xiaofuge.domain.trade.model.entity.CreateOrderCommandEntity;
 import cn.xiaofuge.domain.trade.model.entity.OrderItemEntity;
 import cn.xiaofuge.domain.trade.model.entity.OrderLogEntity;
@@ -39,6 +41,10 @@ public class OrderService implements IOrderService {
     /** 订单号生成（Redis 号段，infrastructure 经 port 实现，多实例防撞号） */
     @Resource
     private IOrderNoGeneratorPort orderNoGeneratorPort;
+
+    /** 收货地址服务（EXPRESS 商品地址快照） */
+    @Resource
+    private IAddressService addressService;
 
     /** 优惠券仓储（用券核销收口） */
     @Resource
@@ -85,6 +91,9 @@ public class OrderService implements IOrderService {
     public OrderAggregate createOrder(CreateOrderCommandEntity command) {
         validateCommand(command);
 
+        // 实物商品（EXPRESS）：地址必填并快照收件信息到订单（虚拟商品无收货地址）
+        AddressEntity address = resolveExpressAddress(command);
+
         OrderAggregate order = OrderAggregate.builder()
                 .orderNo(orderNoGeneratorPort.nextOrderNo())
                 .userId(command.getUserId())
@@ -94,6 +103,9 @@ public class OrderService implements IOrderService {
                 .couponId(command.getAmount().getCouponId())
                 .couponAmount(command.getAmount().getCouponAmount())
                 .deliveryType(command.getDeliveryType())
+                .receiverName(address == null ? null : address.getReceiver())
+                .receiverPhone(address == null ? null : address.getPhone())
+                .receiverAddress(address == null ? null : joinAddress(address))
                 .remark(command.getRemark())
                 .items(List.of(OrderItemEntity.builder()
                         .skuId(command.getSkuId())
@@ -193,6 +205,29 @@ public class OrderService implements IOrderService {
     }
 
     // ---------------- 内部支撑 ----------------
+
+    /**
+     * 实物商品地址快照：EXPRESS 商品地址必填（2116）且归属校验（2113）；
+     * 虚拟商品忽略 addressNo 返回 null（无收货地址）
+     */
+    private AddressEntity resolveExpressAddress(CreateOrderCommandEntity command) {
+        if (!cn.xiaofuge.domain.product.model.valobj.DeliveryTypeEnumVO.EXPRESS.getCode().equals(command.getDeliveryType())) {
+            return null;
+        }
+        if (StringUtils.isBlank(command.getAddressNo())) {
+            throw new AppException(ResponseCode.ADDRESS_REQUIRED.getCode(), ResponseCode.ADDRESS_REQUIRED.getInfo());
+        }
+        AddressEntity address = addressService.queryByAddressNoAndUser(command.getAddressNo(), command.getUserId());
+        if (address == null) {
+            throw new AppException(ResponseCode.ADDRESS_NOT_EXIST.getCode(), ResponseCode.ADDRESS_NOT_EXIST.getInfo());
+        }
+        return address;
+    }
+
+    private String joinAddress(AddressEntity address) {
+        String region = address.getRegion() == null ? "" : address.getRegion();
+        return address.getProvince() + address.getCity() + region + address.getDetailAddress();
+    }
 
     private void validateCommand(CreateOrderCommandEntity command) {
         if (StringUtils.isBlank(command.getUserId())) {

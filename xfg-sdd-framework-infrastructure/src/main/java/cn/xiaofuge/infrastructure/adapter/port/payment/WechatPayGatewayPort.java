@@ -44,6 +44,12 @@ public class WechatPayGatewayPort implements IWechatPayGatewayPort {
     }
 
     @Override
+    public cn.xiaofuge.domain.payment.model.entity.RefundNotifyEntity parseRefundNotify(
+            String payload, Map<String, String> headers) {
+        return wechatPayChannelGateway.parseRefundNotify(payload, headers);
+    }
+
+    @Override
     public NotifyResultEntity queryTradeStatus(String outTradeNo) {
         return wechatPayChannelGateway.queryTradeStatus(outTradeNo);
     }

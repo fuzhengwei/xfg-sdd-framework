@@ -39,7 +39,7 @@
         SELECT <include refid="allColumns"/>
         FROM trade_aftersale
         WHERE order_no = #{orderNo}
-          AND status = 10
+          AND status IN (10, 15)
         LIMIT 1
     </select>
 
@@ -57,10 +57,16 @@
         WHERE after_sale_no = #{afterSaleNo}
     </update>
 
+    <update id="markProcessing">
+        UPDATE trade_aftersale
+        SET status = 15, refund_no = #{refundNo}
+        WHERE after_sale_no = #{afterSaleNo} AND status = 10
+    </update>
+
     <update id="markFailed">
         UPDATE trade_aftersale
         SET status = 30, fail_reason = #{failReason}
-        WHERE after_sale_no = #{afterSaleNo} AND status = 10
+        WHERE after_sale_no = #{afterSaleNo} AND status IN (10, 15)
     </update>
 
     <update id="markReject">

@@ -56,6 +56,15 @@ public class TradeOrderResponseDTO {
     /** 发货时间 */
     private Date deliveryTime;
 
+    /** 收件人快照（实物发货，虚拟商品为 null） */
+    private String receiverName;
+
+    /** 收件电话快照（实物发货） */
+    private String receiverPhone;
+
+    /** 收货地址快照（实物发货） */
+    private String receiverAddress;
+
     /** 子单列表 */
     private List<ItemDTO> items;
 

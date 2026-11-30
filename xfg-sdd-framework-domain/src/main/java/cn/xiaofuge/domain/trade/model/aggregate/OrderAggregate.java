@@ -62,6 +62,15 @@ public class OrderAggregate {
     /** 发货类型（DeliveryTypeEnumVO.code，取自 SKU） */
     private String deliveryType;
 
+    /** 收件人快照（EXPRESS 商品下单时从地址快照，虚拟商品为 null） */
+    private String receiverName;
+
+    /** 收件电话快照 */
+    private String receiverPhone;
+
+    /** 收货地址快照（省市区+详细拼接） */
+    private String receiverAddress;
+
     /** 发货时间 */
     private Date deliveryTime;
 

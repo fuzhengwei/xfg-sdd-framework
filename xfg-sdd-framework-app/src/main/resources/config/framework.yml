@@ -22,3 +22,12 @@ thread:
 mybatis:
   mapper-locations: classpath:/mybatis/mapper/*.xml
   config-location: classpath:/mybatis/config/mybatis-config.xml
+
+# 物流轨迹网关选择（trade.express.client：mock 模拟轨迹 / kd_niao 快递鸟真实查询）
+# 快递鸟凭据经环境变量注入（免费额度注册即送：https://www.kdniao.com）
+trade:
+  express:
+    client: ${TRADE_EXPRESS_CLIENT:mock}
+    kd-niao:
+      e-business-id: ${TRADE_KDNIAO_EBUSINESS_ID:}
+      api-key: ${TRADE_KDNIAO_API_KEY:}

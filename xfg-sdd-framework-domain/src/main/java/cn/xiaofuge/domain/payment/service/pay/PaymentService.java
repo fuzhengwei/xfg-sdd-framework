@@ -4,6 +4,7 @@ import cn.xiaofuge.domain.payment.adapter.repository.IPaymentOrderRepository;
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
 import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundNotifyEntity;
 import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 import cn.xiaofuge.domain.payment.model.valobj.PaymentChannelEnumVO;
 import cn.xiaofuge.domain.payment.model.valobj.PaymentStatusEnumVO;
@@ -111,6 +112,19 @@ public class PaymentService implements IPaymentService {
         }
         NotifyResultEntity result = route(channelCode).parseNotify(payload, headers);
         if (result == null || StringUtils.isBlank(result.getMerchantOrderId())) {
+            throw new AppException(ResponseCode.PAY_NOTIFY_INVALID.getCode(), ResponseCode.PAY_NOTIFY_INVALID.getInfo());
+        }
+        return result;
+    }
+
+    @Override
+    public RefundNotifyEntity parseRefundNotify(String channelCode, String payload, Map<String, String> headers) {
+        if (PaymentChannelEnumVO.matches(channelCode) == null) {
+            throw new AppException(ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getCode(), ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getInfo());
+        }
+        // 未装配渠道回落 Mock 策略 → Mock 抛 2203（无退款异步通知），语义正确
+        RefundNotifyEntity result = route(channelCode).parseRefundNotify(payload, headers);
+        if (result == null || StringUtils.isBlank(result.getOutRefundNo())) {
             throw new AppException(ResponseCode.PAY_NOTIFY_INVALID.getCode(), ResponseCode.PAY_NOTIFY_INVALID.getInfo());
         }
         return result;

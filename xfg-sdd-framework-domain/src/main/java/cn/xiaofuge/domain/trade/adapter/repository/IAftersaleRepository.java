@@ -36,6 +36,11 @@ public interface IAftersaleRepository {
     void markSuccess(String afterSaleNo, String refundNo);
 
     /**
+     * 标记退款中（APPLY → PROCESSING，记录渠道退款单号；终态由退款回调推进）
+     */
+    void markProcessing(String afterSaleNo, String refundNo);
+
+    /**
      * 标记退款失败（可重新申请）
      */
     void markFailed(String afterSaleNo, String failReason);

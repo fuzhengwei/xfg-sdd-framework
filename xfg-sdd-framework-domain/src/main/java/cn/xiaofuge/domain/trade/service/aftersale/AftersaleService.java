@@ -108,6 +108,23 @@ public class AftersaleService implements IAftersaleService {
     }
 
     @Override
+    public void markProcessing(String afterSaleNo, String refundNo) {
+        AftersaleEntity aftersale = aftersaleRepository.queryByAfterSaleNo(afterSaleNo);
+        if (aftersale == null) {
+            throw new AppException(ResponseCode.AFTER_SALE_NOT_EXIST.getCode(), ResponseCode.AFTER_SALE_NOT_EXIST.getInfo());
+        }
+        // 幂等：已 SUCCESS（同步终态先到）/已 PROCESSING 直接放行（重复编排）
+        if (aftersale.getStatus() == AftersaleStatusEnumVO.SUCCESS
+                || aftersale.getStatus() == AftersaleStatusEnumVO.PROCESSING) {
+            log.info("售后单已{}，幂等跳过. afterSaleNo={}",
+                    aftersale.getStatus() == AftersaleStatusEnumVO.SUCCESS ? "退款" : "在退款中", afterSaleNo);
+            return;
+        }
+        aftersaleRepository.markProcessing(afterSaleNo, refundNo);
+        log.info("售后单退款受理，等待渠道终态. afterSaleNo={} channelRefundNo={}", afterSaleNo, refundNo);
+    }
+
+    @Override
     public void markFailed(String afterSaleNo, String failReason) {
         aftersaleRepository.markFailed(afterSaleNo, failReason);
         log.warn("售后单退款失败留痕. afterSaleNo={} reason={}", afterSaleNo, failReason);

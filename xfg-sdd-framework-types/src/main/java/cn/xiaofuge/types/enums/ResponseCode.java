@@ -44,6 +44,10 @@ public enum ResponseCode {
     COUPON_NOT_EXIST("2110", "优惠券不存在"),
     COUPON_NOT_AVAILABLE("2111", "优惠券不可用（已使用/过期/门槛不足）"),
     COUPON_REPEAT("2112", "已领取过该优惠券，请勿重复领取"),
+    ADDRESS_NOT_EXIST("2113", "收货地址不存在"),
+    ADDRESS_NOT_YOURS("2114", "收货地址不属于当前用户"),
+    ADDRESS_LIMIT_EXCEED("2115", "收货地址数量已达上限"),
+    ADDRESS_REQUIRED("2116", "实物商品下单需选择收货地址"),
 
     // 支付域错误码（2200 段）
     PAY_ORDER_NOT_EXIST("2201", "支付单不存在"),

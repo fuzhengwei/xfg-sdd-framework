@@ -8,8 +8,9 @@ import lombok.NoArgsConstructor;
 /**
  * 退款结果实体（渠道退款出参）
  * <p>
- * success=false 时 errorMessage 携带渠道失败原因；渠道退款为异步终态时
- * （微信退款需退款回调确认）当前实现按同步受理成功判定，终态以渠道侧为准。
+ * success=false 时 errorMessage 携带渠道失败原因；
+ * 微信退款为异步终态：受理受理（PROCESSING）时 pendingNotify=true，
+ * 售后单落「退款中」，终态由退款回调（refund-notify）确认推进。
  */
 @Data
 @Builder
@@ -28,6 +29,9 @@ public class RefundResultEntity {
 
     /** 退款受理结果 */
     private boolean success;
+
+    /** 异步终态待确认（true=已受理但终态未达，等渠道退款回调推进；false=同步终态） */
+    private boolean pendingNotify;
 
     /** 失败原因（success=false 时有值） */
     private String errorMessage;

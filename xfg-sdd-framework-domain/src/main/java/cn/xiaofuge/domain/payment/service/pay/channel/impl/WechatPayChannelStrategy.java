@@ -4,6 +4,7 @@ import cn.xiaofuge.domain.payment.adapter.port.IWechatPayGatewayPort;
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
 import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundNotifyEntity;
 import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 import cn.xiaofuge.domain.payment.model.valobj.PaymentChannelEnumVO;
 import cn.xiaofuge.domain.payment.service.pay.channel.IPayChannelStrategy;
@@ -48,6 +49,11 @@ public class WechatPayChannelStrategy implements IPayChannelStrategy {
     @Override
     public RefundResultEntity refund(RefundCommandEntity refundCommand) {
         return wechatPayGatewayPort.refund(refundCommand);
+    }
+
+    @Override
+    public RefundNotifyEntity parseRefundNotify(String payload, Map<String, String> headers) {
+        return wechatPayGatewayPort.parseRefundNotify(payload, headers);
     }
 
     @Override

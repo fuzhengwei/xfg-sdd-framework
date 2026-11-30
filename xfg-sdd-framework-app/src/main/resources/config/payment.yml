@@ -28,3 +28,5 @@ trade:
       app-id: ${PAY_WECHAT_APP_ID:}
       # 异步通知地址（必须外网可达）
       notify-url: ${PAY_WECHAT_NOTIFY_URL:}
+      # 退款结果异步通知地址（微信退款终态回推 /api/v1/payment/refund-notify/wechat；空则渠道不回推）
+      refund-notify-url: ${PAY_WECHAT_REFUND_NOTIFY_URL:}

@@ -63,5 +63,11 @@ PAY_WECHAT_API_V3_KEY:
 PAY_WECHAT_APP_ID:
 PAY_WECHAT_NOTIFY_URL:
 
+# 物流轨迹网关（test 默认 mock 模拟轨迹；TRADE_EXPRESS_CLIENT=kd_niao 可切快递鸟真实查询）
+# 快递鸟凭据：注册 https://www.kdniao.com 免费获取，环境变量注入
+TRADE_EXPRESS_CLIENT: mock
+TRADE_KDNIAO_EBUSINESS_ID:
+TRADE_KDNIAO_API_KEY:
+
 # test 渠道策略：默认保持 Mock（验证码落日志、mock:{openId} 约定），
 # 需要真实渠道联调时在此覆盖 provider（如 auth.sms.provider: aliyun）

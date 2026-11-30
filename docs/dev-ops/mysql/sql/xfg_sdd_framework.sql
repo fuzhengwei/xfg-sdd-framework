@@ -809,6 +809,41 @@ VALUES
 UNLOCK TABLES;
 
 
+# 转储表 trade_address
+# ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `trade_address`;
+
+CREATE TABLE `trade_address` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `address_no` varchar(32) NOT NULL COMMENT '地址编号（幂等键，ADR 前缀号段）',
+  `user_id` varchar(64) NOT NULL COMMENT '归属用户',
+  `receiver` varchar(64) NOT NULL COMMENT '收件人',
+  `phone` varchar(20) NOT NULL COMMENT '联系电话',
+  `province` varchar(32) NOT NULL COMMENT '省',
+  `city` varchar(32) NOT NULL COMMENT '市',
+  `region` varchar(32) DEFAULT NULL COMMENT '区/县',
+  `detail_address` varchar(255) NOT NULL COMMENT '详细地址',
+  `is_default` tinyint NOT NULL DEFAULT '0' COMMENT '默认地址 1/0（每用户至多一个）',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_address_no` (`address_no`),
+  KEY `idx_user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='收货地址';
+
+LOCK TABLES `trade_address` WRITE;
+/*!40000 ALTER TABLE `trade_address` DISABLE KEYS */;
+
+INSERT INTO `trade_address` (`id`, `address_no`, `user_id`, `receiver`, `phone`, `province`, `city`, `region`, `detail_address`, `is_default`, `create_time`, `update_time`)
+VALUES
+	(2,'ADR20261129000018','sg79payhv62o','李四','13900139000','浙江省','杭州市','滨江区','江南大道 200 号',1,'2026-11-29 21:10:51','2026-11-29 21:10:51'),
+	(3,'ADR20261129000019','sg79payhv62o','赵六','13600136000','上海市','上海市','浦东新区','世纪大道 1 号',0,'2026-11-29 21:11:04','2026-11-29 21:11:04');
+
+/*!40000 ALTER TABLE `trade_address` ENABLE KEYS */;
+UNLOCK TABLES;
+
+
 # 转储表 trade_aftersale
 # ------------------------------------------------------------
 
@@ -821,7 +856,7 @@ CREATE TABLE `trade_aftersale` (
   `user_id` varchar(64) NOT NULL COMMENT '申请用户',
   `refund_amount` int NOT NULL COMMENT '退款金额（分）',
   `reason` varchar(256) DEFAULT NULL COMMENT '退款原因',
-  `status` tinyint NOT NULL DEFAULT '10' COMMENT '10申请中 20已退款 30退款失败 40已拒绝',
+  `status` tinyint NOT NULL DEFAULT '10' COMMENT '10申请中 15处理中(等待渠道退款终态) 20已退款 30退款失败 40已拒绝',
   `refund_no` varchar(64) DEFAULT NULL COMMENT '渠道退款单号',
   `fail_reason` varchar(512) DEFAULT NULL COMMENT '失败原因',
   `refund_time` datetime DEFAULT NULL COMMENT '退款完成时间',
@@ -1034,7 +1069,7 @@ CREATE TABLE `trade_order` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
   `order_no` varchar(32) NOT NULL COMMENT '业务订单号',
   `user_id` varchar(64) NOT NULL COMMENT '下单用户',
-  `status` int NOT NULL DEFAULT '10' COMMENT '状态：10 待支付/20 已支付/30 已发货/40 已完成/50 已取消/60 超时关闭',
+  `status` int NOT NULL DEFAULT '10' COMMENT '状态：10 待支付/20 已支付/30 已发货/40 已完成/50 已取消/60 超时关闭/70 已退款',
   `product_count` int NOT NULL COMMENT '商品总件数',
   `total_price` int NOT NULL COMMENT '商品总价（分）',
   `discount_price` int NOT NULL DEFAULT '0' COMMENT '优惠总额（分）',
@@ -1045,6 +1080,9 @@ CREATE TABLE `trade_order` (
   `pay_merchant_order_id` varchar(64) DEFAULT NULL COMMENT '关联支付商户单号',
   `pay_time` datetime DEFAULT NULL COMMENT '支付时间',
   `delivery_type` varchar(32) NOT NULL COMMENT '发货类型',
+  `receiver_name` varchar(64) DEFAULT NULL COMMENT '收件人快照（实物发货，虚拟商品为 NULL）',
+  `receiver_phone` varchar(20) DEFAULT NULL COMMENT '收件电话快照（实物发货）',
+  `receiver_address` varchar(255) DEFAULT NULL COMMENT '收货地址快照（实物发货）',
   `delivery_time` datetime DEFAULT NULL COMMENT '发货时间',
   `close_time` datetime DEFAULT NULL COMMENT '取消/关闭时间',
   `remark` varchar(256) DEFAULT NULL COMMENT '备注',

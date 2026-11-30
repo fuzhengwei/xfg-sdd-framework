@@ -133,6 +133,22 @@ public class AuthService implements IAuthService {
     }
 
     @Override
+    public void bindSocial(String userId, String platform, String socialCode) {
+        // 1. 参数完备性（userId 由登录态 AuthContext 下发，不可伪造）
+        if (StringUtils.isBlank(userId) || StringUtils.isBlank(platform) || StringUtils.isBlank(socialCode)) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "绑定参数为空");
+        }
+        // 2. 授权码换平台唯一标识（防腐层隔离 OAuth 细节；mock 环境约定 mock:{openId}）
+        String openId = socialAuthPort.exchangeOpenId(platform, socialCode);
+        if (StringUtils.isBlank(openId)) {
+            log.info("社交绑定授权失败. userId={} platform={}", userId, platform);
+            throw new AppException(ResponseCode.AUTH_SOCIAL_AUTH_FAIL.getCode(), ResponseCode.AUTH_SOCIAL_AUTH_FAIL.getInfo());
+        }
+        // 3. 建立绑定关系（platform+open_id 唯一约束，重复绑定幂等放行）
+        userRepository.bindSocialAccount(userId, platform, openId);
+    }
+
+    @Override
     public UserEntity userInfo(String userId) {
         UserAggregate user = userRepository.queryByUserId(userId);
         if (user == null) {

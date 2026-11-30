@@ -35,7 +35,8 @@ public class AuthTokenInterceptorConfig implements WebMvcConfigurer {
             "/api/v1/product/page",
             "/api/v1/product/detail",
             // 支付回调（免登录，验签/幂等保障）
-            "/api/v1/payment/notify/**"
+            "/api/v1/payment/notify/**",
+            "/api/v1/payment/refund-notify/**"
     };
 
     /** mock 渠道联调入口（仅 trade.pay.channel=mock 时放行） */

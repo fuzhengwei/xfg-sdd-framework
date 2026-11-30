@@ -57,6 +57,11 @@ public class TradeAftersaleRepository implements IAftersaleRepository {
     }
 
     @Override
+    public void markProcessing(String afterSaleNo, String refundNo) {
+        tradeAftersaleDao.markProcessing(afterSaleNo, refundNo);
+    }
+
+    @Override
     public void markFailed(String afterSaleNo, String failReason) {
         tradeAftersaleDao.markFailed(afterSaleNo, failReason);
     }

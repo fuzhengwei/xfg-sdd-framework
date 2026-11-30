@@ -3,6 +3,7 @@ package cn.xiaofuge.domain.payment.service.pay.channel;
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
 import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundNotifyEntity;
 import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 import cn.xiaofuge.domain.payment.model.valobj.PaymentChannelEnumVO;
 
@@ -48,6 +49,12 @@ public interface IPayChannelStrategy {
      * 渠道拒绝/异常由网关抛出，调用方（case 编排）留痕失败原因
      */
     RefundResultEntity refund(RefundCommandEntity refundCommand);
+
+    /**
+     * 验签并解析渠道退款异步通知（微信退款终态回推 REFUND.SUCCESS/ABNORMAL/CLOSED）；
+     * 验签失败抛 AppException（2202）；无退款异步通知的渠道（mock/alipay 同步终态）抛 2203
+     */
+    RefundNotifyEntity parseRefundNotify(String payload, Map<String, String> headers);
 
     /**
      * 主动查询渠道交易状态（alipay.trade.query / 微信查单 API）：

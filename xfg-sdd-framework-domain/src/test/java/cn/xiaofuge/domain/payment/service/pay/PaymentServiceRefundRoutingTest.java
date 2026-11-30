@@ -114,4 +114,56 @@ class PaymentServiceRefundRoutingTest {
         assertEquals(ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getCode(), ex.getCode());
     }
 
+    @Test
+    @DisplayName("退款异步通知路由：微信命中微信策略；mock/alipay 策略抛 2203（同步终态无回调）")
+    void refundNotify_wechatRouted_syncChannelsRejected() {
+        when(mockStrategy.channel()).thenReturn(cn.xiaofuge.domain.payment.model.valobj.PaymentChannelEnumVO.MOCK);
+        when(aliStrategy.channel()).thenReturn(cn.xiaofuge.domain.payment.model.valobj.PaymentChannelEnumVO.ALIPAY);
+        when(wechatStrategy.channel()).thenReturn(cn.xiaofuge.domain.payment.model.valobj.PaymentChannelEnumVO.WECHAT);
+
+        cn.xiaofuge.domain.payment.model.entity.RefundNotifyEntity notifyResult =
+                cn.xiaofuge.domain.payment.model.entity.RefundNotifyEntity.builder()
+                        .channelCode("wechat")
+                        .outRefundNo("AS-20261128-001")
+                        .channelRefundNo("WX-REFUND-001")
+                        .refundStatus("SUCCESS")
+                        .success(true)
+                        .build();
+        when(wechatStrategy.parseRefundNotify(any(), any())).thenReturn(notifyResult);
+        when(mockStrategy.parseRefundNotify(any(), any())).thenThrow(
+                new AppException(ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getCode(), "该渠道无退款异步通知"));
+        when(aliStrategy.parseRefundNotify(any(), any())).thenThrow(
+                new AppException(ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getCode(), "该渠道无退款异步通知"));
+
+        PaymentService paymentService = new PaymentService(paymentOrderRepository,
+                List.of(mockStrategy, aliStrategy, wechatStrategy));
+
+        // 微信：命中微信策略，终态成功透传
+        var result = paymentService.parseRefundNotify("wechat", "{}", java.util.Map.of());
+        assertEquals(true, result.isSuccess());
+        assertEquals("AS-20261128-001", result.getOutRefundNo());
+
+        // mock/alipay：同步终态渠道无退款回调，2203 拒绝
+        assertEquals(ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getCode(),
+                assertThrows(AppException.class,
+                        () -> paymentService.parseRefundNotify("mock", "{}", java.util.Map.of())).getCode());
+        assertEquals(ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getCode(),
+                assertThrows(AppException.class,
+                        () -> paymentService.parseRefundNotify("alipay", "{}", java.util.Map.of())).getCode());
+    }
+
+    @Test
+    @DisplayName("退款异步通知：微信未装配回落 Mock → 2203 拒绝（无回调渠道不可伪造通知）")
+    void refundNotify_wechatNotAssembled_fallbackMockRejected() {
+        when(mockStrategy.channel()).thenReturn(cn.xiaofuge.domain.payment.model.valobj.PaymentChannelEnumVO.MOCK);
+        when(mockStrategy.parseRefundNotify(any(), any())).thenThrow(
+                new AppException(ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getCode(), "该渠道无退款异步通知"));
+
+        PaymentService paymentService = new PaymentService(paymentOrderRepository, List.of(mockStrategy));
+
+        AppException ex = assertThrows(AppException.class,
+                () -> paymentService.parseRefundNotify("wechat", "{}", java.util.Map.of()));
+        assertEquals(ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getCode(), ex.getCode());
+    }
+
 }

@@ -63,6 +63,9 @@ public class OrderRepository implements IOrderRepository {
                 .couponAmount(order.getCouponAmount() == null ? 0 : order.getCouponAmount())
                 .payPrice(amount.getPayPrice())
                 .deliveryType(order.getDeliveryType())
+                .receiverName(order.getReceiverName())
+                .receiverPhone(order.getReceiverPhone())
+                .receiverAddress(order.getReceiverAddress())
                 .remark(order.getRemark())
                 .build();
         tradeOrderDao.insert(orderPO);
@@ -208,6 +211,9 @@ public class OrderRepository implements IOrderRepository {
                 .payMerchantOrderId(orderPO.getPayMerchantOrderId())
                 .payTime(orderPO.getPayTime())
                 .deliveryType(orderPO.getDeliveryType())
+                .receiverName(orderPO.getReceiverName())
+                .receiverPhone(orderPO.getReceiverPhone())
+                .receiverAddress(orderPO.getReceiverAddress())
                 .deliveryTime(orderPO.getDeliveryTime())
                 .closeTime(orderPO.getCloseTime())
                 .remark(orderPO.getRemark())

@@ -5,6 +5,7 @@ import cn.xiaofuge.api.dto.AuthLoginResponseDTO;
 import cn.xiaofuge.api.dto.AuthRegisterRequestDTO;
 import cn.xiaofuge.api.dto.AuthRefreshTokenRequestDTO;
 import cn.xiaofuge.api.dto.AuthSocialAuthorizeUrlResponseDTO;
+import cn.xiaofuge.api.dto.AuthSocialBindRequestDTO;
 import cn.xiaofuge.api.dto.AuthUserInfoResponseDTO;
 import cn.xiaofuge.api.response.Response;
 import cn.xiaofuge.cases.IAuthLoginCaseService;
@@ -207,6 +208,27 @@ public class AuthController {
                             .phone(user.getPhone())
                             .status(user.getStatus() == null ? null : user.getStatus().getCode())
                             .build())
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 绑定社交账号（需鉴权，登录态 userId 为绑定主体）
+     * <p>
+     * 调试：POST /api/v1/auth/social/bind {"platform":"social_wechat_open","socialCode":"mock:openId123"}
+     */
+    @PostMapping("/social/bind")
+    public Response<Boolean> socialBind(@RequestBody AuthSocialBindRequestDTO requestDTO) {
+        try {
+            String userId = AuthContext.getUserId();
+            log.info("绑定社交账号. userId={} platform={}", userId, requestDTO.getPlatform());
+            authService.bindSocial(userId, requestDTO.getPlatform(), requestDTO.getSocialCode());
+            return Response.<Boolean>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(Boolean.TRUE)
                     .build();
         } catch (Exception e) {
             return buildErrorResponse(e);

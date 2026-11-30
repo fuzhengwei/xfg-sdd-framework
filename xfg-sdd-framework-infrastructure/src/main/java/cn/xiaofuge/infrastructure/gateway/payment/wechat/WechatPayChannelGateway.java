@@ -52,6 +52,10 @@ public class WechatPayChannelGateway {
     @Value("${trade.pay.wechat.notify-url:}")
     private String notifyUrl;
 
+    /** 退款结果异步通知地址（微信退款终态回推；空则不传由渠道默认不通知） */
+    @Value("${trade.pay.wechat.refund-notify-url:}")
+    private String refundNotifyUrl;
+
     /** SDK 配置（含平台证书自动更新，进程内复用） */
     private volatile RSAAutoCertificateConfig config;
 
@@ -138,16 +142,21 @@ public class WechatPayChannelGateway {
         amountReq.setTotal(refundCommand.getRefundAmount().longValue());
         amountReq.setCurrency("CNY");
         createRequest.setAmount(amountReq);
+        // 退款终态异步通知：受理（PROCESSING）后由渠道回推 REFUND.SUCCESS/ABNORMAL/CLOSED
+        if (refundNotifyUrl != null && !refundNotifyUrl.isBlank()) {
+            createRequest.setNotifyUrl(refundNotifyUrl);
+        }
 
         try {
             com.wechat.pay.java.service.refund.model.Refund refund =
                     refundService().create(createRequest);
             String status = String.valueOf(refund.getStatus());
-            // SUCCESS/PROCESSING 视为受理成功（PROCESSING 由渠道侧继续推进至终态）
+            // SUCCESS/PROCESSING 视为受理成功；PROCESSING 为异步终态未达，等退款回调推进
             boolean accepted = "SUCCESS".equals(status) || "PROCESSING".equals(status);
-            log.info("[微信支付] 退款受理. outRefundNo={} outTradeNo={} amount={} status={} refundId={}",
+            boolean pendingNotify = accepted && "PROCESSING".equals(status);
+            log.info("[微信支付] 退款受理. outRefundNo={} outTradeNo={} amount={} status={} refundId={} pendingNotify={}",
                     refundCommand.getOutRefundNo(), refundCommand.getOutTradeNo(),
-                    refundCommand.getRefundAmount(), status, refund.getRefundId());
+                    refundCommand.getRefundAmount(), status, refund.getRefundId(), pendingNotify);
             if (!accepted) {
                 throw new IllegalStateException("微信退款受理未通过: status=" + status);
             }
@@ -156,12 +165,57 @@ public class WechatPayChannelGateway {
                     .outRefundNo(refundCommand.getOutRefundNo())
                     .channelRefundNo(refund.getRefundId())
                     .success(true)
+                    .pendingNotify(pendingNotify)
                     .build();
         } catch (com.wechat.pay.java.core.exception.ServiceException e) {
             log.error("[微信支付] 退款被拒绝. outRefundNo={} code={} message={}",
                     refundCommand.getOutRefundNo(), e.getErrorCode(), e.getErrorMessage());
             throw new IllegalStateException("微信退款被拒绝: " + e.getErrorMessage(), e);
         }
+    }
+
+    /**
+     * 退款异步通知验签与解析：平台证书验签（Wechatpay-* 头）+ AES-GCM 解密 resource
+     * → Refund（out_refund_no/refund_id/refund_status）。
+     * refund_status：SUCCESS=退款到账；ABNORMAL/CLOSED=退款失败（可重新申请）；PROCESSING=退款中。
+     */
+    public cn.xiaofuge.domain.payment.model.entity.RefundNotifyEntity parseRefundNotify(
+            String payload, java.util.Map<String, String> headers) {
+        if (headers == null
+                || isBlank(headers.get("Wechatpay-Timestamp"))
+                || isBlank(headers.get("Wechatpay-Nonce"))
+                || isBlank(headers.get("Wechatpay-Signature"))
+                || isBlank(headers.get("Wechatpay-Serial"))) {
+            log.error("[微信支付] 退款回调缺少验签必需头. hasHeaders={}", headers != null);
+            throw new IllegalStateException("微信退款回调缺少 Wechatpay-* 验签头");
+        }
+
+        RequestParam requestParam = new RequestParam.Builder()
+                .serialNumber(headers.get("Wechatpay-Serial"))
+                .nonce(headers.get("Wechatpay-Nonce"))
+                .signature(headers.get("Wechatpay-Signature"))
+                .timestamp(headers.get("Wechatpay-Timestamp"))
+                .body(payload)
+                .build();
+
+        // resource 类型 REFUND → 退款通知模型（同平台证书验签体系）
+        com.wechat.pay.java.service.refund.model.Refund refund =
+                notificationParser().parse(requestParam, com.wechat.pay.java.service.refund.model.Refund.class);
+
+        String outRefundNo = refund.getOutRefundNo();
+        String refundStatus = String.valueOf(refund.getStatus());
+        boolean success = "SUCCESS".equals(refundStatus);
+        log.info("[微信支付] 退款回调验签解密通过. outRefundNo={} refundId={} refundStatus={}",
+                outRefundNo, refund.getRefundId(), refundStatus);
+
+        return cn.xiaofuge.domain.payment.model.entity.RefundNotifyEntity.builder()
+                .channelCode("wechat")
+                .outRefundNo(outRefundNo)
+                .channelRefundNo(refund.getRefundId())
+                .refundStatus(refundStatus)
+                .success(success)
+                .errorMessage(success ? null : "微信退款终态失败: " + refundStatus)
+                .build();
     }
 
     private com.wechat.pay.java.service.refund.RefundService refundService() {

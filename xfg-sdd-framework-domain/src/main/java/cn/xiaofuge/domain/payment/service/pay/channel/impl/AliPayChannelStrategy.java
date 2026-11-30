@@ -4,6 +4,7 @@ import cn.xiaofuge.domain.payment.adapter.port.IAliPayGatewayPort;
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
 import cn.xiaofuge.domain.payment.model.entity.RefundCommandEntity;
+import cn.xiaofuge.domain.payment.model.entity.RefundNotifyEntity;
 import cn.xiaofuge.domain.payment.model.entity.RefundResultEntity;
 import cn.xiaofuge.domain.payment.model.valobj.PaymentChannelEnumVO;
 import cn.xiaofuge.domain.payment.service.pay.channel.IPayChannelStrategy;
@@ -53,6 +54,13 @@ public class AliPayChannelStrategy implements IPayChannelStrategy {
     @Override
     public RefundResultEntity refund(RefundCommandEntity refundCommand) {
         return aliPayGatewayPort.refund(refundCommand);
+    }
+
+    @Override
+    public RefundNotifyEntity parseRefundNotify(String payload, Map<String, String> headers) {
+        // 支付宝退款为同步受理（alipay.trade.refund 响应即终态），无异步退款回调
+        throw new cn.xiaofuge.types.exception.AppException(
+                cn.xiaofuge.types.enums.ResponseCode.PAY_CHANNEL_NOT_SUPPORT.getCode(), "该渠道无退款异步通知");
     }
 
     @Override

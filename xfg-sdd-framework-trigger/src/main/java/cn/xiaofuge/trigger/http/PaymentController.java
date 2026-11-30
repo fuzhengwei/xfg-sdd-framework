@@ -41,6 +41,9 @@ public class PaymentController {
     private IPayNotifyCaseService payNotifyCaseService;
 
     @Resource
+    private cn.xiaofuge.cases.IAftersaleCaseService aftersaleCaseService;
+
+    @Resource
     private cn.xiaofuge.domain.payment.service.IPaymentService paymentService;
 
     /**
@@ -129,6 +132,32 @@ public class PaymentController {
                     .code(ResponseCode.SUCCESS.getCode())
                     .info(ResponseCode.SUCCESS.getInfo())
                     .data(result.isSuccess())
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 渠道退款异步通知入口（微信退款终态回推 REFUND.SUCCESS/ABNORMAL/CLOSED，免登录白名单验签保障）：
+     * 验签解析 → 售后单终态推进（SUCCESS 闭环 / ABNORMAL、CLOSED 失败留痕），幂等可重入。
+     * 调试：POST /api/v1/payment/refund-notify/wechat，body 为渠道原始报文
+     */
+    @PostMapping("/refund-notify/{channel}")
+    public Response<Boolean> refundNotify(@PathVariable("channel") String channel,
+                                          @RequestBody String payload,
+                                          HttpServletRequest request) {
+        try {
+            Map<String, String> headers = collectHeaders(request);
+            log.info("退款渠道回调. channel={} payloadLen={} headers={}", channel,
+                    payload == null ? 0 : payload.length(), headers.keySet());
+
+            aftersaleCaseService.refundNotify(channel, payload, headers);
+
+            return Response.<Boolean>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(true)
                     .build();
         } catch (Exception e) {
             return buildErrorResponse(e);

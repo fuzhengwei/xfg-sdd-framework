@@ -45,4 +45,7 @@ public class CreateOrderCommandEntity {
     /** 支付渠道（可选，用户选择支付方式：mock/wechat/alipay；为空走部署收银渠道） */
     private String payChannel;
 
+    /** 收货地址编号（EXPRESS 商品必填；订单快照收件信息） */
+    private String addressNo;
+
 }
