@@ -1,9 +1,10 @@
-package cn.xiaofuge.domain.product.service;
+package cn.xiaofuge.domain.product.service.product;
 
 import cn.xiaofuge.domain.product.adapter.repository.IProductRepository;
 import cn.xiaofuge.domain.product.model.aggregate.ProductAggregate;
 import cn.xiaofuge.domain.product.model.entity.ProductCommandEntity;
 import cn.xiaofuge.domain.product.model.entity.SkuEntity;
+import cn.xiaofuge.domain.product.service.IProductService;
 import cn.xiaofuge.types.enums.ResponseCode;
 import cn.xiaofuge.types.exception.AppException;
 import jakarta.annotation.Resource;
