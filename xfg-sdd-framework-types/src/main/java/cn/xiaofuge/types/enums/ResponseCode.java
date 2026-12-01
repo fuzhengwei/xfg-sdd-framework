@@ -30,6 +30,8 @@ public enum ResponseCode {
     PRODUCT_NOT_EXIST("2001", "商品不存在"),
     PRODUCT_OFF_SHELF("2002", "商品已下架"),
     SKU_NOT_EXIST("2003", "商品规格不存在"),
+    PRODUCT_SOURCE_NOT_SUPPORT("2004", "不支持的商品对接来源"),
+    PRODUCT_CHANNEL_INVALID("2005", "商品对接渠道配置无效"),
 
     // 交易域错误码（2100 段）
     STOCK_NOT_ENOUGH("2101", "商品库存不足"),

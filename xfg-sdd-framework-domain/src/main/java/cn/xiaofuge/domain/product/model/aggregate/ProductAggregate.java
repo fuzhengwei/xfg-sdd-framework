@@ -36,6 +36,15 @@ public class ProductAggregate {
     /** 状态 */
     private ProductStatusEnumVO status;
 
+    /** 对接来源（ProductSourceEnumVO.code；本地直建为 local） */
+    private String sourceType;
+
+    /** 外部商品唯一标识（幂等键；本地直建为 null） */
+    private String outNo;
+
+    /** 商品级扩展信息 JSON（对接策略自解释，发货侧按渠道协议消费） */
+    private String extJson;
+
     /** SKU 列表 */
     private List<SkuEntity> skus;
 

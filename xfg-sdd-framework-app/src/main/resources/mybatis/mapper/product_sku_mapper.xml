@@ -11,12 +11,14 @@
         <result column="stock" property="stock"/>
         <result column="sales" property="sales"/>
         <result column="delivery_type" property="deliveryType"/>
+        <result column="ext_json" property="extJson"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
 
     <sql id="allColumns">
-        id, product_id, sku_name, price, market_price, stock, sales, delivery_type, create_time, update_time
+        id, product_id, sku_name, price, market_price, stock, sales, delivery_type, ext_json,
+        create_time, update_time
     </sql>
 
     <select id="queryById" parameterType="java.lang.Long" resultMap="dataMap">

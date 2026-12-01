@@ -4,18 +4,29 @@ import cn.xiaofuge.domain.product.adapter.repository.IProductRepository;
 import cn.xiaofuge.domain.product.model.aggregate.ProductAggregate;
 import cn.xiaofuge.domain.product.model.entity.ProductCommandEntity;
 import cn.xiaofuge.domain.product.model.entity.SkuEntity;
+import cn.xiaofuge.domain.product.model.valobj.ProductSourceEnumVO;
 import cn.xiaofuge.domain.product.model.valobj.ProductStatusEnumVO;
+import cn.xiaofuge.infrastructure.dao.IProductChannelDao;
 import cn.xiaofuge.infrastructure.dao.IProductDao;
+import cn.xiaofuge.infrastructure.dao.IProductSkuDao;
+import cn.xiaofuge.infrastructure.dao.po.ProductChannelPO;
 import cn.xiaofuge.infrastructure.dao.po.ProductPO;
 import cn.xiaofuge.infrastructure.dao.po.ProductSkuPO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 /**
  * 商品仓储实现（PO ↔ Entity 手写 builder 转换）
+ * <p>
+ * 对接幂等双保险之二（guard）：product 表唯一索引 uk_source_out_no 兜底并发撞号，
+ * 冲突时回查复用既有商品 ID（与策略层 check 前置检查互补）；
+ * API 型商品（含渠道坐标）在本仓储一次性落库 product + product_sku + product_channel，事务保证一致。
  */
 @Slf4j
 @Repository
@@ -25,8 +36,12 @@ public class ProductRepository implements IProductRepository {
     private IProductDao productDao;
 
     @Resource
-    private cn.xiaofuge.infrastructure.dao.IProductSkuDao productSkuDao;
+    private IProductSkuDao productSkuDao;
 
+    @Resource
+    private IProductChannelDao productChannelDao;
+
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public Long createProduct(ProductCommandEntity command) {
         ProductPO productPO = ProductPO.builder()
@@ -34,11 +49,26 @@ public class ProductRepository implements IProductRepository {
                 .description(command.getDescription())
                 .deliveryType(command.getDeliveryType())
                 .status(ProductStatusEnumVO.ON_SHELF.getCode())
+                .sourceType(StringUtils.isBlank(command.getSourceType())
+                        ? ProductSourceEnumVO.LOCAL.getCode() : command.getSourceType())
+                .outNo(command.getOutNo())
+                .extJson(command.getExtJson())
                 .build();
-        productDao.insert(productPO);
+        try {
+            productDao.insert(productPO);
+        } catch (DuplicateKeyException e) {
+            // 并发撞唯一索引 uk_source_out_no：回查复用，保证幂等不重复创建
+            ProductPO existing = productDao.queryBySourceAndOutNo(productPO.getSourceType(), productPO.getOutNo());
+            if (existing != null) {
+                log.info("商品并发对接撞号，回查复用. source={} outNo={} productId={}",
+                        productPO.getSourceType(), productPO.getOutNo(), existing.getId());
+                return existing.getId();
+            }
+            throw e;
+        }
 
         for (ProductCommandEntity.SkuItem sku : command.getSkus()) {
-            productDao.insertSku(ProductSkuPO.builder()
+            ProductSkuPO skuPO = ProductSkuPO.builder()
                     .productId(productPO.getId())
                     .skuName(sku.getSkuName())
                     .price(sku.getPrice())
@@ -46,9 +76,30 @@ public class ProductRepository implements IProductRepository {
                     .stock(sku.getStock())
                     .sales(0)
                     .deliveryType(command.getDeliveryType())
-                    .build());
+                    .extJson(sku.getExtJson())
+                    .build();
+            productDao.insertSku(skuPO);
+
+            // API 型商品：渠道坐标随 SKU 落库（发货侧按 skuId 路由外部系统调用）
+            if (command.getChannel() != null) {
+                productChannelDao.insert(toChannelPO(skuPO.getId(), command.getChannel()));
+            }
         }
         return productPO.getId();
+    }
+
+    @Override
+    public ProductAggregate queryBySourceAndOutNo(String sourceType, String outNo) {
+        ProductPO productPO = productDao.queryBySourceAndOutNo(sourceType, outNo);
+        return productPO == null ? null : toAggregate(productPO);
+    }
+
+    @Override
+    public void updateShelfStatus(Long productId, ProductStatusEnumVO targetStatus) {
+        int affected = productDao.updateShelfStatus(productId, targetStatus.getCode());
+        if (affected == 0) {
+            log.warn("商品上下架未生效（商品可能已删除）. productId={} target={}", productId, targetStatus.getCode());
+        }
     }
 
     @Override
@@ -74,6 +125,18 @@ public class ProductRepository implements IProductRepository {
 
     // ---------------- 内部转换 ----------------
 
+    private ProductChannelPO toChannelPO(Long skuId, ProductCommandEntity.ChannelInfo channel) {
+        return ProductChannelPO.builder()
+                .skuId(skuId)
+                .channelName(channel.getChannelName())
+                .apiUrl(channel.getApiUrl())
+                .appId(channel.getAppId())
+                .appToken(channel.getAppToken())
+                .extJson(channel.getExtJson())
+                .status("ENABLE")
+                .build();
+    }
+
     private ProductAggregate toAggregate(ProductPO productPO) {
         List<SkuEntity> skus = productSkuDao.queryByProductId(productPO.getId()).stream()
                 .map(this::toSkuEntity)
@@ -84,6 +147,9 @@ public class ProductRepository implements IProductRepository {
                 .description(productPO.getDescription())
                 .deliveryType(productPO.getDeliveryType())
                 .status(ProductStatusEnumVO.valueOfCode(productPO.getStatus()))
+                .sourceType(productPO.getSourceType())
+                .outNo(productPO.getOutNo())
+                .extJson(productPO.getExtJson())
                 .skus(skus)
                 .build();
     }
@@ -101,6 +167,7 @@ public class ProductRepository implements IProductRepository {
                 .stock(skuPO.getStock())
                 .sales(skuPO.getSales())
                 .deliveryType(skuPO.getDeliveryType())
+                .extJson(skuPO.getExtJson())
                 .build();
     }
 

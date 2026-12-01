@@ -8,6 +8,9 @@
         <result column="description" property="description"/>
         <result column="delivery_type" property="deliveryType"/>
         <result column="status" property="status"/>
+        <result column="source_type" property="sourceType"/>
+        <result column="out_no" property="outNo"/>
+        <result column="ext_json" property="extJson"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
@@ -21,18 +24,27 @@
         <result column="stock" property="stock"/>
         <result column="sales" property="sales"/>
         <result column="delivery_type" property="deliveryType"/>
+        <result column="ext_json" property="extJson"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
 
     <sql id="allColumns">
-        id, product_name, description, delivery_type, status, create_time, update_time
+        id, product_name, description, delivery_type, status, source_type, out_no, ext_json,
+        create_time, update_time
     </sql>
 
     <select id="queryById" parameterType="java.lang.Long" resultMap="dataMap">
         SELECT <include refid="allColumns"/>
         FROM product
         WHERE id = #{productId}
+    </select>
+
+    <select id="queryBySourceAndOutNo" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM product
+        WHERE source_type = #{sourceType} AND out_no = #{outNo}
+        LIMIT 1
     </select>
 
     <select id="queryOnShelfPage" resultMap="dataMap">
@@ -45,14 +57,20 @@
 
     <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.ProductPO"
             useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO product (product_name, description, delivery_type, status)
-        VALUES (#{productName}, #{description}, #{deliveryType}, #{status})
+        INSERT INTO product (product_name, description, delivery_type, status, source_type, out_no, ext_json)
+        VALUES (#{productName}, #{description}, #{deliveryType}, #{status}, #{sourceType}, #{outNo}, #{extJson})
     </insert>
 
     <insert id="insertSku" parameterType="cn.xiaofuge.infrastructure.dao.po.ProductSkuPO"
             useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO product_sku (product_id, sku_name, price, market_price, stock, sales, delivery_type)
-        VALUES (#{productId}, #{skuName}, #{price}, #{marketPrice}, #{stock}, #{sales}, #{deliveryType})
+        INSERT INTO product_sku (product_id, sku_name, price, market_price, stock, sales, delivery_type, ext_json)
+        VALUES (#{productId}, #{skuName}, #{price}, #{marketPrice}, #{stock}, #{sales}, #{deliveryType}, #{extJson})
     </insert>
+
+    <update id="updateShelfStatus">
+        UPDATE product
+        SET status = #{status}
+        WHERE id = #{productId}
+    </update>
 
 </mapper>

@@ -45,6 +45,9 @@ public class ProductSkuPO implements Serializable {
     /** 发货类型（SKU 可覆盖商品默认值） */
     private String deliveryType;
 
+    /** SKU 级扩展信息 JSON（对接策略自解释，发货按渠道协议消费） */
+    private String extJson;
+
     /** 创建时间 */
     private Date createTime;
 

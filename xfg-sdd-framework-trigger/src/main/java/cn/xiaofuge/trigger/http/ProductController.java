@@ -2,6 +2,7 @@ package cn.xiaofuge.trigger.http;
 
 import cn.xiaofuge.api.dto.ProductCreateRequestDTO;
 import cn.xiaofuge.api.dto.ProductDetailResponseDTO;
+import cn.xiaofuge.api.dto.ProductIntegrateRequestDTO;
 import cn.xiaofuge.api.response.Response;
 import cn.xiaofuge.domain.product.model.aggregate.ProductAggregate;
 import cn.xiaofuge.domain.product.model.entity.ProductCommandEntity;
@@ -72,6 +73,70 @@ public class ProductController {
     }
 
     /**
+     * 通用商品创建/对接（按 sourceType 路由创建策略）——管理侧
+     * <p>
+     * 幂等：同源同 outNo 重复创建复用既有商品，不重复落库；
+     * api_token 来源（卖 API 的服务包装为商品）需携带扩展信息与渠道坐标，
+     * 支付成功后自动调外部接口创建售卖 Key 作为交付物。
+     * <p>
+     * 调试：{"sourceType":"api_token","outNo":"newapi-plan-2026","productName":"AI 助手 API 调用包",
+     *        "extJson":"{\"expiredTime\":1798640098}",
+     *        "skus":[{"skuName":"基础包·50万 quota","price":1990,"marketPrice":2990,"stock":100,
+     *                 "extJson":"{\"remainQuota\":500000,\"unlimitedQuota\":false}"}],
+     *        "channel":{"apiUrl":"http://180.76.188.127:3000/api/token/","appToken":"session 凭据"}}
+     */
+    @PostMapping("/integrate")
+    public Response<Long> integrate(@RequestBody ProductIntegrateRequestDTO requestDTO) {
+        try {
+            log.info("商品对接. sourceType={} outNo={} productName={}",
+                    requestDTO.getSourceType(), requestDTO.getOutNo(), requestDTO.getProductName());
+
+            ProductCommandEntity command = ProductCommandEntity.builder()
+                    .sourceType(requestDTO.getSourceType())
+                    .outNo(requestDTO.getOutNo())
+                    .productName(requestDTO.getProductName())
+                    .description(requestDTO.getDescription())
+                    .deliveryType(requestDTO.getDeliveryType())
+                    .extJson(requestDTO.getExtJson())
+                    .skus(requestDTO.getSkus() == null ? null : requestDTO.getSkus().stream()
+                            .map(this::toIntegrateSkuItem)
+                            .toList())
+                    .channel(toChannelInfo(requestDTO.getChannel()))
+                    .build();
+            Long productId = productService.createProduct(command);
+
+            return Response.<Long>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(productId)
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 商品上下架流转——管理侧
+     * <p>
+     * 调试：POST /api/v1/product/shelf?productId=1&onShelf=false
+     */
+    @PostMapping("/shelf")
+    public Response<Boolean> shelf(@RequestParam("productId") Long productId,
+                                   @RequestParam("onShelf") boolean onShelf) {
+        try {
+            log.info("商品上下架. productId={} onShelf={}", productId, onShelf);
+            productService.updateShelfStatus(productId, onShelf);
+            return Response.<Boolean>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(true)
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
      * 商品详情（含 SKU 与定价）——售卖侧
      * <p>
      * 调试：GET /api/v1/product/detail?id=1
@@ -116,6 +181,28 @@ public class ProductController {
     }
 
     // ---------------- 内部支撑 ----------------
+
+    private ProductCommandEntity.SkuItem toIntegrateSkuItem(ProductIntegrateRequestDTO.SkuItemDTO sku) {
+        return ProductCommandEntity.SkuItem.builder()
+                .skuName(sku.getSkuName())
+                .price(sku.getPrice())
+                .marketPrice(sku.getMarketPrice())
+                .stock(sku.getStock())
+                .extJson(sku.getExtJson())
+                .build();
+    }
+
+    private ProductCommandEntity.ChannelInfo toChannelInfo(ProductIntegrateRequestDTO.ChannelDTO channel) {
+        if (channel == null) {
+            return null;
+        }
+        return ProductCommandEntity.ChannelInfo.builder()
+                .channelName(channel.getChannelName())
+                .apiUrl(channel.getApiUrl())
+                .appId(channel.getAppId())
+                .appToken(channel.getAppToken())
+                .build();
+    }
 
     private ProductDetailResponseDTO toDetail(ProductAggregate product) {
         return ProductDetailResponseDTO.builder()

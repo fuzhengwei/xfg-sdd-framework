@@ -36,6 +36,15 @@ public class ProductPO implements Serializable {
     /** 状态：ON_SHELF/OFF_SHELF */
     private String status;
 
+    /** 对接来源：local/api_token */
+    private String sourceType;
+
+    /** 外部商品唯一标识（幂等键，本地直建为 null） */
+    private String outNo;
+
+    /** 商品级扩展信息 JSON（对接策略自解释） */
+    private String extJson;
+
     /** 创建时间 */
     private Date createTime;
 

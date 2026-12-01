@@ -41,6 +41,9 @@ public class SkuEntity {
     /** 发货类型（DeliveryTypeEnumVO.code） */
     private String deliveryType;
 
+    /** SKU 级扩展信息 JSON（对接策略自解释，发货侧按渠道协议消费） */
+    private String extJson;
+
     public DeliveryTypeEnumVO deliveryType() {
         return DeliveryTypeEnumVO.matches(deliveryType);
     }
