@@ -84,6 +84,7 @@ public class TradeController {
                     .remark(requestDTO.getRemark())
                     .payChannel(requestDTO.getPayChannel())
                     .addressNo(requestDTO.getAddressNo())
+                    .email(requestDTO.getEmail())
                     .build());
 
             return Response.<TradeOrderCreatedResponseDTO>builder()

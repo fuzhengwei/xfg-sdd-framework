@@ -66,6 +66,7 @@ public class OrderRepository implements IOrderRepository {
                 .receiverName(order.getReceiverName())
                 .receiverPhone(order.getReceiverPhone())
                 .receiverAddress(order.getReceiverAddress())
+                .receiverEmail(order.getReceiverEmail())
                 .remark(order.getRemark())
                 .build();
         tradeOrderDao.insert(orderPO);
@@ -79,6 +80,7 @@ public class OrderRepository implements IOrderRepository {
                     .unitPrice(item.getUnitPrice())
                     .discountPrice(item.getDiscountPrice())
                     .payPrice(item.getPayPrice())
+                    .extJson(item.getExtJson())
                     .build());
         }
 
@@ -189,6 +191,7 @@ public class OrderRepository implements IOrderRepository {
                         .unitPrice(itemPO.getUnitPrice())
                         .discountPrice(itemPO.getDiscountPrice())
                         .payPrice(itemPO.getPayPrice())
+                        .extJson(itemPO.getExtJson())
                         .build())
                 .toList();
 
@@ -214,6 +217,7 @@ public class OrderRepository implements IOrderRepository {
                 .receiverName(orderPO.getReceiverName())
                 .receiverPhone(orderPO.getReceiverPhone())
                 .receiverAddress(orderPO.getReceiverAddress())
+                .receiverEmail(orderPO.getReceiverEmail())
                 .deliveryTime(orderPO.getDeliveryTime())
                 .closeTime(orderPO.getCloseTime())
                 .remark(orderPO.getRemark())

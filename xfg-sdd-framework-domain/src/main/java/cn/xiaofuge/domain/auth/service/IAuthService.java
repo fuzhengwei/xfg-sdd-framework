@@ -3,6 +3,7 @@ package cn.xiaofuge.domain.auth.service;
 import cn.xiaofuge.domain.auth.model.aggregate.UserAggregate;
 import cn.xiaofuge.domain.auth.model.entity.AuthTokenEntity;
 import cn.xiaofuge.domain.auth.model.entity.LoginCommandEntity;
+import cn.xiaofuge.domain.auth.model.entity.QrLoginTicketEntity;
 import cn.xiaofuge.domain.auth.model.entity.RegisterCommandEntity;
 import cn.xiaofuge.domain.auth.model.entity.UserEntity;
 
@@ -61,6 +62,25 @@ public interface IAuthService {
      * @param socialCode 社交授权码（mock 环境约定 mock:{openId}）
      */
     void bindSocial(String userId, String platform, String socialCode);
+
+    /**
+     * 创建扫码登录二维码（票据写入 Redis 状态机 WAITING，5 分钟有效；
+     * 经公众号带参二维码能力生成 scene=ticket 的临时二维码）
+     *
+     * @return 票据 + 二维码链接（PC 前端渲染二维码，凭 ticket 轮询登录）
+     */
+    QrLoginTicketEntity createQrLoginTicket();
+
+    /**
+     * 扫码确认（微信门户事件回调）：scene 票据 → 确认用户写入票据状态机
+     * <p>
+     * openId 已绑定（social_wechat_mp）直接确认；未绑定自动注册并建立绑定
+     * （扫码即登录，测试号联调无绑定引导页）；票据过期静默忽略。
+     *
+     * @param sceneStr 场景值（扫码登录票据）
+     * @param openId   扫码用户公众号 openId
+     */
+    void confirmQrScan(String sceneStr, String openId);
 
     /**
      * 刷新令牌（旋转续期：旧 refresh 作废，签发新令牌对）

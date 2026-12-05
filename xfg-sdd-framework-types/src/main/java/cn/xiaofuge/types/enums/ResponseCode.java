@@ -32,6 +32,7 @@ public enum ResponseCode {
     SKU_NOT_EXIST("2003", "商品规格不存在"),
     PRODUCT_SOURCE_NOT_SUPPORT("2004", "不支持的商品对接来源"),
     PRODUCT_CHANNEL_INVALID("2005", "商品对接渠道配置无效"),
+    PRODUCT_FILE_NOT_EXIST("2006", "商品交付物文件不存在"),
 
     // 交易域错误码（2100 段）
     STOCK_NOT_ENOUGH("2101", "商品库存不足"),
@@ -50,6 +51,9 @@ public enum ResponseCode {
     ADDRESS_NOT_YOURS("2114", "收货地址不属于当前用户"),
     ADDRESS_LIMIT_EXCEED("2115", "收货地址数量已达上限"),
     ADDRESS_REQUIRED("2116", "实物商品下单需选择收货地址"),
+    EMAIL_REQUIRED("2117", "邮件商品下单需填写收件邮箱"),
+    MAIL_SEND_FAIL("2118", "邮件发送失败，请稍后重试或联系客服"),
+    DOWNLOAD_TOKEN_INVALID("2119", "下载链接无效或已过期"),
 
     // 支付域错误码（2200 段）
     PAY_ORDER_NOT_EXIST("2201", "支付单不存在"),

@@ -72,6 +72,9 @@ public class TradeOrderPO implements Serializable {
     /** 收货地址快照 */
     private String receiverAddress;
 
+    /** 收件邮箱快照（EMAIL 商品交付邮件送达地址） */
+    private String receiverEmail;
+
     /** 发货时间 */
     private Date deliveryTime;
 

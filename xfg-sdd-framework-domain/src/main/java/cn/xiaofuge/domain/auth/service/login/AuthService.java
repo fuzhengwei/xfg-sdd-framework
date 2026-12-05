@@ -2,11 +2,13 @@ package cn.xiaofuge.domain.auth.service.login;
 
 import cn.xiaofuge.domain.auth.adapter.port.ISmsSendPort;
 import cn.xiaofuge.domain.auth.adapter.port.ISocialAuthPort;
+import cn.xiaofuge.domain.auth.adapter.port.IWechatPortalPort;
 import cn.xiaofuge.domain.auth.adapter.repository.IAuthTokenRepository;
 import cn.xiaofuge.domain.auth.adapter.repository.IUserRepository;
 import cn.xiaofuge.domain.auth.model.aggregate.UserAggregate;
 import cn.xiaofuge.domain.auth.model.entity.AuthTokenEntity;
 import cn.xiaofuge.domain.auth.model.entity.LoginCommandEntity;
+import cn.xiaofuge.domain.auth.model.entity.QrLoginTicketEntity;
 import cn.xiaofuge.domain.auth.model.entity.RegisterCommandEntity;
 import cn.xiaofuge.domain.auth.model.entity.UserEntity;
 import cn.xiaofuge.domain.auth.model.valobj.LoginTypeEnumVO;
@@ -43,6 +45,12 @@ public class AuthService implements IAuthService {
     /** 短信发送频控窗口（秒） */
     private static final long SMS_SEND_LIMIT_SECONDS = 60;
 
+    /** 扫码登录票据有效期（秒，与带参二维码有效期对齐） */
+    private static final long QR_TICKET_EXPIRE_SECONDS = 300;
+
+    /** 公众号社交平台标识（扫码确认绑定的 user_social_binding 平台键） */
+    private static final String SOCIAL_PLATFORM_WECHAT_MP = "social_wechat_mp";
+
     private final LoginStrategyFactory loginStrategyFactory;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final SecureRandom secureRandom = new SecureRandom();
@@ -58,6 +66,9 @@ public class AuthService implements IAuthService {
 
     @Resource
     private ISocialAuthPort socialAuthPort;
+
+    @Resource
+    private IWechatPortalPort wechatPortalPort;
 
     @Resource
     private TokenService tokenService;
@@ -146,6 +157,76 @@ public class AuthService implements IAuthService {
         }
         // 3. 建立绑定关系（platform+open_id 唯一约束，重复绑定幂等放行）
         userRepository.bindSocialAccount(userId, platform, openId);
+    }
+
+    @Override
+    public QrLoginTicketEntity createQrLoginTicket() {
+        // 1. 票据生成 + 状态机初始化（WAITING 待确认，与二维码有效期对齐）
+        String ticket = java.util.UUID.randomUUID().toString().replace("-", "");
+        authTokenRepository.saveQrTicket(ticket, "WAITING", QR_TICKET_EXPIRE_SECONDS);
+
+        // 2. 公众号带参临时二维码（scene 即 ticket，扫码事件回推确认）
+        String qrUrl = wechatPortalPort.createTempQrCode(ticket, (int) QR_TICKET_EXPIRE_SECONDS);
+        log.info("扫码登录二维码创建. ticket={} qrUrl={}", ticket, qrUrl);
+        return QrLoginTicketEntity.builder().ticket(ticket).qrUrl(qrUrl).build();
+    }
+
+    @Override
+    public void confirmQrScan(String sceneStr, String openId) {
+        if (StringUtils.isBlank(sceneStr) || StringUtils.isBlank(openId)) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "扫码确认参数为空");
+        }
+
+        // 1. 票据有效性前置检查（过期静默忽略，扫码事件无需回执错误）
+        if (StringUtils.isBlank(authTokenRepository.queryQrTicket(sceneStr))) {
+            log.info("扫码确认票据过期，忽略. ticket={} openId={}", sceneStr, openId);
+            return;
+        }
+
+        // 2. openId 定位用户（social_wechat_mp 绑定关系）；未绑定自动注册（扫码即登录）
+        UserAggregate user = userRepository.queryBySocialOpenId(SOCIAL_PLATFORM_WECHAT_MP, openId);
+        if (user == null) {
+            log.info("扫码用户首次登录，自动注册. openId={}", openId);
+            // 用户名取 openId 摘要保证唯一；密码随机（扫码登录无密码凭据，可后续改密）
+            String username = "wx_" + sha1Hex(openId).substring(0, 12);
+            UserAggregate created = UserAggregate.builder()
+                    .userId(generateUserId())
+                    .username(username)
+                    .password(passwordEncoder.encode(java.util.UUID.randomUUID().toString()))
+                    .nickname("微信用户_" + StringUtils.right(openId, 4))
+                    .status(UserStatusEnumVO.NORMAL)
+                    .build();
+            userRepository.createUser(created);
+            userRepository.bindSocialAccount(created.getUserId(), SOCIAL_PLATFORM_WECHAT_MP, openId);
+            user = created;
+            log.info("扫码用户注册并绑定完成. userId={} username={}", created.getUserId(), username);
+        }
+
+        // 3. 票据确认：PC 轮询 loginType=qrcode 读到 userId 即签发令牌
+        authTokenRepository.confirmQrTicket(sceneStr, user.getUserId());
+        log.info("扫码确认完成. ticket={} userId={}", sceneStr, user.getUserId());
+    }
+
+    private UserAggregate loadUser(String userId) {
+        UserAggregate user = userRepository.queryByUserId(userId);
+        if (user == null) {
+            throw new AppException(ResponseCode.AUTH_USER_NOT_EXIST.getCode(), ResponseCode.AUTH_USER_NOT_EXIST.getInfo());
+        }
+        return user;
+    }
+
+    /** openId 摘要（用户名唯一后缀） */    private String sha1Hex(String value) {
+        try {
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-1");
+            byte[] bytes = digest.digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : bytes) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-1 摘要异常", e);
+        }
     }
 
     @Override

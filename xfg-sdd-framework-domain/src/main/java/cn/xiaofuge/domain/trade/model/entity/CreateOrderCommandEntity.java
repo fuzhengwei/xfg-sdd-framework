@@ -30,6 +30,9 @@ public class CreateOrderCommandEntity {
     /** SKU 单价快照（单位：分，CheckProductNode 装载） */
     private Integer unitPrice;
 
+    /** SKU 扩展信息快照（CheckProductNode 装载；EMAIL 商品承载邮件模板，随子单落库） */
+    private String skuExtJson;
+
     /** 发货类型快照（DeliveryTypeEnumVO.code，CheckProductNode 装载） */
     private String deliveryType;
 
@@ -47,5 +50,8 @@ public class CreateOrderCommandEntity {
 
     /** 收货地址编号（EXPRESS 商品必填；订单快照收件信息） */
     private String addressNo;
+
+    /** 收件邮箱（EMAIL 商品必填；订单快照 receiver_email，发货邮件送达地址） */
+    private String email;
 
 }

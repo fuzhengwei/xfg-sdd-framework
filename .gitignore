@@ -43,3 +43,7 @@ build/
 /xfg-sdd-framework-app/data/
 /docs/design/trade-service-design.md
 /data/
+
+### 本地私密凭据（邮箱授权码等，严禁提交）
+config/local.yml
+**/config/local.yml

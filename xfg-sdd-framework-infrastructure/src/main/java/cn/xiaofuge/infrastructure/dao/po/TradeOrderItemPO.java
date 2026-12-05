@@ -44,4 +44,7 @@ public class TradeOrderItemPO implements Serializable {
     /** 子单应付金额（分） */
     private Integer payPrice;
 
+    /** SKU 扩展信息快照（EMAIL 邮件模板等） */
+    private String extJson;
+
 }

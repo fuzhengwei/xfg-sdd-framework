@@ -4,6 +4,12 @@
 # 此处键即为 config 场景文件中 ${...} 占位符的取值来源
 # ============================================================
 
+# 本地私密凭据（git 忽略，不提交）：相对启动工作目录的 ./config/local.yml；文件不存在时忽略 参考 local.yml.example 复制一份
+spring:
+  config:
+    import:
+      - optional:file:./config/local.yml
+
 DB_USERNAME: root
 DB_PASSWORD: 12345678
 DB_URL: jdbc:mysql://127.0.0.1:3306/xfg_sdd_framework_test?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
@@ -33,8 +39,11 @@ WECHAT_MINI_APP_ID:
 WECHAT_MINI_APP_SECRET:
 WECHAT_OPEN_APP_ID:
 WECHAT_OPEN_APP_SECRET:
-WECHAT_MP_APP_ID:
-WECHAT_MP_APP_SECRET:
+# 微信公众号测试号凭据（公众号测试平台获取；扫码登录联调用）
+WECHAT_MP_APP_ID: wx5a228ff69e28a91f
+WECHAT_MP_APP_SECRET: 0bea03aa1310bac050aae79dd8703928
+# 测试号「接口配置信息」Token；URL 填内网穿透地址 http://{natapp域名}/api/v1/weixin/portal/receive
+WECHAT_MP_TOKEN: bb86
 
 # 日志
 logging:
@@ -42,9 +51,10 @@ logging:
     root: info
   config: classpath:logback-spring.xml
 
-# 收银渠道（test 对接外部真实渠道：默认激活支付宝沙箱；环境变量 PAY_CHANNEL 可覆盖回 mock/wechat）
+# 收银渠道（test 对接外部真实渠道：默认激活蓝兔支付；环境变量 PAY_CHANNEL 可覆盖回 alipay/wechat/mock）
 # 切换方式：--spring.profiles.active=test（对接外部渠道） / dev（本地 mock 联调）
-PAY_CHANNEL: alipay
+# 注意：部署渠道决定哪些渠道策略装配；用户下单可选 payChannel，所选渠道未装配时安全回落 mock
+PAY_CHANNEL: ltzf
 
 # 支付宝沙箱环境凭据（公开测试材料，来源 group-buy-market s-pay-mall；获取地址 https://open.alipay.com/develop/sandbox/app）
 # 沙箱钱包支付后回调不可达（内网），用主动查询接口驱动闭环：POST /api/v1/payment/active-notify/alipay?orderNo=Txxx
@@ -63,13 +73,14 @@ PAY_WECHAT_API_V3_KEY:
 PAY_WECHAT_APP_ID:
 PAY_WECHAT_NOTIFY_URL:
 
-# 蓝兔支付凭据（PAY_CHANNEL=ltzf 时必填；test 默认留空，联调蓝兔时注入或环境变量覆盖）
-# 商户号/商户密钥申请地址 https://www.ltzf.cn/?invite=sawsid
-PAY_LTZF_APP_ID:
-PAY_LTZF_MCH_ID:
-PAY_LTZF_PARTNER_KEY:
-PAY_LTZF_NOTIFY_URL:
-PAY_LTZF_REFUND_NOTIFY_URL:
+# 蓝兔支付凭据（PAY_CHANNEL=ltzf 时必填；暂用 ltzf-sdk-java AppPayServiceTest 演示商户联调）
+# 商户号/商户密钥申请地址 https://www.ltzf.cn/?invite=sawsid（正式收款替换为自己的商户号）
+PAY_LTZF_APP_ID: 1104268
+PAY_LTZF_MCH_ID: 1673424392
+PAY_LTZF_PARTNER_KEY: 6d3e889f359fcb83d150e9553a9217b9
+# 蓝兔回调地址（域名 xfg-studio.natapp1.cc 已加入蓝兔商户后台回调白名单；natapp 重启域名变化时需同步更新白名单与本项）
+PAY_LTZF_NOTIFY_URL: http://xfg-studio.natapp1.cc/api/v1/payment/notify/ltzf
+PAY_LTZF_REFUND_NOTIFY_URL: http://xfg-studio.natapp1.cc/api/v1/payment/refund-notify/ltzf
 
 # 物流轨迹网关（test 默认 mock 模拟轨迹；TRADE_EXPRESS_CLIENT=kd_niao 可切快递鸟真实查询）
 # 快递鸟凭据：注册 https://www.kdniao.com 免费获取，环境变量注入
@@ -77,5 +88,20 @@ TRADE_EXPRESS_CLIENT: mock
 TRADE_KDNIAO_EBUSINESS_ID:
 TRADE_KDNIAO_API_KEY:
 
+# 邮件网关（test 默认 mock 模拟留痕；联调真实发送：TRADE_MAIL_CLIENT=smtp 并填入下方凭据）
+# QQ 邮箱：MAIL_PASSWORD 填授权码（网页版 设置-账号-开启 IMAP/SMTP 服务后生成，不是 QQ 密码）；
+# MAIL_USERNAME 与 MAIL_FROM 必须相同（服务商强制校验发件人）
+TRADE_MAIL_CLIENT: mock
+MAIL_HOST: smtp.qq.com
+MAIL_PORT: 465
+MAIL_USERNAME:
+MAIL_PASSWORD:
+MAIL_FROM:
+
 # test 渠道策略：默认保持 Mock（验证码落日志、mock:{openId} 约定），
 # 需要真实渠道联调时在此覆盖 provider（如 auth.sms.provider: aliyun）
+# 公众号渠道例外：扫码登录联调需要真实公众号能力（带参二维码 + 扫码事件推送）
+auth:
+  wechat:
+    mp:
+      provider: wx

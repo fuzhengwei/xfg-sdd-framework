@@ -94,6 +94,9 @@ public class OrderService implements IOrderService {
         // 实物商品（EXPRESS）：地址必填并快照收件信息到订单（虚拟商品无收货地址）
         AddressEntity address = resolveExpressAddress(command);
 
+        // 邮件商品（EMAIL）：收件邮箱必填并快照到订单（交付邮件送达地址）
+        String receiverEmail = resolveEmail(command);
+
         OrderAggregate order = OrderAggregate.builder()
                 .orderNo(orderNoGeneratorPort.nextOrderNo())
                 .userId(command.getUserId())
@@ -106,6 +109,7 @@ public class OrderService implements IOrderService {
                 .receiverName(address == null ? null : address.getReceiver())
                 .receiverPhone(address == null ? null : address.getPhone())
                 .receiverAddress(address == null ? null : joinAddress(address))
+                .receiverEmail(receiverEmail)
                 .remark(command.getRemark())
                 .items(List.of(OrderItemEntity.builder()
                         .skuId(command.getSkuId())
@@ -114,6 +118,7 @@ public class OrderService implements IOrderService {
                         .unitPrice(command.getUnitPrice())
                         .discountPrice(command.getAmount().getDiscountPrice())
                         .payPrice(command.getAmount().getPayPrice())
+                        .extJson(command.getSkuExtJson())
                         .build()))
                 .build();
 
@@ -222,6 +227,25 @@ public class OrderService implements IOrderService {
             throw new AppException(ResponseCode.ADDRESS_NOT_EXIST.getCode(), ResponseCode.ADDRESS_NOT_EXIST.getInfo());
         }
         return address;
+    }
+
+    /**
+     * 邮件商品邮箱快照：EMAIL 商品收件邮箱必填（2117）+ 基础格式校验；
+     * 非 EMAIL 商品忽略 email 返回 null
+     */
+    private String resolveEmail(CreateOrderCommandEntity command) {
+        if (!cn.xiaofuge.domain.product.model.valobj.DeliveryTypeEnumVO.EMAIL.getCode().equals(command.getDeliveryType())) {
+            return null;
+        }
+        String email = command.getEmail() == null ? null : command.getEmail().trim();
+        if (StringUtils.isBlank(email)) {
+            throw new AppException(ResponseCode.EMAIL_REQUIRED.getCode(), ResponseCode.EMAIL_REQUIRED.getInfo());
+        }
+        // 基础格式校验（非空 + 含 @ 与域名点号），完整可达性由发送通道感知
+        if (!email.matches("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$")) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "收件邮箱格式非法: " + email);
+        }
+        return email;
     }
 
     private String joinAddress(AddressEntity address) {

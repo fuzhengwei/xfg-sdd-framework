@@ -37,10 +37,12 @@ public class CreateOrderNode extends AbstractTradeOrderCaseSupport {
                 .skuName(dynamicContext.getSku().getSkuName())
                 .count(requestParameter.getCount())
                 .unitPrice(dynamicContext.getSku().getPrice())
+                .skuExtJson(dynamicContext.getSku().getExtJson())
                 .deliveryType(dynamicContext.getSku().getDeliveryType())
                 .amount(dynamicContext.getAmount())
                 .userCouponId(requestParameter.getUserCouponId())
                 .addressNo(requestParameter.getAddressNo())
+                .email(requestParameter.getEmail())
                 .remark(requestParameter.getRemark())
                 .build();
 

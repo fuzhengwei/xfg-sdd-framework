@@ -57,6 +57,7 @@ public class ProductController {
                                     .price(sku.getPrice())
                                     .marketPrice(sku.getMarketPrice())
                                     .stock(sku.getStock())
+                                    .fileNo(sku.getFileNo())
                                     .build())
                             .toList())
                     .build();

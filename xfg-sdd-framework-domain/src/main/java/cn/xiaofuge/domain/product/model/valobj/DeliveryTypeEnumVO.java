@@ -11,6 +11,7 @@ public enum DeliveryTypeEnumVO {
     VIRTUAL_CODE("virtual_code", "虚拟兑换码（自动出码）"),
     VIRTUAL_RIGHTS("virtual_rights", "虚拟权益（自动开通）"),
     CHANNEL_API("channel_api", "API 渠道交付（外部系统开通/出码）"),
+    EMAIL("email", "邮件交付（电子书/下载链接发送至买家邮箱）"),
     EXPRESS("express", "实物物流（预留）");
 
     private final String code;

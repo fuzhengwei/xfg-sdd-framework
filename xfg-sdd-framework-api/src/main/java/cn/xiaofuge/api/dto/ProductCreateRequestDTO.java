@@ -25,7 +25,7 @@ public class ProductCreateRequestDTO {
     /** 商品描述 */
     private String description;
 
-    /** 默认发货类型：virtual_code/virtual_rights/express */
+    /** 默认发货类型：virtual_code/virtual_rights/email/express */
     private String deliveryType;
 
     /** SKU 列表 */
@@ -48,6 +48,9 @@ public class ProductCreateRequestDTO {
 
         /** 初始库存 */
         private Integer stock;
+
+        /** 交付物文件业务号（EMAIL 文件商品必填：管理侧上传 product_file 后引用） */
+        private String fileNo;
 
     }
 

@@ -68,6 +68,9 @@ public class ProductCommandEntity {
         /** SKU 级扩展信息 JSON（策略自解释：API 型商品约定售卖额度等 schema） */
         private String extJson;
 
+        /** 交付物文件业务号（EMAIL 文件商品必填：管理侧上传 product_file 后引用，策略组装 ext_json 邮件模板） */
+        private String fileNo;
+
     }
 
     /**

@@ -9,6 +9,7 @@ spring:
       - classpath:config/agent.yml
       - classpath:config/auth.yml
       - classpath:config/payment.yml
+      - classpath:config/mail.yml
       - classpath:config/mq.yml
       - classpath:config/taskjob.yml
   profiles:

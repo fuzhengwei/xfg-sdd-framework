@@ -299,6 +299,13 @@ th.num{text-align:right}
 .preview-bar a{color:var(--accent);font-weight:600;text-decoration:none;border-bottom:1px dashed currentColor}
 .preview-bar a:hover{color:var(--accent-dark)}
 .sku-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center}
+.sku-row .s-file-wrap{display:none;align-items:center;gap:9px;grid-column:1/-1;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;font-size:12.5px;color:var(--text-2);flex-wrap:wrap}
+.sku-row.email-mode .s-file-wrap{display:flex}
+.sku-row .s-upload{border:1px solid var(--line);background:var(--card);border-radius:7px;padding:5px 11px;font-size:12.5px;cursor:pointer;color:var(--accent);font-weight:500}
+.sku-row .s-upload:hover{background:var(--accent-weak)}
+.sku-row .s-upload:disabled{opacity:.55;cursor:not-allowed}
+.sku-row .s-fileinfo{color:var(--text-2)}
+.sku-row .s-fileinfo.ok{color:var(--accent);font-weight:600}
 .sku-row .del{width:34px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;color:var(--text-3);display:flex;align-items:center;justify-content:center}
 .sku-row .del:hover{color:var(--danger);border-color:var(--danger)}
 .result-banner{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:10px;font-size:13px;margin-top:14px}
@@ -661,10 +668,11 @@ th.num{text-align:right}
       <div class="field"><label class="label">商品名称 <span class="req">*</span></label><input id="pName" placeholder="如：AI 编程实战营（年卡）"></div>
       <div class="field"><label class="label">商品描述</label><textarea id="pDesc" rows="2" placeholder="一句话卖点说明…"></textarea></div>
       <div class="field"><label class="label">交付类型 <span class="req">*</span></label>
-        <select id="pDelivery">
+        <select id="pDelivery" onchange="syncSkuFileMode()">
           <option value="virtual_code">虚拟兑换码（自动出码）</option>
           <option value="virtual_rights">虚拟权益（自动开通）</option>
           <option value="channel_api">API 渠道交付（外部系统开通/出码）</option>
+          <option value="email">邮件交付（文件商品：支付后自动发下载链接至买家邮箱）</option>
           <option value="express">实物物流（预留）</option>
         </select>
       </div>
@@ -901,7 +909,7 @@ function renderAsChart(){
 /* ============================================================
  * 商品管理
  * ============================================================ */
-const DELIVERY_MAP = {virtual_code:'虚拟兑换码', virtual_rights:'虚拟权益', channel_api:'API 渠道交付', express:'实物物流'};
+const DELIVERY_MAP = {virtual_code:'虚拟兑换码', virtual_rights:'虚拟权益', channel_api:'API 渠道交付', email:'邮件交付（文件）', express:'实物物流'};
 
 async function loadProducts(){
   try{
@@ -950,7 +958,7 @@ function openCreateProduct(){
 }
 function addSkuRow(){
   const row = document.createElement('div');
-  row.className = 'sku-row';
+  row.className = 'sku-row' + ($('pDelivery').value === 'email' ? ' email-mode' : '');
   row.innerHTML = `
     <input class="s-name" placeholder="SKU 名称，如：标准版">
     <input class="s-price" type="number" placeholder="价格(分)">
@@ -958,24 +966,70 @@ function addSkuRow(){
     <input class="s-stock" type="number" placeholder="库存">
     <button class="del" title="删除该 SKU" onclick="this.parentNode.remove()">
       <svg class="i" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-    </button>`;
+    </button>
+    <div class="s-file-wrap">
+      <input type="file" class="s-file" style="display:none" onchange="uploadSkuFile(this)">
+      <button class="s-upload" type="button" onclick="pickSkuFile(this)">📎 选择交付物文件</button>
+      <span class="s-fileinfo">未选择文件（EMAIL 商品：买家支付后此文件下载链接自动发送至其邮箱）</span>
+    </div>`;
   $('skuRows').appendChild(row);
   row.querySelector('.s-name').focus();
 }
+function syncSkuFileMode(){
+  const emailMode = $('pDelivery').value === 'email';
+  [...$('skuRows').children].forEach(r => r.classList.toggle('email-mode', emailMode));
+}
+function pickSkuFile(btn){
+  btn.parentElement.querySelector('.s-file').click();
+}
+/** 上传 SKU 交付物文件 → fileNo 回填（EMAIL 文件商品建品引用，§23） */
+async function uploadSkuFile(input){
+  const row = input.closest('.sku-row');
+  const info = row.querySelector('.s-fileinfo');
+  const btn = row.querySelector('.s-upload');
+  const file = input.files && input.files[0];
+  if(!file) { btn.disabled = false; return; }
+  if(!token) { input.value=''; btn.disabled=false; return toast('请先登录后再上传文件', false); }
+  info.textContent = '上传中：' + file.name + '（' + file.size + ' 字节）…';
+  try{
+    const headers = {};
+    if(token) headers['Authorization'] = 'Bearer ' + token;
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch(API + '/api/v1/product/file/upload', {method:'POST', headers, body: fd});
+    const json = await res.json();
+    if(json.code !== '0000') throw new Error(json.info || '上传失败');
+    row.dataset.fileNo = json.data.fileNo;
+    info.textContent = '✅ 已上传：' + json.data.originalName + '（fileNo=' + json.data.fileNo + '）';
+    info.classList.add('ok');
+    toast('文件上传成功，fileNo=' + json.data.fileNo);
+  }catch(e){
+    info.textContent = '❌ ' + (e.message || '上传失败，请重试');
+    row.dataset.fileNo = '';
+    toast(e.message || '文件上传失败', false);
+  }finally{
+    btn.disabled = false;
+    input.value = '';
+  }
+}
 async function submitProduct(){
   try{
+    const deliveryType = $('pDelivery').value;
     const skus = [...$('skuRows').children].map(r => ({
       skuName: r.querySelector('.s-name').value.trim(),
       price: parseInt(r.querySelector('.s-price').value) || 0,
       marketPrice: parseInt(r.querySelector('.s-market').value) || 0,
-      stock: parseInt(r.querySelector('.s-stock').value) || 0
+      stock: parseInt(r.querySelector('.s-stock').value) || 0,
+      fileNo: r.dataset.fileNo || null
     })).filter(s => s.skuName && s.price > 0);
     if(!$('pName').value.trim()) return toast('请填写商品名称', false);
     if(!skus.length) return toast('请至少填写一个有效 SKU（名称 + 价格>0）', false);
+    if(deliveryType === 'email' && skus.some(s => !s.fileNo))
+      return toast('EMAIL 商品每个 SKU 都需上传交付物文件', false);
     const id = await api('/api/v1/product/create', {method:'POST', body:{
       productName: $('pName').value.trim(),
       description: $('pDesc').value.trim(),
-      deliveryType: $('pDelivery').value,
+      deliveryType,
       skus
     }});
     hideMask('createMask');

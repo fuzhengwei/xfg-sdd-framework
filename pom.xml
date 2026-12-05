@@ -63,6 +63,16 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- okhttp 全家桶统一 4.12.0：工程内 wechatpay-java/openai 客户端用 okhttp 4.x，
+                 而 ltzf-sdk-java 传递的 logging-interceptor/okhttp-sse 是 3.14.9，混搭会在
+                 HttpLoggingInterceptor 触发 NoSuchMethodError(Platform.log)——BOM 收敛为一套 -->
+            <dependency>
+                <groupId>com.squareup.okhttp3</groupId>
+                <artifactId>okhttp-bom</artifactId>
+                <version>4.12.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>org.mybatis.spring.boot</groupId>
                 <artifactId>mybatis-spring-boot-starter</artifactId>

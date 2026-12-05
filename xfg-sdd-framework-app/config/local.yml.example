@@ -1,0 +1,26 @@
+# ============================================================
+# 本地私密凭据模板 —— 使用方法
+# 1. 复制本文件为同目录下的 local.yml：cp local.yml.example local.yml
+# 2. 填入真实凭据（local.yml 已被 .gitignore 忽略，不会提交）
+# 3. 路径相对启动 jar 的工作目录（本工程惯例在 xfg-sdd-framework-app 目录下执行 java -jar）
+# 4. local.yml 中的键优先级高于 application-{profile}.yml 的占位默认值，可覆盖任意敏感键
+#    （邮件 QQ 邮箱授权码、短信、支付商户密钥等均建议放此处）
+# ============================================================
+
+# ---- 邮件网关（EMAIL 商品真实发送；QQ 邮箱示例）----
+# MAIL_PASSWORD 为授权码（QQ 邮箱网页版 设置-账号-开启 IMAP/SMTP 服务后生成，不是 QQ 登录密码）
+# MAIL_USERNAME 与 MAIL_FROM 必须相同（服务商强制校验发件人）
+TRADE_MAIL_CLIENT: smtp
+MAIL_HOST: smtp.qq.com
+MAIL_PORT: 465
+MAIL_USERNAME: your-mail@qq.com
+MAIL_PASSWORD: your-16-char-auth-code
+MAIL_FROM: your-mail@qq.com
+
+# ---- 其他敏感凭据（按需覆盖，示例）----
+# ALIYUN_SMS_ACCESS_KEY_ID:
+# ALIYUN_SMS_ACCESS_KEY_SECRET:
+# ALIYUN_SMS_SIGN_NAME:
+# ALIYUN_SMS_TEMPLATE_CODE:
+# PAY_WECHAT_MCH_ID:
+# PAY_WECHAT_PRIVATE_KEY:

@@ -35,7 +35,10 @@ auth:
       app-id: ${WECHAT_OPEN_APP_ID}
       app-secret: ${WECHAT_OPEN_APP_SECRET}
     # 公众号网页授权（H5 snsapi_userinfo，配合 /social-auth-url 获取授权页地址）
+    # 扫码登录：provider=wx 时激活带参二维码能力（/auth/qrcode 取码 + /weixin/portal/receive 扫码确认）
     mp:
       provider: mock
       app-id: ${WECHAT_MP_APP_ID}
       app-secret: ${WECHAT_MP_APP_SECRET}
+      # 公众号回调验签 Token（测试号/正式号「接口配置信息」中的 Token）
+      token: ${WECHAT_MP_TOKEN}

@@ -33,6 +33,12 @@
             <artifactId>spring-boot-starter-amqp</artifactId>
         </dependency>
 
+        <!-- 邮件 SMTP 真实发送（激活条件：trade.mail.client=smtp；EMAIL 商品交付，设计文档 §22） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- 阿里云短信真实渠道（激活条件：auth.sms.provider=aliyun） -->
         <dependency>
             <groupId>com.aliyun</groupId>

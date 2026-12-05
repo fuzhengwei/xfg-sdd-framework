@@ -1,0 +1,31 @@
+package cn.xiaofuge.domain.product.adapter.port;
+
+import java.io.File;
+import java.io.InputStream;
+
+/**
+ * 文件存储防腐层端口（domain 定义，infrastructure 实现）
+ * <p>
+ * 存储介质（本地磁盘/OSS）对领域透明；上传由 ProductFileService 编排，
+ * 下载侧仅回读磁盘文件（路径不进响应，防止暴露存储布局）。
+ */
+public interface IFileStoragePort {
+
+    /**
+     * 保存文件到存储介质
+     *
+     * @param storageName 存储文件名（含扩展名，由领域服务按 fileNo 生成）
+     * @param stream      文件内容流
+     * @return 存储相对路径（落库留痕）
+     */
+    String save(String storageName, InputStream stream);
+
+    /**
+     * 读取已存文件（流式下载用）
+     *
+     * @param storageName 存储文件名
+     * @return 磁盘文件引用；不存在返回 null
+     */
+    File read(String storageName);
+
+}

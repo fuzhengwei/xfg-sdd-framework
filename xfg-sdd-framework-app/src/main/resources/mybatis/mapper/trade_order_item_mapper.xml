@@ -11,18 +11,19 @@
         <result column="unit_price" property="unitPrice"/>
         <result column="discount_price" property="discountPrice"/>
         <result column="pay_price" property="payPrice"/>
+        <result column="ext_json" property="extJson"/>
     </resultMap>
 
     <select id="queryByOrderId" parameterType="java.lang.Long" resultMap="dataMap">
-        SELECT id, order_id, sku_id, sku_name, count, unit_price, discount_price, pay_price
+        SELECT id, order_id, sku_id, sku_name, count, unit_price, discount_price, pay_price, ext_json
         FROM trade_order_item
         WHERE order_id = #{orderId}
     </select>
 
     <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.TradeOrderItemPO"
             useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO trade_order_item (order_id, sku_id, sku_name, count, unit_price, discount_price, pay_price)
-        VALUES (#{orderId}, #{skuId}, #{skuName}, #{count}, #{unitPrice}, #{discountPrice}, #{payPrice})
+        INSERT INTO trade_order_item (order_id, sku_id, sku_name, count, unit_price, discount_price, pay_price, ext_json)
+        VALUES (#{orderId}, #{skuId}, #{skuName}, #{count}, #{unitPrice}, #{discountPrice}, #{payPrice}, #{extJson})
     </insert>
 
 </mapper>

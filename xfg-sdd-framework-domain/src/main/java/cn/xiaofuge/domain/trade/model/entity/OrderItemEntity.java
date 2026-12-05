@@ -34,4 +34,7 @@ public class OrderItemEntity {
     /** 子单应付金额（单位：分） */
     private Integer payPrice;
 
+    /** SKU 扩展信息快照（EMAIL 商品承载邮件模板 mailSubject/mailContent，下单时从 sku 快照） */
+    private String extJson;
+
 }

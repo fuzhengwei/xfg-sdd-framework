@@ -2,6 +2,7 @@ package cn.xiaofuge.trigger.http;
 
 import cn.xiaofuge.api.dto.AuthLoginRequestDTO;
 import cn.xiaofuge.api.dto.AuthLoginResponseDTO;
+import cn.xiaofuge.api.dto.AuthQrCodeResponseDTO;
 import cn.xiaofuge.api.dto.AuthRegisterRequestDTO;
 import cn.xiaofuge.api.dto.AuthRefreshTokenRequestDTO;
 import cn.xiaofuge.api.dto.AuthSocialAuthorizeUrlResponseDTO;
@@ -11,6 +12,7 @@ import cn.xiaofuge.api.response.Response;
 import cn.xiaofuge.cases.IAuthLoginCaseService;
 import cn.xiaofuge.domain.auth.model.entity.AuthTokenEntity;
 import cn.xiaofuge.domain.auth.model.entity.LoginCommandEntity;
+import cn.xiaofuge.domain.auth.model.entity.QrLoginTicketEntity;
 import cn.xiaofuge.domain.auth.model.entity.RegisterCommandEntity;
 import cn.xiaofuge.domain.auth.model.entity.UserEntity;
 import cn.xiaofuge.domain.auth.service.IAuthService;
@@ -96,6 +98,32 @@ public class AuthController {
                     .code(ResponseCode.SUCCESS.getCode())
                     .info(ResponseCode.SUCCESS.getInfo())
                     .data(toLoginResponse(authToken))
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 扫码登录取二维码（匿名可访问）
+     * <p>
+     * PC 端先取二维码（ticket + qrUrl，前端渲染二维码图片），手机微信扫码确认后
+     * （公众号事件推送 → 票据状态机流转 userId），凭 ticket 以 loginType=qrcode
+     * 调统一登录接口完成登录。
+     * 调试：GET /api/v1/auth/qrcode → POST /api/v1/auth/login {"loginType":"qrcode","qrTicket":"..."}
+     */
+    @GetMapping("/qrcode")
+    public Response<AuthQrCodeResponseDTO> qrCode() {
+        try {
+            QrLoginTicketEntity ticketEntity = authService.createQrLoginTicket();
+
+            return Response.<AuthQrCodeResponseDTO>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(AuthQrCodeResponseDTO.builder()
+                            .ticket(ticketEntity.getTicket())
+                            .qrUrl(ticketEntity.getQrUrl())
+                            .build())
                     .build();
         } catch (Exception e) {
             return buildErrorResponse(e);

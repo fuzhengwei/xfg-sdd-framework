@@ -34,4 +34,7 @@ public class TradeOrderCreateRequestDTO {
     /** 收货地址编号（EXPRESS 实物商品必填；订单快照收件信息） */
     private String addressNo;
 
+    /** 收件邮箱（EMAIL 邮件商品必填；订单快照 receiver_email，交付邮件送达地址） */
+    private String email;
+
 }

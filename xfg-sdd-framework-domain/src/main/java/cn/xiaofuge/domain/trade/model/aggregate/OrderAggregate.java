@@ -71,6 +71,9 @@ public class OrderAggregate {
     /** 收货地址快照（省市区+详细拼接） */
     private String receiverAddress;
 
+    /** 收件邮箱快照（EMAIL 商品下单时快照，发货邮件送达地址；其余商品为 null） */
+    private String receiverEmail;
+
     /** 发货时间 */
     private Date deliveryTime;
 

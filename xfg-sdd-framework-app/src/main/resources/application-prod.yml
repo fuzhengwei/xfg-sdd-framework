@@ -5,6 +5,12 @@
 # 部署时可用同名环境变量覆盖（环境变量优先级高于本文件）
 # ============================================================
 
+# 本地私密凭据（git 忽略，不提交）：相对启动工作目录的 ./config/local.yml；文件不存在时忽略 参考 local.yml.example 复制一份
+spring:
+  config:
+    import:
+      - optional:file:./config/local.yml
+
 DB_USERNAME: root
 DB_PASSWORD: 12345678
 DB_URL: jdbc:mysql://127.0.0.1:3306/xfg_sdd_framework?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
@@ -75,6 +81,16 @@ PAY_LTZF_REFUND_NOTIFY_URL:
 TRADE_EXPRESS_CLIENT: mock
 TRADE_KDNIAO_EBUSINESS_ID:
 TRADE_KDNIAO_API_KEY:
+
+# 邮件网关（生产必须真实发送：TRADE_MAIL_CLIENT=smtp，凭据上线前填入真实值或环境变量覆盖）
+# QQ 邮箱：MAIL_PASSWORD 填授权码（网页版 设置-账号-开启 IMAP/SMTP 服务后生成，不是 QQ 密码）；
+# MAIL_USERNAME 与 MAIL_FROM 必须相同（服务商强制校验发件人）
+TRADE_MAIL_CLIENT: mock
+MAIL_HOST: smtp.qq.com
+MAIL_PORT: 465
+MAIL_USERNAME:
+MAIL_PASSWORD:
+MAIL_FROM:
 
 # 渠道真实化：按实际接入情况保留，未启用的渠道删掉 provider 覆盖即可回落 Mock
 auth:
