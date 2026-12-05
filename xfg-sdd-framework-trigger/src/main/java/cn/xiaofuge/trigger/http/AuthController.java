@@ -19,17 +19,25 @@ import cn.xiaofuge.domain.auth.service.IAuthService;
 import cn.xiaofuge.types.common.AuthContext;
 import cn.xiaofuge.types.enums.ResponseCode;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * 认证登录入站适配器
@@ -45,6 +53,14 @@ public class AuthController {
 
     private static final String AUTH_HEADER = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
+
+    /** 社交授权回调 302 落地前端页（携带 platform/socialCode 由前端完成登录） */
+    @Value("${auth.social.callback-frontend-url:http://localhost:8091/web/qrshop/index.html}")
+    private String socialCallbackFrontendUrl;
+
+    /** 已开启的登录方式（auth.login.enabled-methods，逗号分隔 loginType；前端按此动态渲染登录 Tab） */
+    @Value("${auth.login.enabled-methods:password,sms,qrcode,social_github}")
+    private List<String> enabledLoginMethods;
 
     @Resource
     private IAuthLoginCaseService authLoginCaseService;
@@ -154,6 +170,45 @@ public class AuthController {
         } catch (Exception e) {
             return buildErrorResponse(e);
         }
+    }
+
+    /**
+     * 查询已开启的登录方式（配置驱动：auth.login.enabled-methods）
+     * <p>
+     * 前端按返回动态渲染登录方式 Tab，实现「配置开了哪些、页面就展示哪些」。
+     * 免登录白名单（登录前置信息）。
+     * 调试：GET /api/v1/auth/methods
+     */
+    @GetMapping("/methods")
+    public Response<List<String>> loginMethods() {
+        return Response.<List<String>>builder()
+                .code(ResponseCode.SUCCESS.getCode())
+                .info(ResponseCode.SUCCESS.getInfo())
+                .data(enabledLoginMethods.stream().map(String::trim).filter(StringUtils::isNotBlank).toList())
+                .build();
+    }
+
+    /**
+     * 社交授权回调统一承接（GitHub 等浏览器跳转授权平台）
+     * <p>
+     * GitHub OAuth App 的 Authorization callback URL 配置本接口（如
+     * /api/v1/auth/callback/social_github），用户授权完成后浏览器携带
+     * ?code= 落地本接口，302 重定向至前端页并携带 platform/socialCode，
+     * 由前端调统一登录接口（loginType=social_github）换取令牌。
+     * 免登录白名单（回调本身即凭证流转，无登录态）。
+     * 调试：GET /api/v1/auth/callback/social_github?code=mock:gh123
+     */
+    @GetMapping("/callback/{platform}")
+    public void socialCallback(@PathVariable("platform") String platform,
+                               @RequestParam(value = "code", required = false) String code,
+                               @RequestParam(value = "state", required = false) String state,
+                               HttpServletResponse response) throws IOException {
+        String target = UriComponentsBuilder.fromUriString(socialCallbackFrontendUrl)
+                .queryParam("platform", platform)
+                .queryParamIfPresent("socialCode", Optional.ofNullable(StringUtils.trimToNull(code)))
+                .build().toUriString();
+        log.info("社交授权回调承接. platform={} state={} -> {}", platform, state, target);
+        response.sendRedirect(target);
     }
 
     /**

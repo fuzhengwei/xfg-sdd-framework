@@ -31,6 +31,10 @@ public class AuthTokenInterceptorConfig implements WebMvcConfigurer {
             "/api/v1/auth/sms/send-code",
             "/api/v1/auth/refresh-token",
             "/api/v1/auth/social-auth-url",
+            // 已开启登录方式查询（登录前置信息，前端动态渲染登录 Tab）
+            "/api/v1/auth/methods",
+            // 社交授权回调统一承接（GitHub 等跳转平台回调落地，302 至前端页携带授权码）
+            "/api/v1/auth/callback/**",
             // 扫码登录取二维码（手机扫码确认经公众号事件推送接口，无需登录态）
             "/api/v1/auth/qrcode",
             "/api/v1/weixin/portal/**",

@@ -45,6 +45,12 @@ WECHAT_MP_APP_SECRET: 0bea03aa1310bac050aae79dd8703928
 # 测试号「接口配置信息」Token；URL 填内网穿透地址 http://{natapp域名}/api/v1/weixin/portal/receive
 WECHAT_MP_TOKEN: bb86
 
+# GitHub OAuth 登录（Client Secret 在本地 local.yml；natapp 内网穿透回调域名须加入 GitHub OAuth App 的
+# Authorization callback URL 白名单；natapp 重启域名变化时需同步更新 GitHub 应用回调地址与本项）
+GITHUB_CLIENT_ID:
+GITHUB_CLIENT_SECRET:
+GITHUB_REDIRECT_URI: http://xfg-studio.natapp1.cc/api/v1/auth/callback/social_github
+
 # 日志
 logging:
   level:

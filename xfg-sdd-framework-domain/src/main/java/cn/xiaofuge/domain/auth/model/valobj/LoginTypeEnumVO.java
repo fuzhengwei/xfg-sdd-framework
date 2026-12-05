@@ -12,6 +12,7 @@ public enum LoginTypeEnumVO {
     SOCIAL_WECHAT("social_wechat", "微信小程序登录（code2Session）"),
     SOCIAL_WECHAT_OPEN("social_wechat_open", "微信开放平台扫码登录（PC 网站应用）"),
     SOCIAL_WECHAT_MP("social_wechat_mp", "微信公众号网页授权登录（H5）"),
+    SOCIAL_GITHUB("social_github", "GitHub OAuth 登录"),
     QRCODE("qrcode", "扫码登录");
 
     private final String code;

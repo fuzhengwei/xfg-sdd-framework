@@ -36,6 +36,12 @@ ALIYUN_SMS_ACCESS_KEY_SECRET:
 ALIYUN_SMS_SIGN_NAME:
 ALIYUN_SMS_TEMPLATE_CODE:
 
+# GitHub OAuth 登录（上线前填入真实值或环境变量覆盖；申请入口 https://github.com/settings/developers，
+# Authorization callback URL 须与 GITHUB_REDIRECT_URI 完全一致；渠道开关 auth.github.provider 在 local.yml/环境变量覆盖为 github）
+GITHUB_CLIENT_ID:
+GITHUB_CLIENT_SECRET:
+GITHUB_REDIRECT_URI:
+
 # 微信渠道凭据（上线前填入真实值或通过环境变量覆盖）
 WECHAT_MINI_APP_ID:
 WECHAT_MINI_APP_SECRET:
