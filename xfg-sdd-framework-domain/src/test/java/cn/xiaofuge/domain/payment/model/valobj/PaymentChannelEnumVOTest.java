@@ -12,11 +12,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class PaymentChannelEnumVOTest {
 
     @Test
-    @DisplayName("渠道编码静态路由：mock/wechat/alipay 全量命中")
+    @DisplayName("渠道编码静态路由：mock/wechat/alipay/ltzf 全量命中")
     void matches_allChannels() {
         assertEquals(PaymentChannelEnumVO.MOCK, PaymentChannelEnumVO.matches("mock"));
         assertEquals(PaymentChannelEnumVO.WECHAT, PaymentChannelEnumVO.matches("wechat"));
         assertEquals(PaymentChannelEnumVO.ALIPAY, PaymentChannelEnumVO.matches("alipay"));
+        assertEquals(PaymentChannelEnumVO.LTZF, PaymentChannelEnumVO.matches("ltzf"));
     }
 
     @Test

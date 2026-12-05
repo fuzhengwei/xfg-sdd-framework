@@ -44,7 +44,7 @@ logging:
     root: info
   config: classpath:logback-spring.xml
 
-# 收银渠道（mock=联调兜底 / alipay / wechat；真实渠道需配套注入下方凭据）
+# 收银渠道（mock=联调兜底 / alipay / wechat / ltzf；真实渠道需配套注入下方凭据）
 PAY_CHANNEL: mock
 
 # 支付宝开放平台凭据（PAY_CHANNEL=alipay 时必填，上线前环境变量注入）
@@ -61,6 +61,14 @@ PAY_WECHAT_PRIVATE_KEY:
 PAY_WECHAT_API_V3_KEY:
 PAY_WECHAT_APP_ID:
 PAY_WECHAT_NOTIFY_URL:
+
+# 蓝兔支付凭据（PAY_CHANNEL=ltzf 时必填，上线前环境变量注入）
+# 商户号/商户密钥申请地址 https://www.ltzf.cn/?invite=sawsid
+PAY_LTZF_APP_ID:
+PAY_LTZF_MCH_ID:
+PAY_LTZF_PARTNER_KEY:
+PAY_LTZF_NOTIFY_URL:
+PAY_LTZF_REFUND_NOTIFY_URL:
 
 # 物流轨迹网关（prod 默认 mock；生产切快递鸟真实查询：TRADE_EXPRESS_CLIENT=kd_niao
 # 并注入 TRADE_KDNIAO_EBUSINESS_ID / TRADE_KDNIAO_API_KEY，注册 https://www.kdniao.com）

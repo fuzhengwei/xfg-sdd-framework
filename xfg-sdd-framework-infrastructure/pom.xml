@@ -52,6 +52,12 @@
             <artifactId>wechatpay-java</artifactId>
         </dependency>
 
+        <!-- 蓝兔支付 SDK（gateway/payment/ltzf 封装；版本由根 pom 管理） -->
+        <dependency>
+            <groupId>cn.bugstack</groupId>
+            <artifactId>ltzf-sdk-java</artifactId>
+        </dependency>
+
         <!-- WxJava 微信小程序：code2Session 登录（激活条件：auth.wechat.mini-app.provider=wx） -->
         <dependency>
             <groupId>com.github.binarywang</groupId>

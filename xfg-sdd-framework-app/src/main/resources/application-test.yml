@@ -63,6 +63,14 @@ PAY_WECHAT_API_V3_KEY:
 PAY_WECHAT_APP_ID:
 PAY_WECHAT_NOTIFY_URL:
 
+# 蓝兔支付凭据（PAY_CHANNEL=ltzf 时必填；test 默认留空，联调蓝兔时注入或环境变量覆盖）
+# 商户号/商户密钥申请地址 https://www.ltzf.cn/?invite=sawsid
+PAY_LTZF_APP_ID:
+PAY_LTZF_MCH_ID:
+PAY_LTZF_PARTNER_KEY:
+PAY_LTZF_NOTIFY_URL:
+PAY_LTZF_REFUND_NOTIFY_URL:
+
 # 物流轨迹网关（test 默认 mock 模拟轨迹；TRADE_EXPRESS_CLIENT=kd_niao 可切快递鸟真实查询）
 # 快递鸟凭据：注册 https://www.kdniao.com 免费获取，环境变量注入
 TRADE_EXPRESS_CLIENT: mock

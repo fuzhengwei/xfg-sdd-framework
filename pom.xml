@@ -145,6 +145,14 @@
                 <version>0.2.17</version>
             </dependency>
 
+            <!-- 蓝兔支付 SDK（聚合微信/支付宝收银，MD5 签名；激活条件 trade.pay.channel=ltzf；
+                 商户号/密钥申请地址 https://www.ltzf.cn/?invite=sawsid ） -->
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>ltzf-sdk-java</artifactId>
+                <version>1.0.0</version>
+            </dependency>
+
             <!-- Redisson：统一 Redis 封装（IRedisService/RedissonService 底层客户端） -->
             <dependency>
                 <groupId>org.redisson</groupId>
