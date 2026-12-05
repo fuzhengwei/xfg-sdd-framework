@@ -28,4 +28,9 @@ public interface IProductSkuDao {
      */
     int restoreStock(@Param("skuId") Long skuId, @Param("count") int count);
 
+    /**
+     * 统计引用指定交付物文件（ext_json fileNo 快照）的 SKU 数（文件删除引用保护）
+     */
+    long countByExtFileNo(@Param("fileNo") String fileNo);
+
 }

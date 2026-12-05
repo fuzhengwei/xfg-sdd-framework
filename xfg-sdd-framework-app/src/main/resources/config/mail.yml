@@ -13,6 +13,9 @@
 trade:
   mail:
     client: ${TRADE_MAIL_CLIENT:mock}
+    # 标准邮件模板品牌项（页眉/页脚展示；各场景邮件统一布局，见 MailTemplateService）
+    brand-name: ${TRADE_MAIL_BRAND_NAME:XFG 商城}
+    service-email: ${TRADE_MAIL_SERVICE_EMAIL:}
     smtp:
       host: ${MAIL_HOST:smtp.qq.com}
       port: ${MAIL_PORT:465}

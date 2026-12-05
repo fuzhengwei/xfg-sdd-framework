@@ -55,4 +55,18 @@ public class LocalFileStorageGateway implements IFileStoragePort {
         return file.exists() ? file : null;
     }
 
+    @Override
+    public boolean delete(String storageName) {
+        Path dir = Paths.get(uploadDir).toAbsolutePath().normalize();
+        Path target = dir.resolve(storageName).normalize();
+        if (!target.startsWith(dir)) {
+            throw new IllegalStateException("存储文件名非法: " + storageName);
+        }
+        try {
+            return Files.deleteIfExists(target);
+        } catch (Exception e) {
+            throw new IllegalStateException("文件删除失败: " + storageName, e);
+        }
+    }
+
 }

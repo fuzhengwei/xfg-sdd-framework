@@ -39,6 +39,9 @@ public class ProductPO implements Serializable {
     /** 对接来源：local/api_token */
     private String sourceType;
 
+    /** 销售平台渠道（一级渠道值，对接系统分配唯一值；default=未分配） */
+    private String saleChannel;
+
     /** 外部商品唯一标识（幂等键，本地直建为 null） */
     private String outNo;
 

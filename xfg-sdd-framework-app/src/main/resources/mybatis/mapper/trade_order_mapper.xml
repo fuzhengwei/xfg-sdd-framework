@@ -49,6 +49,13 @@
         LIMIT #{offset}, #{size}
     </select>
 
+    <select id="queryPageAll" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM trade_order
+        ORDER BY id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
     <select id="queryTimeoutUnpaidOrderList" resultMap="dataMap">
         SELECT <include refid="allColumns"/>
         FROM trade_order

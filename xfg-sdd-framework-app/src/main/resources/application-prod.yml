@@ -5,10 +5,13 @@
 # 部署时可用同名环境变量覆盖（环境变量优先级高于本文件）
 # ============================================================
 
-# 本地私密凭据（git 忽略，不提交）：相对启动工作目录的 ./config/local.yml；文件不存在时忽略 参考 local.yml.example 复制一份
+# 本地私密凭据（git 忽略，不提交）：随 classpath 加载 src/main/resources/local.yml（不依赖启动目录）
+# 参考 config/local.yml.example 复制一份；文件不存在时忽略，不影响启动
+# 部署打包后如需免重打包换凭据，仍可在启动目录放 ./config/local.yml（后声明优先，覆盖 classpath 版本）
 spring:
   config:
     import:
+      - optional:classpath:local.yml
       - optional:file:./config/local.yml
 
 DB_USERNAME: root

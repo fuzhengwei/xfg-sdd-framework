@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Date;
+
 /**
  * 商品交付物文件实体（product_file，EMAIL 文件商品资产）
  */
@@ -34,5 +36,8 @@ public class ProductFileEntity {
 
     /** 状态：ENABLE/DISABLE */
     private String status;
+
+    /** 创建时间（上传时间） */
+    private Date createTime;
 
 }

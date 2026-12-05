@@ -52,6 +52,11 @@ public interface IOrderService {
     List<OrderAggregate> queryPageByUser(String userId, int page, int size);
 
     /**
+     * 全量订单分页（管理侧）
+     */
+    List<OrderAggregate> queryPageAll(int page, int size);
+
+    /**
      * 超时未支付订单扫描（定时关单一致性兜底）
      */
     List<OrderAggregate> queryTimeoutUnpaidOrderList(int timeoutMinutes);

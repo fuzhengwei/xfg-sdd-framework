@@ -52,6 +52,11 @@ public class TradeAftersaleRepository implements IAftersaleRepository {
     }
 
     @Override
+    public List<AftersaleEntity> queryAll(int limit) {
+        return tradeAftersaleDao.queryAll(limit).stream().map(this::toEntity).toList();
+    }
+
+    @Override
     public void markSuccess(String afterSaleNo, String refundNo) {
         tradeAftersaleDao.markSuccess(afterSaleNo, refundNo);
     }

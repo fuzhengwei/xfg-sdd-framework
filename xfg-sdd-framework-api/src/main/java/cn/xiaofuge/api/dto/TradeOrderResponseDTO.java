@@ -23,6 +23,9 @@ public class TradeOrderResponseDTO {
     /** 业务订单号 */
     private String orderNo;
 
+    /** 买家用户 ID（管理侧可见，用户侧接口冗余为本人） */
+    private String userId;
+
     /** 状态：CREATED/PAID/DELIVERED/COMPLETED/CANCELED/CLOSED */
     private String status;
 
@@ -64,6 +67,9 @@ public class TradeOrderResponseDTO {
 
     /** 收货地址快照（实物发货） */
     private String receiverAddress;
+
+    /** 收件邮箱快照（EMAIL 商品发货邮箱） */
+    private String receiverEmail;
 
     /** 子单列表 */
     private List<ItemDTO> items;

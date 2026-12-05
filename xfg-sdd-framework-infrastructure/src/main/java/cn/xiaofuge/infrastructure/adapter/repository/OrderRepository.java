@@ -117,6 +117,13 @@ public class OrderRepository implements IOrderRepository {
     }
 
     @Override
+    public List<OrderAggregate> queryPageAll(int page, int size) {
+        return tradeOrderDao.queryPageAll((page - 1) * size, size).stream()
+                .map(this::toAggregate)
+                .toList();
+    }
+
+    @Override
     public boolean updateStatus(String orderNo, OrderStatusEnumVO expectStatus, OrderStatusEnumVO targetStatus, java.util.Date eventTime) {
         return tradeOrderDao.updateStatus(orderNo, expectStatus.getCode(), targetStatus.getCode(), eventTime) == 1;
     }

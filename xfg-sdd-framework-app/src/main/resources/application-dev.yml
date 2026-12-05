@@ -4,13 +4,17 @@
 # 此处键即为 config 场景文件中 ${...} 占位符的取值来源
 # ============================================================
 
-# 本地私密凭据（git 忽略，不提交）：相对启动工作目录的 ./config/local.yml 参考 local.yml.example 复制一份
-# 用于覆盖 MAIL_* / TRADE_MAIL_CLIENT 等敏感键（如 QQ 邮箱授权码）；文件不存在时忽略，不影响启动
+# 本地私密凭据（git 忽略，不提交）：随 classpath 加载 src/main/resources/local.yml（不依赖启动目录）
+# 参考 config/local.yml.example 复制一份；文件不存在时忽略，不影响启动
+# 覆盖 MAIL_* / GITHUB_CLIENT_* / TRADE_MAIL_CLIENT 等敏感键
 # 在 profile 文件中声明导入，保证其优先级高于本文件的占位默认值
+# 部署打包后如需免重打包换凭据，仍可在启动目录放 ./config/local.yml（后声明优先，覆盖 classpath 版本）
 spring:
   config:
     import:
+      - optional:classpath:local.yml
       - optional:file:./config/local.yml
+      - optional:file:./xfg-sdd-framework-app/config/local.yml
 
 DB_USERNAME: root
 DB_PASSWORD: 12345678
@@ -51,7 +55,8 @@ WECHAT_MP_TOKEN: bb86
 # Authorization callback URL 白名单；natapp 重启域名变化时需同步更新 GitHub 应用回调地址与本项）
 GITHUB_CLIENT_ID:
 GITHUB_CLIENT_SECRET:
-GITHUB_REDIRECT_URI: http://xfg-studio.natapp1.cc/api/v1/auth/callback/social_github
+# GitHub OAuth App 的 Authorization callback URL 须与此完全一致（GitHub 允许 localhost 回调）
+GITHUB_REDIRECT_URI: http://localhost:8091/api/v1/auth/callback/social_github
 
 # 日志
 logging:
@@ -59,8 +64,10 @@ logging:
     root: info
   config: classpath:logback-spring.xml
 
-# 收银渠道（dev 默认 mock 联调；PAY_CHANNEL=alipay 可切沙箱支付宝，PAY_CHANNEL=ltzf 可切蓝兔支付）
-PAY_CHANNEL: mock
+# 收银渠道：dev 已启用真实蓝兔支付（ltzf 聚合微信扫码收款）
+# 切回 mock 联调：PAY_CHANNEL=mock；切支付宝沙箱：PAY_CHANNEL=alipay
+# 蓝兔回调需外网可达（PAY_LTZF_NOTIFY_URL）；本地联调回调不可达时由收银台主动查单闭环（每 5 秒轮询渠道交易状态）
+PAY_CHANNEL: ltzf
 
 # 支付宝沙箱环境凭据（公开测试材料，来源 group-buy-market s-pay-mall；获取地址 https://open.alipay.com/develop/sandbox/app）
 # 沙箱钱包支付后回调不可达（内网），用主动查询接口驱动闭环：POST /api/v1/payment/active-notify/alipay?orderNo=Txxx
@@ -84,8 +91,11 @@ PAY_WECHAT_NOTIFY_URL:
 PAY_LTZF_APP_ID: 1104268
 PAY_LTZF_MCH_ID: 1673424392
 PAY_LTZF_PARTNER_KEY: 6d3e889f359fcb83d150e9553a9217b9
-PAY_LTZF_NOTIFY_URL:
-PAY_LTZF_REFUND_NOTIFY_URL:
+# 蓝兔 notify_url 必填且域名必须在蓝兔商户后台「回调白名单」内（gaga.plus 为该商户已配置白名单域，
+# 来源 ltzf-sdk-java H5PayServiceTest）。本地联调回调送达失败不影响支付，闭环由收银台每 5 秒主动查单驱动；
+# 生产替换为自有公网域名（须先加入蓝兔白名单），即可实时回调闭环
+PAY_LTZF_NOTIFY_URL: https://xfg-studio.natapp1.cc/api
+PAY_LTZF_REFUND_NOTIFY_URL: https://xfg-studio.natapp1.cc/api
 
 # 物流轨迹网关（dev 默认 mock 模拟轨迹；TRADE_EXPRESS_CLIENT=kd_niao 可切快递鸟真实查询）
 # 快递鸟凭据：注册 https://www.kdniao.com 免费获取，环境变量注入
@@ -93,8 +103,8 @@ TRADE_EXPRESS_CLIENT: mock
 TRADE_KDNIAO_EBUSINESS_ID:
 TRADE_KDNIAO_API_KEY:
 
-# 邮件网关（dev 默认 mock 模拟留痕；真实凭据放本地不提交文件 ./config/local.yml：
-# 内容示例见同目录 local.yml（已被 .gitignore 忽略），配置后自动切换 smtp 真实发送）
+# 邮件网关（dev 默认 mock 模拟留痕；真实凭据放本地不提交文件 src/main/resources/local.yml：
+# 内容示例见 config/local.yml.example（local.yml 已被 .gitignore 忽略），配置后自动切换 smtp 真实发送）
 # QQ 邮箱：MAIL_PASSWORD 填授权码（网页版 设置-账号-开启 IMAP/SMTP 服务后生成，不是 QQ 密码）；
 # MAIL_USERNAME 与 MAIL_FROM 必须相同（服务商强制校验发件人）
 TRADE_MAIL_CLIENT: mock
@@ -111,3 +121,10 @@ auth:
   wechat:
     mp:
       provider: wx
+
+# 销售范围覆盖（config/sale.yml 默认值）：本平台 vshop 只售卖电子书（EMAIL 交付）
+trade:
+  sale:
+    channel: vshop
+    scene: mall
+    allowed-delivery-types: email

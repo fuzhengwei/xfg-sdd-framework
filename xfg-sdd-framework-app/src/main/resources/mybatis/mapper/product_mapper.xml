@@ -9,6 +9,7 @@
         <result column="delivery_type" property="deliveryType"/>
         <result column="status" property="status"/>
         <result column="source_type" property="sourceType"/>
+        <result column="sale_channel" property="saleChannel"/>
         <result column="out_no" property="outNo"/>
         <result column="ext_json" property="extJson"/>
         <result column="create_time" property="createTime"/>
@@ -30,8 +31,19 @@
     </resultMap>
 
     <sql id="allColumns">
-        id, product_name, description, delivery_type, status, source_type, out_no, ext_json,
+        id, product_name, description, delivery_type, status, source_type, sale_channel, out_no, ext_json,
         create_time, update_time
+    </sql>
+
+    <!-- 售卖侧销售范围过滤（一二级渠道体系：渠道归属 + 交付类型白名单；参数可空 = 不过滤） -->
+    <sql id="saleScopeFilter">
+        <if test="saleChannel != null and saleChannel != ''">
+            AND sale_channel = #{saleChannel}
+        </if>
+        <if test="deliveryTypes != null and deliveryTypes.size() > 0">
+            AND delivery_type IN
+            <foreach collection="deliveryTypes" item="dt" open="(" separator="," close=")">#{dt}</foreach>
+        </if>
     </sql>
 
     <select id="queryById" parameterType="java.lang.Long" resultMap="dataMap">
@@ -51,14 +63,27 @@
         SELECT <include refid="allColumns"/>
         FROM product
         WHERE status = 'ON_SHELF'
+        <include refid="saleScopeFilter"/>
+        ORDER BY id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countOnShelf" resultType="long">
+        SELECT COUNT(*) FROM product WHERE status = 'ON_SHELF'
+        <include refid="saleScopeFilter"/>
+    </select>
+
+    <select id="queryPageAll" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM product
         ORDER BY id DESC
         LIMIT #{offset}, #{size}
     </select>
 
     <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.ProductPO"
             useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO product (product_name, description, delivery_type, status, source_type, out_no, ext_json)
-        VALUES (#{productName}, #{description}, #{deliveryType}, #{status}, #{sourceType}, #{outNo}, #{extJson})
+        INSERT INTO product (product_name, description, delivery_type, status, source_type, sale_channel, out_no, ext_json)
+        VALUES (#{productName}, #{description}, #{deliveryType}, #{status}, #{sourceType}, #{saleChannel}, #{outNo}, #{extJson})
     </insert>
 
     <insert id="insertSku" parameterType="cn.xiaofuge.infrastructure.dao.po.ProductSkuPO"

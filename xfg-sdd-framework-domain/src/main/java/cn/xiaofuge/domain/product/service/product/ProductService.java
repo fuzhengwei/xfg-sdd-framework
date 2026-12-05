@@ -3,6 +3,7 @@ package cn.xiaofuge.domain.product.service.product;
 import cn.xiaofuge.domain.product.adapter.repository.IProductRepository;
 import cn.xiaofuge.domain.product.model.aggregate.ProductAggregate;
 import cn.xiaofuge.domain.product.model.entity.ProductCommandEntity;
+import cn.xiaofuge.domain.product.model.entity.SaleScopeEntity;
 import cn.xiaofuge.domain.product.model.entity.SkuEntity;
 import cn.xiaofuge.domain.product.model.valobj.ProductSourceEnumVO;
 import cn.xiaofuge.domain.product.model.valobj.ProductStatusEnumVO;
@@ -12,6 +13,7 @@ import cn.xiaofuge.types.enums.ResponseCode;
 import cn.xiaofuge.types.exception.AppException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -35,6 +37,18 @@ public class ProductService implements IProductService {
     private final IProductRepository productRepository;
     private final Map<ProductSourceEnumVO, IProductIntegrateStrategy> strategyMap;
 
+    /** 一级渠道值：当前部署所属销售平台（每个对接系统分配唯一值，商品按此归属隔离） */
+    @Value("${trade.sale.channel:default}")
+    private String saleChannel;
+
+    /** 二级场景值：同一平台内的业务场景（本期预留，随渠道值一并下发） */
+    @Value("${trade.sale.scene:default}")
+    private String saleScene;
+
+    /** 允许售卖的交付类型白名单（逗号分隔；空 = 不限制全部可卖） */
+    @Value("${trade.sale.allowed-delivery-types:}")
+    private String allowedDeliveryTypes;
+
     public ProductService(IProductRepository productRepository,
                           List<IProductIntegrateStrategy> integrateStrategies) {
         this.productRepository = productRepository;
@@ -50,6 +64,8 @@ public class ProductService implements IProductService {
         if (StringUtils.isBlank(command.getSourceType())) {
             command.setSourceType(ProductSourceEnumVO.LOCAL.getCode());
         }
+        // 渠道归属收口：商品落当前部署的一级渠道值（多平台共用交易中台，互不干扰）
+        command.setSaleChannel(currentSaleChannel());
         return integrate(command).getId();
     }
 
@@ -63,7 +79,30 @@ public class ProductService implements IProductService {
 
     @Override
     public List<ProductAggregate> queryOnShelfPage(int page, int size) {
-        return productRepository.queryOnShelfPage(Math.max(page, 1), Math.min(Math.max(size, 1), 50));
+        SaleScopeEntity scope = querySaleScope();
+        return productRepository.queryOnShelfPage(Math.max(page, 1), Math.min(Math.max(size, 1), 50),
+                scope.getSaleChannel(), scope.getDeliveryTypes());
+    }
+
+    @Override
+    public long queryOnShelfCount() {
+        SaleScopeEntity scope = querySaleScope();
+        return productRepository.queryOnShelfCount(scope.getSaleChannel(), scope.getDeliveryTypes());
+    }
+
+    @Override
+    public List<ProductAggregate> queryPageAll(int page, int size) {
+        // 管理侧全量：不受销售范围过滤（跨渠道运维视角）
+        return productRepository.queryPageAll(Math.max(page, 1), Math.min(Math.max(size, 1), 100));
+    }
+
+    @Override
+    public SaleScopeEntity querySaleScope() {
+        return SaleScopeEntity.builder()
+                .saleChannel(currentSaleChannel())
+                .scene(saleScene)
+                .deliveryTypes(parseAllowedDeliveryTypes())
+                .build();
     }
 
     @Override
@@ -78,6 +117,20 @@ public class ProductService implements IProductService {
         }
         // 上架断言收口在聚合根
         product.assertOnShelf();
+        // 销售范围断言（渠道隔离兜底）：商品渠道归属 + 交付类型白名单，越范围下单一律拒绝
+        SaleScopeEntity scope = querySaleScope();
+        if (!scope.getSaleChannel().equals(product.getSaleChannel())) {
+            log.warn("商品渠道不在当前平台售卖范围. skuId={} productChannel={} saleChannel={}",
+                    skuId, product.getSaleChannel(), scope.getSaleChannel());
+            throw new AppException(ResponseCode.PRODUCT_NOT_IN_SALE_SCOPE.getCode(),
+                    ResponseCode.PRODUCT_NOT_IN_SALE_SCOPE.getInfo());
+        }
+        if (!scope.allowsDeliveryType(sku.getDeliveryType())) {
+            log.warn("商品交付类型不在当前平台售卖白名单. skuId={} deliveryType={} allowed={}",
+                    skuId, sku.getDeliveryType(), scope.getDeliveryTypes());
+            throw new AppException(ResponseCode.PRODUCT_NOT_IN_SALE_SCOPE.getCode(),
+                    ResponseCode.PRODUCT_NOT_IN_SALE_SCOPE.getInfo());
+        }
         return sku;
     }
 
@@ -111,6 +164,27 @@ public class ProductService implements IProductService {
                     "商品对接策略未装配: " + source.getCode());
         }
         return strategy.integrate(command);
+    }
+
+    /**
+     * 当前部署的一级渠道值（空配置回落 default，与建表默认值对齐）
+     */
+    private String currentSaleChannel() {
+        return StringUtils.isBlank(saleChannel) ? "default" : saleChannel.trim();
+    }
+
+    /**
+     * 解析交付类型白名单（逗号分隔 → 去空白 → 小写归一，匹配 DeliveryTypeEnumVO.code）
+     */
+    private List<String> parseAllowedDeliveryTypes() {
+        if (StringUtils.isBlank(allowedDeliveryTypes)) {
+            return List.of();
+        }
+        return java.util.Arrays.stream(allowedDeliveryTypes.split(","))
+                .map(String::trim)
+                .filter(StringUtils::isNotBlank)
+                .map(String::toLowerCase)
+                .toList();
     }
 
 }

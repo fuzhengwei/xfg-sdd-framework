@@ -47,3 +47,5 @@ build/
 ### 本地私密凭据（邮箱授权码等，严禁提交）
 config/local.yml
 **/config/local.yml
+xfg-sdd-framework-app/src/main/resources/local.yml
+**/src/main/resources/local.yml

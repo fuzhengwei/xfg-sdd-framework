@@ -3,9 +3,11 @@ package cn.xiaofuge.trigger.http;
 import cn.xiaofuge.api.dto.ProductCreateRequestDTO;
 import cn.xiaofuge.api.dto.ProductDetailResponseDTO;
 import cn.xiaofuge.api.dto.ProductIntegrateRequestDTO;
+import cn.xiaofuge.api.dto.SaleScopeResponseDTO;
 import cn.xiaofuge.api.response.Response;
 import cn.xiaofuge.domain.product.model.aggregate.ProductAggregate;
 import cn.xiaofuge.domain.product.model.entity.ProductCommandEntity;
+import cn.xiaofuge.domain.product.model.entity.SaleScopeEntity;
 import cn.xiaofuge.domain.product.model.entity.SkuEntity;
 import cn.xiaofuge.domain.product.service.IProductService;
 import cn.xiaofuge.types.enums.ResponseCode;
@@ -166,15 +168,59 @@ public class ProductController {
      */
     @GetMapping("/page")
     public Response<List<ProductDetailResponseDTO>> page(@RequestParam(value = "page", defaultValue = "1") int page,
-                                                         @RequestParam(value = "size", defaultValue = "10") int size) {
+                                                         @RequestParam(value = "size", defaultValue = "10") int size,
+                                                         @RequestParam(value = "all", defaultValue = "false") boolean all) {
         try {
-            List<ProductDetailResponseDTO> products = productService.queryOnShelfPage(page, size).stream()
+            List<ProductDetailResponseDTO> products = (all ? productService.queryPageAll(page, size)
+                    : productService.queryOnShelfPage(page, size)).stream()
                     .map(this::toDetail)
                     .toList();
             return Response.<List<ProductDetailResponseDTO>>builder()
                     .code(ResponseCode.SUCCESS.getCode())
                     .info(ResponseCode.SUCCESS.getInfo())
                     .data(products)
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 上架商品总数（售卖侧分页器，同销售范围过滤）
+     * <p>
+     * 调试：GET /api/v1/product/page-total
+     */
+    @GetMapping("/page-total")
+    public Response<Long> pageTotal() {
+        try {
+            return Response.<Long>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(productService.queryOnShelfCount())
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 查询当前部署销售范围（一二级渠道值 + 交付类型白名单）——游客可访问
+     * <p>
+     * 前端据此裁剪售卖面（建品向导类型卡片、商城展示），后端在下单断言兜底；
+     * 空白名单 = 不限制全部类型。调试：GET /api/v1/product/sale-scope
+     */
+    @GetMapping("/sale-scope")
+    public Response<SaleScopeResponseDTO> saleScope() {
+        try {
+            SaleScopeEntity scope = productService.querySaleScope();
+            return Response.<SaleScopeResponseDTO>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(SaleScopeResponseDTO.builder()
+                            .saleChannel(scope.getSaleChannel())
+                            .scene(scope.getScene())
+                            .deliveryTypes(scope.getDeliveryTypes())
+                            .build())
                     .build();
         } catch (Exception e) {
             return buildErrorResponse(e);
@@ -212,6 +258,7 @@ public class ProductController {
                 .description(product.getDescription())
                 .deliveryType(product.getDeliveryType())
                 .status(product.getStatus() == null ? null : product.getStatus().getCode())
+                .saleChannel(product.getSaleChannel())
                 .skus(product.getSkus() == null ? null : product.getSkus().stream()
                         .map(this::toSkuItem)
                         .toList())

@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小傅商城 · 运营管理端</title>
+<style>
+:root{
+  --bg:#f7f8fb; --card:#ffffff; --line:#e8eaf0; --line-soft:#f0f2f7;
+  --ink:#1a1d26; --ink-2:#5b6272; --ink-3:#9aa1b0;
+  --primary:#4353ff; --primary-deep:#2f3ce0; --primary-weak:#eef0ff;
+  --accent:#0ea5a4; --accent-weak:#e6f7f6;
+  --price:#e8590c; --danger:#d6336c; --danger-weak:#fdf0f5;
+  --ok:#2f9e44; --ok-weak:#ebfbee; --warn:#e8940c; --warn-weak:#fff4e6;
+  --radius:14px; --radius-s:10px;
+  --shadow:0 1px 3px rgba(26,29,38,.05),0 10px 28px rgba(26,29,38,.07);
+  --shadow-lg:0 6px 16px rgba(26,29,38,.08),0 24px 60px rgba(26,29,38,.14);
+  --ring:0 0 0 3px rgba(67,83,255,.16);
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI","Microsoft YaHei",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:
+  radial-gradient(900px 420px at 88% -8%,rgba(67,83,255,.05),transparent 60%),
+  radial-gradient(700px 380px at -6% 12%,rgba(14,165,164,.05),transparent 55%),
+  var(--bg);
+  color:var(--ink);font-family:var(--sans);min-height:100vh;font-size:15px;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(67,83,255,.14)}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+input,select,textarea{font-family:inherit;font-size:.9rem;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s}
+:focus-visible{box-shadow:var(--ring)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#d4d8e3;border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:#c2c7d6}
+
+/* ===== 登录页 ===== */
+.login-page{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#eef0ff 0%,#f7f8fb 50%,#e6f7f6 100%)}
+.login-card{background:#fff;border-radius:20px;box-shadow:var(--shadow);padding:40px;width:400px}
+.login-logo{display:flex;align-items:center;gap:10px;margin-bottom:26px;justify-content:center}
+.login-logo .mark{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--primary),#7b5cff);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.3rem}
+.login-logo b{font-size:1.15rem}
+.login-logo small{display:block;color:var(--ink-3);font-size:.74rem;font-weight:400}
+.login-card h4{margin-bottom:18px;color:var(--ink-2);font-size:.9rem;text-align:center}
+
+/* ===== 布局 ===== */
+.layout{display:none;min-height:100vh}
+.layout.on{display:flex}
+.sidebar{width:216px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;flex-shrink:0;position:sticky;top:0;height:100vh}
+.side-logo{display:flex;align-items:center;gap:9px;padding:18px 18px 14px;font-weight:700}
+.side-logo .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--primary),#7b5cff);display:flex;align-items:center;justify-content:center;color:#fff;font-size:.9rem;box-shadow:0 4px 10px rgba(67,83,255,.3)}
+.side-logo small{color:var(--ink-3);font-size:.68rem;font-weight:400;display:block}
+.nav{flex:1;padding:6px 12px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:10px;color:var(--ink-2);font-size:.9rem;margin-bottom:3px;cursor:pointer;transition:.15s;position:relative}
+.nav-item .n-ico{width:20px;text-align:center;font-size:.95rem;flex-shrink:0}
+.nav-item:hover{background:var(--bg);color:var(--ink)}
+.nav-item.on{background:var(--primary-weak);color:var(--primary);font-weight:600}
+.nav-item.on::before{content:"";position:absolute;left:-12px;top:20%;bottom:20%;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,var(--primary),#7b5cff)}
+.side-foot{padding:14px;border-top:1px solid var(--line);font-size:.78rem;color:var(--ink-3)}
+.side-foot a{cursor:pointer;display:block;padding:6px 2px}
+.side-foot a:hover{color:var(--danger)}
+.main{flex:1;padding:22px 26px 50px;min-width:0}
+.panel{display:none;animation:fadeIn .22s ease}
+.panel.on{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.panel-head h2{font-size:1.18rem;letter-spacing:.3px}
+.panel-head .sub{color:var(--ink-3);font-size:.8rem;margin-top:3px}
+
+/* ===== 通用组件 ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 18px;border-radius:var(--radius-s);font-size:.86rem;font-weight:600;transition:.15s;border:1px solid transparent}
+.btn:active{transform:scale(.97)}
+.btn-pri{background:linear-gradient(135deg,var(--primary),var(--primary-deep));color:#fff;box-shadow:0 4px 12px rgba(67,83,255,.22)}
+.btn-pri:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(67,83,255,.3)}
+.btn-pri:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-line{border-color:var(--line);background:#fff;color:var(--ink-2)}
+.btn-line:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-weak)}
+.btn-danger{background:var(--danger-weak);color:var(--danger)}
+.btn-danger:hover{background:#fce4ee}
+.btn-sm{padding:5px 12px;font-size:.78rem;border-radius:8px}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:14px;font-size:.72rem;font-weight:600}
+.badge::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.55;flex-shrink:0}
+.b-blue{background:var(--primary-weak);color:var(--primary)}
+.b-teal{background:var(--accent-weak);color:var(--accent)}
+.b-orange{background:var(--warn-weak);color:var(--warn)}
+.b-green{background:var(--ok-weak);color:var(--ok)}
+.b-red{background:var(--danger-weak);color:var(--danger)}
+.b-gray{background:#f0f1f5;color:var(--ink-2)}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.search-input{border:1px solid var(--line);border-radius:var(--radius-s);padding:8px 13px;width:240px;background:#fff}
+.search-input:focus{border-color:var(--primary);box-shadow:var(--ring)}
+.tabs{display:flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:4px;margin-bottom:14px;overflow-x:auto}
+.tab{padding:7px 15px;border-radius:8px;font-size:.84rem;color:var(--ink-2);white-space:nowrap;transition:.12s}
+.tab:hover{color:var(--ink)}
+.tab.on{background:var(--primary-weak);color:var(--primary);font-weight:600}
+
+/* 表格 */
+.table-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:auto;box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:720px}
+th{text-align:left;padding:12px 14px;background:#fafbfd;color:var(--ink-2);font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap;font-size:.76rem;letter-spacing:.5px;position:sticky;top:0;z-index:1}
+td{padding:11px 14px;border-bottom:1px solid var(--line-soft);vertical-align:middle;transition:background .12s}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:#f8f9ff}
+.ellipsis{max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 表单 */
+.form-item{margin-bottom:14px}
+.form-item label{display:block;font-size:.82rem;color:var(--ink-2);margin-bottom:6px;font-weight:600}
+.form-item label .req{color:var(--danger);margin-left:2px}
+.form-item input[type=text],.form-item input[type=password],.form-item input[type=number],.form-item textarea,.form-item select{width:100%;border:1px solid var(--line);border-radius:var(--radius-s);padding:9px 12px;background:#fff}
+.form-item input:focus,.form-item textarea:focus,.form-item select:focus{border-color:var(--primary);box-shadow:var(--ring)}
+.form-row{display:flex;gap:12px}
+.form-row .form-item{flex:1}
+.form-tip{font-size:.74rem;color:var(--ink-3);margin-top:5px;line-height:1.6}
+
+/* 浮层 */
+.mask{position:fixed;inset:0;background:rgba(15,18,34,.45);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.mask.on{display:flex}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;padding:26px;position:relative;animation:pop .22s cubic-bezier(.22,1,.36,1);box-shadow:var(--shadow-lg);border-top:3px solid transparent;border-image:linear-gradient(90deg,var(--primary),#7b5cff,var(--accent)) 1}
+.modal.wide{max-width:760px}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+.modal-close{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;background:var(--bg);color:var(--ink-2);transition:.15s}
+.modal-close:hover{background:var(--line);transform:rotate(90deg)}
+.modal h3{font-size:1.1rem;margin-bottom:18px;padding-right:30px}
+
+/* Dashboard */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px}
+.stat-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;position:relative;overflow:hidden;transition:.18s;animation:fadeIn .3s ease backwards}
+.stat-card:nth-child(1){animation-delay:.02s}.stat-card:nth-child(2){animation-delay:.06s}
+.stat-card:nth-child(3){animation-delay:.1s}.stat-card:nth-child(4){animation-delay:.14s}
+.stat-card::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:linear-gradient(90deg,var(--primary),#7b5cff);opacity:.75}
+.stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.stat-card .s-label{color:var(--ink-3);font-size:.78rem;margin-bottom:8px;display:flex;justify-content:space-between}
+.stat-card .s-value{font-size:1.7rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.stat-card .s-value::before{content:"";display:none}
+.stat-price{color:var(--price)}
+.dist-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:.82rem}
+.dist-row .d-label{width:64px;color:var(--ink-2);flex-shrink:0}
+.dist-row .d-bar{flex:1;height:14px;background:var(--bg);border-radius:7px;overflow:hidden}
+.dist-row .d-bar i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,var(--primary),#7b5cff);transition:width .4s ease}
+.dist-row .d-num{width:30px;text-align:right;color:var(--ink-3)}
+.quick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}
+.quick-card{border:1px dashed var(--line);border-radius:var(--radius-s);padding:16px;text-align:center;cursor:pointer;transition:.15s;font-size:.86rem;color:var(--ink-2);background:rgba(255,255,255,.6)}
+.quick-card:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-weak);transform:translateY(-2px);box-shadow:var(--shadow)}
+.quick-card .q-icon{font-size:1.5rem;margin-bottom:6px}
+
+/* 文件库 */
+.upload-zone{border:2px dashed var(--line);border-radius:var(--radius);padding:34px;text-align:center;color:var(--ink-2);cursor:pointer;transition:.15s;background:#fff}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--primary);background:var(--primary-weak)}
+.upload-zone .u-icon{font-size:2rem;margin-bottom:8px}
+.file-card{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:var(--radius-s);padding:13px 16px;margin-bottom:10px}
+.file-ops{display:flex;gap:6px;flex-shrink:0}
+.file-icon{width:40px;height:40px;border-radius:10px;background:var(--accent-weak);display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}
+.file-info{flex:1;min-width:0}
+.file-name{font-weight:600;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-meta{color:var(--ink-3);font-size:.74rem;margin-top:3px}
+.fno-copy{font-family:ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:3px 9px;font-size:.76rem;cursor:pointer;color:var(--primary)}
+.fno-copy:hover{border-color:var(--primary)}
+
+/* 开关 */
+.switch{position:relative;width:40px;height:22px;border-radius:11px;background:#c9cedb;transition:.2s;flex-shrink:0}
+.switch.on{background:var(--ok)}
+.switch::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on::after{left:20px}
+
+/* 步骤条 */
+/* ===== 创建商品（整页标准表单） ===== */
+.create-head{margin-bottom:16px}
+.back-link{display:inline-flex;align-items:center;gap:4px;font-size:.82rem;color:var(--ink-3);margin-bottom:8px;padding:4px 10px 4px 6px;border-radius:8px;transition:.15s}
+.back-link:hover{color:var(--primary);background:var(--primary-weak)}
+.create-head h2{font-size:1.22rem}
+.create-head .sub{color:var(--ink-3);font-size:.8rem;margin-top:3px}
+.create-grid{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:16px;align-items:start}
+@media(max-width:1080px){.create-grid{grid-template-columns:1fr}}
+.sec-card{margin-bottom:16px}
+.sec-head{display:flex;align-items:center;gap:12px;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid #f0f1f5}
+.sec-no{width:26px;height:26px;border-radius:8px;background:var(--primary-weak);color:var(--primary);font-weight:700;font-size:.82rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sec-title{font-weight:700;font-size:.95rem}
+.sec-sub{font-size:.74rem;color:var(--ink-3);margin-top:2px}
+/* SKU 卡片编辑器 */
+.sku-card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:#fff;transition:border-color .15s}
+.sku-card:hover{border-color:#c9d0e2}
+.sku-card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sku-tag{font-size:.74rem;font-weight:700;color:var(--primary);background:var(--primary-weak);padding:2px 10px;border-radius:10px}
+.sku-del{font-size:.76rem;color:var(--ink-3);padding:4px 10px;border-radius:8px;transition:.15s}
+.sku-del:hover{color:var(--danger);background:var(--danger-weak)}
+.sku-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr .7fr;gap:10px}
+.sku-grid.with-file{grid-template-columns:1.4fr 1fr 1fr .7fr}
+@media(max-width:860px){.sku-grid{grid-template-columns:1fr 1fr}}
+.sku-field label{display:block;font-size:.72rem;color:var(--ink-3);margin-bottom:5px;font-weight:600}
+.sku-field input,.sku-field select{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:#fff;font-size:.86rem}
+.sku-field input:focus,.sku-field select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(67,83,255,.1)}
+.sku-field.full{grid-column:1/-1}
+.sku-file-row{display:flex;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.sku-file-row select,.sku-file-row input{flex:1;border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:.84rem}
+.add-sku{width:100%;border:1px dashed var(--line);border-radius:12px;padding:13px;font-size:.86rem;color:var(--ink-2);transition:.15s;background:#fff}
+.add-sku:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-weak)}
+/* 右侧发布栏 */
+.create-side{position:sticky;top:18px}
+.pub-card{padding:18px}
+.pub-btn{width:100%;padding:11px;font-size:.92rem;margin:14px 0 12px}
+.pub-tip{font-size:.72rem;color:var(--ink-3);font-weight:600;margin-bottom:6px}
+.pub-sum-row{display:flex;justify-content:space-between;font-size:.82rem;padding:7px 0;border-bottom:1px dashed #f0f1f5}
+.pub-sum-row:last-of-type{border-bottom:none}
+.pub-sum-row .k{color:var(--ink-3)}
+.pub-sum-row .v{font-weight:600;text-align:right;max-width:170px;word-break:break-all}
+.pub-price{color:var(--price)}
+.type-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.type-card{border:1px solid var(--line);border-radius:var(--radius-s);padding:16px 12px;text-align:center;cursor:pointer;transition:.15s;background:#fff;position:relative}
+.type-card:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:var(--shadow)}
+.type-card.on{border-color:var(--primary);background:var(--primary-weak);box-shadow:0 0 0 1px var(--primary)}
+.type-card.on::after{content:"✓";position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;font-size:.7rem;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(67,83,255,.4)}
+.type-card .t-icon{font-size:1.5rem}
+.type-card .t-name{font-weight:600;font-size:.84rem;margin-top:6px}
+.type-card .t-desc{font-size:.7rem;color:var(--ink-3);margin-top:3px}
+.sku-table input{border:1px solid var(--line);border-radius:7px;padding:6px 9px;width:100%;min-width:90px}
+.json-preview{background:#fafbfd;border:1px solid var(--line);border-radius:var(--radius-s);padding:14px;font-family:ui-monospace,Menlo,monospace;font-size:.76rem;white-space:pre-wrap;word-break:break-all;max-height:260px;overflow:auto;color:var(--ink-2)}
+
+/* kv 详情 */
+.kv{display:flex;font-size:.85rem;padding:6px 0;line-height:1.55}
+.kv .k{width:100px;color:var(--ink-3);flex-shrink:0}
+.kv .v{flex:1;word-break:break-all}
+.delivery-block{background:var(--accent-weak);border-radius:10px;padding:11px 14px;margin:6px 0;font-size:.83rem;line-height:1.7;word-break:break-all}
+
+/* Toast */
+.toast-box{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:300;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:rgba(26,29,38,.94);backdrop-filter:blur(6px);color:#fff;padding:10px 22px;border-radius:24px;font-size:.86rem;box-shadow:var(--shadow-lg);animation:pop .2s ease;max-width:76vw;text-align:center}
+.toast.err{background:var(--danger)}
+.toast.ok{background:var(--ok)}
+.empty{padding:50px 0;text-align:center;color:var(--ink-3)}
+.empty .e-icon{font-size:2.2rem;margin-bottom:10px;opacity:.4}
+</style>
+</head>
+<body>
+
+<!-- ============ 登录页 ============ -->
+<div class="login-page" id="loginPage">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg></div>
+      <div><b>小傅商城 · 运营管理端</b><small>虚拟商品售卖平台 Console</small></div>
+    </div>
+    <h4>请使用运营账号登录</h4>
+    <div class="form-item"><label>用户名</label><input type="text" id="lgUsername" placeholder="管理员账号" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="form-item"><label>密码</label><input type="password" id="lgPassword" placeholder="密码" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-pri btn-block" style="width:100%" id="lgBtn" onclick="doLogin()">登 录</button>
+    <div class="form-tip" style="text-align:center;margin-top:14px">仅账号密码登录 · 账号由运维在数据库 admin_user 配置</div>
+  </div>
+</div>
+
+<!-- ============ 主布局 ============ -->
+<div class="layout" id="layout">
+  <aside class="sidebar">
+    <div class="side-logo">
+      <div class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg></div>
+      <div>小傅商城<small>运营管理端</small></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-item on" data-p="dashboard" onclick="switchPanel('dashboard')"><span class="n-ico">📊</span>经营概览</div>
+      <div class="nav-item" data-p="files" onclick="switchPanel('files')"><span class="n-ico">🗂️</span>文件资产库</div>
+      <div class="nav-item" data-p="product" onclick="switchPanel('product')"><span class="n-ico">🛍️</span>商品管理</div>
+      <div class="nav-item" data-p="order" onclick="switchPanel('order')"><span class="n-ico">🧾</span>订单管理</div>
+      <div class="nav-item" data-p="aftersale" onclick="switchPanel('aftersale')"><span class="n-ico">↩️</span>售后退款</div>
+      <div class="nav-item" data-p="payment" onclick="switchPanel('payment')"><span class="n-ico">💳</span>支付补单</div>
+    </nav>
+    <div class="side-foot">
+      <div id="whoAmI" style="margin-bottom:6px">—</div>
+      <a onclick="doLogout()">退出登录</a>
+      <a onclick="location.href='../index.html'" style="color:var(--ink-3)">← 返回用户商城</a>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- dashboard -->
+    <section class="panel on" id="panel-dashboard">
+      <div class="panel-head"><div><h2>经营概览</h2><div class="sub">最近 50 笔订单快照聚合 · 实时刷新</div></div>
+        <button class="btn btn-line" onclick="loadDashboard()">↻ 刷新</button></div>
+      <div class="stat-grid" id="statGrid"></div>
+      <div class="card">
+        <h3 style="font-size:.98rem;margin-bottom:14px">订单状态分布</h3>
+        <div id="distBox"></div>
+        <div class="quick-grid">
+          <div class="quick-card" onclick="goUpload()"><div class="q-icon">上传</div>上传电子书</div>
+          <div class="quick-card" onclick="goCreate()"><div class="q-icon">建品</div>创建新商品</div>
+          <div class="quick-card" onclick="switchPanel('order')"><div class="q-icon">订单</div>查看订单</div>
+          <div class="quick-card" onclick="switchPanel('payment')"><div class="q-icon">补单</div>支付补单</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- files -->
+    <section class="panel" id="panel-files">
+      <div class="panel-head"><div><h2>文件资产库</h2><div class="sub">电子书等交付物上传后取得 fileNo，EMAIL 商品建品时引用；停用后不可再被新建商品引用</div></div></div>
+      <div class="upload-zone" id="uploadZone">
+        <div class="u-icon" style="font-family:var(--mono);font-weight:700;letter-spacing:2px">UPLOAD</div>
+        <b>点击或拖拽文件到此处上传</b>
+        <div class="form-tip">支持 PDF / EPUB / ZIP 等交付物 · 单文件 ≤ 50MB · 上传后自动生成 fileNo（F 号段）</div>
+        <input type="file" id="fileInput" style="display:none" onchange="uploadFile(this.files[0])">
+      </div>
+      <div style="margin:20px 0 12px;display:flex;justify-content:space-between;align-items:center">
+        <h3 style="font-size:.98rem">已上传文件 <span id="fileCount" style="font-size:.76rem;font-weight:400;color:var(--ink-3)"></span></h3>
+        <button class="btn btn-line btn-sm" onclick="loadFiles()">↻ 刷新</button>
+      </div>
+      <div id="fileList"></div>
+    </section>
+
+    <!-- product -->
+    <section class="panel" id="panel-product">
+      <div class="panel-head">
+        <div><h2>商品管理</h2><div class="sub">建品定价 · 上下架运营 · <span id="scopeChip" style="color:var(--teal,#0ea5a4)"></span></div></div>
+        <button class="btn btn-pri" onclick="goCreate()">＋ 创建商品</button>
+      </div>
+      <div class="toolbar">
+        <input class="search-input" id="prodSearch" placeholder="搜索商品名称…" oninput="renderProducts()">
+        <span style="font-size:.8rem;color:var(--ink-3)" id="prodCount"></span>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>商品</th><th>交付类型</th><th>渠道</th><th>价格区间</th><th>库存</th><th>销量</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="prodTbody"></tbody>
+      </table></div>
+    </section>
+
+    <!-- create（标准整页建品表单） -->
+    <section class="panel" id="panel-create">
+      <div class="create-head">
+        <button class="back-link" onclick="switchPanel('product')">‹ 返回商品列表</button>
+        <div><h2>创建商品</h2><div class="sub">填写商品信息与 SKU 定价，右侧确认后发布</div></div>
+      </div>
+      <div class="create-grid">
+        <div class="create-main">
+          <div class="card sec-card">
+            <div class="sec-head"><span class="sec-no">1</span><div><div class="sec-title">商品信息</div><div class="sec-sub">类型决定交付方式，展示在商城详情页</div></div></div>
+            <div id="createInfoZone"></div>
+          </div>
+          <div class="card sec-card">
+            <div class="sec-head"><span class="sec-no">2</span><div><div class="sec-title">SKU 定价</div><div class="sec-sub">至少一个 SKU；电子书商品每个 SKU 绑定交付物文件</div></div></div>
+            <div id="skuList"></div>
+            <button class="add-sku" onclick="addSku()">＋ 添加 SKU</button>
+          </div>
+        </div>
+        <div class="create-side">
+          <div class="card pub-card">
+            <div class="sec-head"><span class="sec-no">3</span><div><div class="sec-title">确认发布</div><div class="sec-sub">发布后默认上架，即刻可在商城售卖</div></div></div>
+            <div id="pubSummary"></div>
+            <button class="btn btn-pri pub-btn" id="pubBtn" onclick="createSubmit()">发布商品</button>
+            <div class="pub-tip">提交报文预览</div>
+            <div class="json-preview" id="pubJson"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- order -->
+    <section class="panel" id="panel-order">
+      <div class="panel-head"><div><h2>订单管理</h2><div class="sub">全量订单 · 手动补发兜底 · 渠道查单补态</div></div>
+        <button class="btn btn-line" onclick="loadOrders()">↻ 刷新</button></div>
+      <div class="toolbar">
+        <input class="search-input" id="orderSearch" placeholder="搜索订单号 / 买家…" oninput="renderOrders()">
+      </div>
+      <div class="tabs" id="orderTabs"></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>订单号</th><th>买家</th><th>商品</th><th>交付</th><th>实付</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="orderTbody"></tbody>
+      </table></div>
+    </section>
+
+    <!-- aftersale -->
+    <section class="panel" id="panel-aftersale">
+      <div class="panel-head"><div><h2>售后退款</h2><div class="sub">仅退款模型 · 渠道退款状态由回调推进终态</div></div>
+        <button class="btn btn-line" onclick="loadAftersales()">↻ 刷新</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>售后单号</th><th>订单号</th><th>买家</th><th>金额</th><th>原因</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="aftTbody"></tbody>
+      </table></div>
+    </section>
+
+    <!-- payment -->
+    <section class="panel" id="panel-payment">
+      <div class="panel-head"><div><h2>支付补单</h2><div class="sub">回调不可达 / 漏回调时按渠道主动查单，已成交自动驱动回调树闭环</div></div></div>
+      <div class="card" style="max-width:560px">
+        <div class="form-item"><label>订单号<span class="req">*</span></label><input type="text" id="payOrderNo" placeholder="T 开头的订单号"></div>
+        <div class="form-item"><label>支付渠道<span class="req">*</span></label>
+          <select id="payChannel">
+            <option value="ltzf" selected>ltzf（蓝兔聚合收银）</option>
+            <option value="mock">mock（模拟支付，仅联调兜底）</option>
+            <option value="alipay">alipay（支付宝）</option>
+            <option value="wechat">wechat（微信支付 V3）</option>
+          </select>
+          <div class="form-tip">渠道以支付单实际渠道为准；查询结果 TRADE_SUCCESS 即闭环成功</div>
+        </div>
+        <button class="btn btn-pri" id="payQueryBtn" onclick="doActiveNotify()">主动查单补态</button>
+        <div id="payResult" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============ 订单详情 ============ -->
+<div class="mask" id="orderDetailMask">
+  <div class="modal wide" id="orderDetailModal"></div>
+</div>
+
+<!-- ============ 售后详情 ============ -->
+<div class="mask" id="aftDetailMask">
+  <div class="modal" id="aftDetailModal"></div>
+</div>
+
+<div class="toast-box" id="toastBox"></div>
+
+<script>
+/* ================================================================
+ * 小傅商城 · 运营管理端（单文件 SPA）
+ * 模块：dashboard / files / product / order / aftersale / payment
+ * 金额单位：后端分（int），前端 fen2yuan 展示、yuan2fen 提交
+ * ================================================================ */
+'use strict';
+
+const API = '';
+const TOKEN_KEY = 'vshop_admin_token';
+const USER_KEY = 'vshop_admin_user';
+
+const DELIVERY_META = {
+  virtual_code:  { label:'兑换码',   icon:'⌨️', desc:'自动发码', note:'支付后从码池自动出码' },
+  virtual_rights:{ label:'虚拟权益', icon:'👑', desc:'自动开通', note:'支付后自动开通权益' },
+  channel_api:   { label:'API 商品', icon:'🔌', desc:'API 交付', note:'对接外部售卖服务自动开通（走 API 渠道对接表单）' },
+  email:         { label:'电子书',   icon:'📖', desc:'邮件秒发', note:'支付后自动发邮件到买家邮箱（含下载链接）' },
+  express:       { label:'实体商品', icon:'🚚', desc:'物流发货', note:'买家下单选地址，发货后可查物流' }
+};
+const ORDER_STATUS = {
+  CREATED:{text:'待支付',cls:'b-orange'}, PAID:{text:'已支付',cls:'b-blue'},
+  DELIVERED:{text:'已发货',cls:'b-teal'}, COMPLETED:{text:'已完成',cls:'b-green'},
+  CANCELED:{text:'已取消',cls:'b-gray'}, CLOSED:{text:'已关闭',cls:'b-gray'}, REFUNDED:{text:'已退款',cls:'b-red'}
+};
+const AFT_STATUS = { '0':'待处理','10':'处理中','15':'退款中','20':'已退款','21':'失败','22':'关闭' };
+const AFT_CLS = { '0':'b-orange','10':'b-blue','15':'b-blue','20':'b-green','21':'b-red','22':'b-gray' };
+const PAY_TYPES = { '0':'待支付','10':'支付成功','20':'已退款','30':'已关闭' };
+
+let state = { products:[], orders:[], orderTab:'all', files:[], aftersales:[], create:null, saleScope:null };
+
+/* ---------- 销售范围（一二级渠道值 + 交付类型白名单） ---------- */
+async function loadSaleScope() {
+  try { state.saleScope = await api('/api/v1/product/sale-scope'); }
+  catch (e) { state.saleScope = null; }
+  renderScopeChip();
+}
+/** 允许建品的交付类型（空白名单 = 全部类型） */
+function allowedDeliveryTypes() {
+  const scope = state.saleScope;
+  const allowed = scope && scope.deliveryTypes && scope.deliveryTypes.length ? scope.deliveryTypes : Object.keys(DELIVERY_META);
+  return allowed.filter(k => DELIVERY_META[k]);
+}
+function renderScopeChip() {
+  const el = $('scopeChip');
+  if (!el) return;
+  const scope = state.saleScope;
+  if (!scope) { el.textContent = ''; return; }
+  const types = scope.deliveryTypes && scope.deliveryTypes.length
+    ? scope.deliveryTypes.map(k => (DELIVERY_META[k] || {}).label || k).join(' / ')
+    : '全部类型';
+  el.textContent = `售卖范围：${scope.saleChannel}${scope.scene && scope.scene !== 'default' ? ' · ' + scope.scene : ''} · ${types}`;
+}
+
+/* ---------- 工具 ---------- */
+const $ = id => document.getElementById(id);
+const fen2yuan = fen => (fen == null || isNaN(fen)) ? '0.00' : (fen / 100).toFixed(2);
+const yuan2fen = v => Math.round(parseFloat(v || 0) * 100);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtTime = t => { if (!t) return '-'; const d = new Date(t); return isNaN(d) ? String(t) : d.toLocaleString('zh-CN', {hour12:false}); };
+const fmtSize = b => !b ? '-' : b < 1024 ? b + ' B' : b < 1048576 ? (b/1024).toFixed(1) + ' KB' : (b/1048576).toFixed(1) + ' MB';
+const extIcon = name => { const e = (name || '').split('.').pop().toLowerCase(); return {pdf:'📕',epub:'📘',mobi:'📘',zip:'🗜️',rar:'🗜️',doc:'📄',docx:'📄',txt:'📄',mp3:'🎵',mp4:'🎬'}[e] || '📦'; };
+
+function toast(msg, type) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (type ? ' ' + type : '');
+  el.textContent = msg;
+  $('toastBox').appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 320); }, 2800);
+}
+function openModal(id) { $(id).classList.add('on'); }
+function closeModal(id) { $(id).classList.remove('on'); }
+
+/* ---------- API ---------- */
+async function api(path, opt) {
+  opt = opt || {};
+  const headers = { 'Content-Type': 'application/json' };
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const res = await fetch(API + path, {
+    method: opt.method || 'GET', headers,
+    body: opt.body !== undefined ? JSON.stringify(opt.body) : undefined
+  });
+  if (res.status === 401) { handleAuthInvalid(); throw new Error('登录已失效，请重新登录'); }
+  let j = null; try { j = await res.json(); } catch (_) {}
+  if (!res.ok) throw new Error((j && j.info) || ('HTTP ' + res.status));
+  if (j.code === '0000') return j.data;
+  if (j.code === '1008') { handleAuthInvalid(); throw new Error('登录已失效'); }
+  throw new Error(j.info || ('错误码 ' + j.code));
+}
+async function uploadApi(path, formData) {
+  const headers = {};
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const res = await fetch(API + path, { method: 'POST', headers, body: formData });
+  if (res.status === 401) { handleAuthInvalid(); throw new Error('登录已失效，请重新登录'); }
+  let j = null; try { j = await res.json(); } catch (_) {}
+  if (!res.ok) throw new Error((j && j.info) || ('HTTP ' + res.status));
+  if (j.code === '0000') return j.data;
+  throw new Error(j.info || ('错误码 ' + j.code));
+}
+function handleAuthInvalid() {
+  localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY);
+  $('loginPage').style.display = 'flex'; $('layout').classList.remove('on');
+}
+
+/* ---------- 登录 ---------- */
+async function doLogin() {
+  const btn = $('lgBtn');
+  btn.disabled = true; btn.textContent = '登录中…';
+  try {
+    const d = await api('/api/v1/auth/admin-login', { method: 'POST', body: {
+      username: $('lgUsername').value.trim(), password: $('lgPassword').value } });
+    localStorage.setItem(TOKEN_KEY, d.accessToken);
+    localStorage.setItem(USER_KEY, JSON.stringify({ username: d.username, nickname: d.nickname }));
+    enterConsole();
+  } catch (e) { toast(e.message, 'err'); }
+  btn.disabled = false; btn.textContent = '登 录';
+}
+function doLogout() {
+  api('/api/v1/auth/admin-logout', { method: 'POST' }).catch(() => {});
+  localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY);
+  $('loginPage').style.display = 'flex'; $('layout').classList.remove('on');
+}
+function enterConsole() {
+  $('loginPage').style.display = 'none';
+  $('layout').classList.add('on');
+  const u = JSON.parse(localStorage.getItem(USER_KEY) || '{}');
+  $('whoAmI').textContent = u.nickname || u.username || '';
+  loadSaleScope();
+  loadDashboard();
+}
+
+/* ---------- 面板切换 ---------- */
+function switchPanel(p) {
+  // 创建商品是商品管理的子页：左侧导航仍高亮「商品管理」
+  const navKey = p === 'create' ? 'product' : p;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('on', el.dataset.p === navKey));
+  document.querySelectorAll('.panel').forEach(el => el.classList.remove('on'));
+  $('panel-' + p).classList.add('on');
+  if (p === 'dashboard') loadDashboard();
+  if (p === 'files') loadFiles();
+  if (p === 'product') loadProducts();
+  if (p === 'order') loadOrders();
+  if (p === 'aftersale') loadAftersales();
+}
+function goUpload() { switchPanel('files'); toast('上传电子书取得 fileNo 后，在「商品管理 → 创建商品」页中选择交付', 'ok'); }
+
+/* ---------- Dashboard ---------- */
+async function loadDashboard() {
+  try {
+    const [orders, aftersales] = await Promise.all([
+      api('/api/v1/trade/order/page-all?page=1&size=50'),
+      api('/api/v1/trade/aftersale/list-all?limit=50').catch(() => [])
+    ]);
+    state.orders = orders;
+    state.aftersales = aftersales || [];
+    const paid = ['PAID','DELIVERED','COMPLETED'];
+    const valid = orders.filter(o => !['CANCELED','CLOSED'].includes(o.status));
+    const gmv = valid.filter(o => paid.includes(o.status) || o.status === 'REFUNDED')
+                      .reduce((a, o) => a + (o.payPrice || 0), 0);
+    const cnt = k => orders.filter(o => o.status === k).length;
+    const waitPay = cnt('CREATED'), unpaid = orders.filter(o => paid.includes(o.status)).length;
+    $('statGrid').innerHTML = `
+      <div class="stat-card"><div class="s-label">实收金额（近50单）</div><div class="s-value stat-price">¥${fen2yuan(gmv)}</div></div>
+      <div class="stat-card"><div class="s-label">成交单量</div><div class="s-value">${unpaid + cnt('REFUNDED')}</div></div>
+      <div class="stat-card"><div class="s-label">待支付</div><div class="s-value" style="color:var(--warn)">${waitPay}</div></div>
+      <div class="stat-card"><div class="s-label">售后单</div><div class="s-value" style="color:var(--danger)">${(state.aftersales || []).length || '-'}</div></div>`;
+    const dist = [['CREATED','待支付','#e8940c'],['PAID','已支付','#4353ff'],['DELIVERED','已发货','#0ea5a4'],
+                  ['COMPLETED','已完成','#2f9e44'],['CANCELED','已取消','#9aa1b0'],['CLOSED','已关闭','#c9cedb'],['REFUNDED','已退款','#d6336c']];
+    const max = Math.max(...dist.map(([k]) => cnt(k)), 1);
+    $('distBox').innerHTML = dist.map(([k, n, c]) => `
+      <div class="dist-row"><span class="d-label">${n}</span>
+        <div class="d-bar"><i style="width:${Math.round(cnt(k) / max * 100)}%;background:${c}"></i></div>
+        <span class="d-num">${cnt(k)}</span></div>`).join('');
+  } catch (e) {
+    $('statGrid').innerHTML = `<div class="card" style="grid-column:1/-1"><div class="empty"><p>${esc(e.message)}</p></div></div>`;
+  }
+}
+
+/* ---------- 文件资产库 ---------- */
+async function loadFiles() {
+  $('fileList').innerHTML = `<div class="empty"><p>加载中…</p></div>`;
+  try {
+    const list = await api('/api/v1/product/file/list?page=1&size=100');
+    state.files = list || [];
+    const enabledCnt = state.files.filter(f => f.status === 'ENABLE').length;
+    $('fileCount').textContent = `共 ${state.files.length} 个（可用 ${enabledCnt}）`;
+    $('fileList').innerHTML = state.files.length ? state.files.map(f => {
+      const on = f.status === 'ENABLE';
+      return `
+      <div class="file-card">
+        <div class="file-icon">${extIcon(f.originalName)}</div>
+        <div class="file-info">
+          <div class="file-name">${esc(f.originalName)}</div>
+          <div class="file-meta">${fmtSize(f.fileSize)} · ${esc(f.contentType || '-')} · ${fmtTime(f.createTime)} · <span class="badge ${on ? 'b-green' : 'b-gray'}">${on ? '可用' : '已停用'}</span></div>
+        </div>
+        <span class="fno-copy" onclick="copyFno('${esc(f.fileNo)}')" title="点击复制 fileNo">${esc(f.fileNo)}</span>
+        <div class="file-ops">
+          <button class="btn btn-line btn-sm" onclick="renameFile('${esc(f.fileNo)}')" title="修改显示名，不影响已发出的邮件与历史订单">改名</button>
+          <button class="btn btn-line btn-sm" onclick="toggleFileStatus('${esc(f.fileNo)}')" title="${on ? '停用后不可再被新建商品引用' : '恢复可被新建商品引用'}">${on ? '停用' : '启用'}</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteFile('${esc(f.fileNo)}')" title="被商品引用的文件会被拒绝删除">删除</button>
+        </div>
+      </div>`;
+    }).join('') : `<div class="empty"><div class="e-icon">📁</div><p>暂无文件，先上传一个电子书试试</p></div>`;
+  } catch (e) { $('fileList').innerHTML = `<div class="empty"><p>${esc(e.message)}</p></div>`; }
+}
+function copyFno(no) {
+  navigator.clipboard.writeText(no).then(() => toast('已复制 ' + no, 'ok'), () => toast('复制失败', 'err'));
+}
+async function renameFile(no) {
+  const f = state.files.find(x => x.fileNo === no);
+  if (!f) return;
+  const name = prompt('修改文件显示名（仅回显名，磁盘文件与历史订单交付不受影响）：', f.originalName);
+  if (!name || !name.trim() || name.trim() === f.originalName) return;
+  try {
+    await api(`/api/v1/product/file/rename?fileNo=${encodeURIComponent(no)}&name=${encodeURIComponent(name.trim())}`, { method: 'POST' });
+    toast('已重命名', 'ok');
+    loadFiles();
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function toggleFileStatus(no) {
+  const f = state.files.find(x => x.fileNo === no);
+  if (!f) return;
+  const to = f.status === 'ENABLE' ? 'DISABLE' : 'ENABLE';
+  if (to === 'DISABLE' && !confirm('停用后该文件不可再被新建商品引用（已售订单的下载不受影响）。确认停用 ' + no + '？')) return;
+  try {
+    await api(`/api/v1/product/file/status?fileNo=${encodeURIComponent(no)}&status=${to}`, { method: 'POST' });
+    toast(to === 'DISABLE' ? '已停用' : '已启用', 'ok');
+    loadFiles();
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function deleteFile(no) {
+  const f = state.files.find(x => x.fileNo === no);
+  if (!confirm('确认删除文件 ' + (f ? f.originalName : no) + '（' + no + '）？\n'
+    + '· 被商品引用的文件会被自动拒绝\n· 删除后记录与磁盘文件均不可恢复')) return;
+  try {
+    await api(`/api/v1/product/file/delete?fileNo=${encodeURIComponent(no)}`, { method: 'POST' });
+    toast('已删除 ' + no, 'ok');
+    loadFiles();
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function uploadFile(file) {
+  if (!file) return;
+  if (file.size > 50 * 1024 * 1024) return toast('文件超过 50MB 上限', 'err');
+  const zone = $('uploadZone');
+  zone.style.borderColor = 'var(--primary)';
+  toast('上传中：' + file.name);
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const f = await uploadApi('/api/v1/product/file/upload', fd);
+    toast('上传成功：' + f.fileNo, 'ok');
+    loadFiles();
+  } catch (e) { toast(e.message, 'err'); }
+  zone.style.borderColor = '';
+  $('fileInput').value = '';
+}
+/* 拖拽 */
+const zone = $('uploadZone');
+zone.addEventListener('click', () => $('fileInput').click());
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag'); uploadFile(e.dataTransfer.files[0]); });
+
+/* ---------- 商品管理 ---------- */
+async function loadProducts() {
+  try {
+    state.products = await api('/api/v1/product/page?page=1&size=100&all=true');
+    renderProducts();
+  } catch (e) { $('prodTbody').innerHTML = `<tr><td colspan="7"><div class="empty"><p>${esc(e.message)}</p></div></td></tr>`; }
+}
+function renderProducts() {
+  const kw = ($('prodSearch').value || '').toLowerCase();
+  const list = state.products.filter(p => !kw || (p.productName || '').toLowerCase().includes(kw));
+  $('prodCount').textContent = `共 ${list.length} 个商品（含下架）`;
+  $('prodTbody').innerHTML = list.length ? list.map(p => {
+    const m = DELIVERY_META[p.deliveryType] || {};
+    const prices = (p.skus || []).map(s => s.price || 0);
+    const min = Math.min(...prices, 0), max = Math.max(...prices, 0);
+    const stock = (p.skus || []).reduce((a, s) => a + (s.stock || 0), 0);
+    const sales = (p.skus || []).reduce((a, s) => a + (s.sales || 0), 0);
+    const on = p.status === 'ON_SHELF';
+    return `<tr>
+      <td><div class="ellipsis" style="font-weight:600">${esc(p.productName)}</div>
+          <div style="font-size:.72rem;color:var(--ink-3);margin-top:2px">ID ${p.productId}</div></td>
+      <td><span class="badge b-teal">${m.icon || ''} ${esc(m.label || p.deliveryType)}</span></td>
+      <td><span class="badge${p.saleChannel && p.saleChannel !== 'default' ? ' b-blue' : ' b-gray'}">${esc(p.saleChannel || 'default')}</span></td>
+      <td style="color:var(--price);font-weight:600">¥${fen2yuan(min)}${max > min ? ' ~ ¥' + fen2yuan(max) : ''}</td>
+      <td>${stock}</td><td>${sales}</td>
+      <td><div style="display:flex;align-items:center;gap:8px">
+        <div class="switch${on ? ' on' : ''}" onclick="toggleShelf(${p.productId}, ${!on})" title="${on ? '点击下架' : '点击上架'}"></div>
+        <span style="font-size:.76rem;color:var(--ink-3)">${on ? '上架中' : '已下架'}</span></div></td>
+      <td><button class="btn btn-line btn-sm" onclick='viewProduct(${JSON.stringify(JSON.stringify(p))})'>详情</button></td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="8"><div class="empty"><div class="e-icon">📦</div><p>暂无商品，点击右上角创建</p></div></td></tr>`;
+}
+async function toggleShelf(productId, on) {
+  try {
+    const res = await fetch(`/api/v1/product/shelf?productId=${productId}&onShelf=${on}`, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + localStorage.getItem(TOKEN_KEY) }
+    });
+    if (res.status === 401) { handleAuthInvalid(); throw new Error('登录已失效'); }
+    const j = await res.json();
+    if (j.code !== '0000') throw new Error(j.info || j.code);
+    toast(on ? '已上架' : '已下架', 'ok');
+    loadProducts();
+  } catch (e) { toast(e.message, 'err'); }
+}
+function viewProduct(json) {
+  const p = JSON.parse(json);
+  const m = DELIVERY_META[p.deliveryType] || {};
+  const kv = (k, v) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  $('orderDetailModal').innerHTML = `
+    <button class="modal-close" onclick="closeModal('orderDetailMask')">✕</button>
+    <h3>${esc(p.productName)}</h3>
+    ${kv('商品 ID', p.productId)}${kv('交付类型', esc(m.label || p.deliveryType))}
+    ${kv('销售渠道', esc(p.saleChannel || 'default'))}${kv('状态', p.status === 'ON_SHELF' ? '<span class="badge b-green">上架中</span>' : '<span class="badge b-gray">已下架</span>')}
+    ${kv('介绍', esc(p.description || '-'))}
+    <div class="detail-sec" style="margin-top:14px;border-top:1px dashed var(--line);padding-top:12px">
+      <h4 style="font-size:.88rem;color:var(--ink-2);margin-bottom:8px">SKU 定价</h4>
+      <div class="table-wrap" style="border-radius:10px"><table style="min-width:0">
+        <thead><tr><th>SKU</th><th>售价</th><th>市场价</th><th>库存</th><th>销量</th></tr></thead>
+        <tbody>${(p.skus || []).map(s => `<tr><td>${esc(s.skuName)}</td><td style="color:var(--price)">¥${fen2yuan(s.price)}</td>
+          <td>${s.marketPrice ? '¥' + fen2yuan(s.marketPrice) : '-'}</td><td>${s.stock}</td><td>${s.sales}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+  openModal('orderDetailMask');
+}
+
+/* ---------- 创建商品（整页标准表单） ---------- */
+function newSku() { return { skuName:'', priceYuan:'', marketPriceYuan:'', stock:100, fileNo:'', fileManual:false }; }
+async function goCreate() {
+  // 电子书建品需下拉选择交付物文件：预载资产库；并按销售范围裁剪可建类型
+  if (!state.files.length) { await loadFiles().catch(() => {}); }
+  if (!state.saleScope) { await loadSaleScope(); }
+  const allowed = allowedDeliveryTypes();
+  const c = state.create || { name:'', desc:'', outNo:'', apiUrl:'', appId:'', appToken:'', skus:[] };
+  c.type = allowed.includes(c.type) ? c.type : (allowed[0] || 'email');
+  if (!c.skus || !c.skus.length) { c.skus = [newSku()]; }
+  state.create = c;
+  renderCreateInfo();
+  renderSkuCards();
+  renderPublish();
+  switchPanel('create');
+}
+function renderCreateInfo() {
+  const c = state.create;
+  const allowed = allowedDeliveryTypes();
+  $('createInfoZone').innerHTML = `
+    <div class="form-item"><label>商品类型（决定交付方式）</label>
+      <div class="type-grid">${allowed.map(k => {
+        const m = DELIVERY_META[k];
+        return `<div class="type-card${c.type === k ? ' on' : ''}" onclick="pickType('${k}')">
+          <div class="t-icon">${m.icon}</div><div class="t-name">${m.label}</div><div class="t-desc">${m.desc}</div>
+        </div>`; }).join('')}</div>
+      <div class="form-tip">${esc(DELIVERY_META[c.type].note)}</div></div>
+    <div class="form-item"><label>商品名称<span class="req">*</span></label>
+      <input type="text" value="${esc(c.name || '')}" oninput="state.create.name=this.value;renderPublish()" placeholder="如：《手写 MyBatis：渐进式源码实践》"></div>
+    <div class="form-item"><label>商品介绍</label>
+      <textarea rows="3" oninput="state.create.desc=this.value;renderPublish()" placeholder="展示在商城详情页，讲清买到什么、适合谁">${esc(c.desc || '')}</textarea></div>
+    ${c.type === 'channel_api' ? `
+      <div class="form-item"><label>外部单号 outNo<span class="req">*</span></label>
+        <input type="text" value="${esc(c.outNo || '')}" oninput="state.create.outNo=this.value" placeholder="外部系统唯一单号（幂等键）"></div>
+      <div class="form-item"><label>交付 API 地址<span class="req">*</span></label>
+        <input type="text" value="${esc(c.apiUrl || '')}" oninput="state.create.apiUrl=this.value" placeholder="http://host:3000/api/token/"></div>
+      <div class="form-row">
+        <div class="form-item"><label>AppId</label><input type="text" value="${esc(c.appId || '')}" oninput="state.create.appId=this.value" placeholder="选填（X-App-Id）"></div>
+        <div class="form-item"><label>AppToken<span class="req">*</span></label><input type="text" value="${esc(c.appToken || '')}" oninput="state.create.appToken=this.value" placeholder="session 凭据"></div>
+      </div>` : ''}`;
+}
+function pickType(k) {
+  state.create.type = k;
+  renderCreateInfo(); renderSkuCards(); renderPublish();
+}
+function renderPublish() {
+  if (!state.create) return;
+  const d = collectCreateData(false);
+  const m = DELIVERY_META[state.create.type] || {};
+  const prices = (d.skus || []).map(s => s.price).filter(p => p > 0);
+  const range = prices.length
+    ? (prices.length > 1 && Math.max(...prices) !== Math.min(...prices)
+        ? `¥${fen2yuan(Math.min(...prices))} ~ ¥${fen2yuan(Math.max(...prices))}`
+        : `¥${fen2yuan(prices[0])}`)
+    : '-';
+  $('pubSummary').innerHTML = `
+    <div class="pub-sum-row"><span class="k">商品类型</span><span class="v">${m.icon || ''} ${esc(m.label || state.create.type)}</span></div>
+    <div class="pub-sum-row"><span class="k">商品名称</span><span class="v">${d.productName ? esc(d.productName) : '<span style="color:var(--ink-3)">未填写</span>'}</span></div>
+    <div class="pub-sum-row"><span class="k">SKU 数量</span><span class="v">${(d.skus || []).length} 个</span></div>
+    <div class="pub-sum-row"><span class="k">价格区间</span><span class="v pub-price">${range}</span></div>`;
+  $('pubJson').textContent = JSON.stringify(d, null, 2);
+}
+function renderSkuCards() {
+  const c = state.create;
+  const needFile = c.type === 'email';
+  $('skuList').innerHTML = c.skus.map((s, i) => skuCard(s, i, needFile)).join('');
+}
+function skuCard(s, i, needFile) {
+  return `<div class="sku-card">
+    <div class="sku-card-head"><span class="sku-tag">SKU ${i + 1}</span>
+      <button class="sku-del" onclick="delSku(${i})">删除</button></div>
+    <div class="sku-grid">
+      <div class="sku-field"><label>SKU 名称</label><input type="text" value="${esc(s.skuName || '')}" oninput="updSku(${i},'skuName',this.value)" placeholder="标准版"></div>
+      <div class="sku-field"><label>售价（元）<span class="req">*</span></label><input type="number" step="0.01" min="0" value="${s.price != null ? fen2yuan(s.price) : ''}" oninput="updSku(${i},'priceYuan',this.value)" placeholder="29.90"></div>
+      <div class="sku-field"><label>市场价（元）</label><input type="number" step="0.01" min="0" value="${s.marketPriceYuan || ''}" oninput="updSku(${i},'marketPriceYuan',this.value)" placeholder="59.90"></div>
+      <div class="sku-field"><label>库存</label><input type="number" min="0" value="${s.stock == null ? 100 : s.stock}" oninput="updSku(${i},'stock',this.value)"></div>
+    </div>
+    ${needFile ? `<div class="sku-file-row"><span style="font-size:.78rem;color:var(--ink-3);flex-shrink:0">📧 交付物文件</span>${fileSelectRow(s, i)}</div>` : ''}
+  </div>`;
+}
+/* SKU 交付物文件选择控件：默认下拉选资产库文件，可切手动输入（fileNo 在库外/新上传未刷新时兜底） */
+function fileSelectRow(s, i) {
+  if (s.fileManual) {
+    return `<input type="text" value="${esc(s.fileNo || '')}" oninput="updSku(${i},'fileNo',this.value)" placeholder="F2026…" style="font-family:ui-monospace,monospace">
+      <button class="btn btn-line btn-sm" style="flex-shrink:0" title="改为下拉选择" onclick="state.create.skus[${i}].fileManual=false;renderSkuCards()">≡</button>`;
+  }
+  const enabled = state.files.filter(f => f.status === 'ENABLE');
+  const known = enabled.some(f => f.fileNo === s.fileNo);
+  const opts = ['<option value="">— 请选择交付物文件 —</option>']
+    .concat(enabled.map(f => `<option value="${esc(f.fileNo)}"${f.fileNo === s.fileNo ? ' selected' : ''}>${esc(f.originalName)}（${esc(f.fileNo)}）</option>`));
+  if (s.fileNo && !known) {
+    opts.push(`<option value="${esc(s.fileNo)}" selected>${esc(s.fileNo)}（不在可用列表）</option>`);
+  }
+  opts.push(`<option value="__manual__">✎ 手动输入 fileNo…</option>`);
+  return `<select onchange="pickSkuFile(${i}, this.value)">${opts.join('')}</select>`;
+}
+function pickSkuFile(i, v) {
+  if (v === '__manual__') {
+    state.create.skus[i].fileManual = true;
+    renderSkuCards();
+    return;
+  }
+  state.create.skus[i].fileNo = v;
+  renderPublish();
+}
+function addSku() {
+  state.create.skus.push(newSku());
+  renderSkuCards();
+  const cards = document.querySelectorAll('.sku-card');
+  if (cards.length) cards[cards.length - 1].scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function delSku(i) {
+  if (state.create.skus.length <= 1) { state.create.skus = [newSku()]; } else { state.create.skus.splice(i, 1); }
+  renderSkuCards(); renderPublish();
+}
+function updSku(i, key, val) {
+  state.create.skus[i][key] = val;
+  if (key === 'priceYuan' || key === 'marketPriceYuan') renderPublish();
+}
+function collectCreateData(strict) {
+  const c = state.create;
+  const skus = c.skus.filter(s => (s.skuName || '').trim() || String(s.priceYuan || '').trim())
+    .map(s => ({ skuName: (s.skuName || '').trim() || '标准版', price: yuan2fen(s.priceYuan),
+                 marketPrice: s.marketPriceYuan ? yuan2fen(s.marketPriceYuan) : null,
+                 stock: parseInt(s.stock) || 0, fileNo: (s.fileNo || '').trim() || null }));
+  return {
+    productName: (c.name || '').trim(),
+    description: (c.desc || '').trim() || null,
+    deliveryType: c.type,
+    skus
+  };
+}
+async function createSubmit() {
+  const c = state.create;
+  // 整页校验：名称 → 渠道对接字段 → SKU
+  if (!(c.name || '').trim()) return toast('请填写商品名称（商品信息）', 'err');
+  if (c.type === 'channel_api' && (!(c.outNo || '').trim() || !(c.apiUrl || '').trim() || !(c.appToken || '').trim()))
+    return toast('API 渠道对接需填写 outNo / API 地址 / AppToken', 'err');
+  const needFile = c.type === 'email';
+  const data = collectCreateData(true);
+  if (!data.skus.length) return toast('至少填写一个 SKU（SKU 定价）', 'err');
+  for (const s of data.skus) {
+    if (!s.price || s.price <= 0) return toast('SKU「' + s.skuName + '」售价无效', 'err');
+    if (needFile && !s.fileNo) return toast('电子书商品每个 SKU 需选择交付物文件（下拉选择或手动填写 fileNo）', 'err');
+  }
+  const btn = $('pubBtn');
+  btn.disabled = true; btn.textContent = '发布中…';
+  try {
+    let productId;
+    if (c.type === 'channel_api') {
+      productId = await api('/api/v1/product/integrate', { method: 'POST', body: {
+        sourceType: 'api_token', outNo: c.outNo.trim(), productName: c.name.trim(),
+        description: data.description, deliveryType: 'channel_api',
+        skus: data.skus.map(s => ({ skuName: s.skuName, price: s.price, marketPrice: s.marketPrice, stock: s.stock })),
+        channel: { channelName: c.name.trim(), apiUrl: c.apiUrl.trim(), appId: (c.appId || '').trim() || null, appToken: c.appToken.trim() }
+      }});
+    } else {
+      productId = await api('/api/v1/product/create', { method: 'POST', body: data });
+    }
+    toast('商品创建成功！ID ' + productId + '，已默认上架', 'ok');
+    state.create = null;
+    switchPanel('product');
+    loadProducts();
+  } catch (e) { toast(e.message, 'err'); btn.disabled = false; btn.textContent = '发布商品'; }
+}
+
+/* ---------- 订单管理 ---------- */
+function renderOrderTabs() {
+  const tabs = [['all','全部'],['CREATED','待支付'],['PAID','已支付'],['DELIVERED','已发货'],['COMPLETED','已完成'],['CANCELED','已取消'],['CLOSED','已关闭'],['REFUNDED','已退款']];
+  $('orderTabs').innerHTML = tabs.map(([k, n]) =>
+    `<button class="tab${state.orderTab === k ? ' on' : ''}" onclick="state.orderTab='${k}';renderOrders()">${n}</button>`).join('');
+}
+async function loadOrders() {
+  $('orderTbody').innerHTML = `<tr><td colspan="7"><div class="empty"><p>加载中…</p></div></td></tr>`;
+  try {
+    state.orders = await api('/api/v1/trade/order/page-all?page=1&size=50');
+    renderOrderTabs(); renderOrders();
+  } catch (e) { $('orderTbody').innerHTML = `<tr><td colspan="7"><div class="empty"><p>${esc(e.message)}</p></div></td></tr>`; }
+}
+function renderOrders() {
+  const kw = ($('orderSearch').value || '').toLowerCase();
+  const list = state.orders.filter(o => (state.orderTab === 'all' || o.status === state.orderTab)
+    && (!kw || (o.orderNo || '').toLowerCase().includes(kw) || (o.userId || '').toLowerCase().includes(kw)));
+  $('orderTbody').innerHTML = list.length ? list.map(o => {
+    const st = ORDER_STATUS[o.status] || { text: o.status, cls: 'b-gray' };
+    const items = o.items || [];
+    const m = DELIVERY_META[o.deliveryType] || {};
+    const acts = [`<button class="btn btn-line btn-sm" onclick='viewOrder(${JSON.stringify(JSON.stringify(o))})'>详情</button>`];
+    if (['PAID','DELIVERED'].includes(o.status)) acts.push(`<button class="btn btn-line btn-sm" onclick="redeliver('${o.orderNo}')">补发</button>`);
+    if (o.status === 'CREATED') acts.push(`<button class="btn btn-line btn-sm" onclick="queryPay('${o.orderNo}','${o.payChannelCode || 'ltzf'}')">查单补态</button>`);
+    return `<tr>
+      <td><div style="font-family:ui-monospace,monospace;font-size:.78rem">${esc(o.orderNo)}</div>
+          <div style="font-size:.72rem;color:var(--ink-3);margin-top:2px">${fmtTime(o.createTime)}</div></td>
+      <td style="font-size:.78rem">${esc(o.userId || '-')}</td>
+      <td><div class="ellipsis">${esc(items.map(i => i.skuName).join(' / ') || '-')}</div>
+          <div style="font-size:.72rem;color:var(--ink-3)">×${items.reduce((a, i) => a + (i.count || 0), 0) || o.productCount || 1}</div></td>
+      <td><span class="badge b-teal">${m.icon || ''} ${esc(m.label || o.deliveryType || '-')}</span></td>
+      <td style="color:var(--price);font-weight:600">¥${fen2yuan(o.payPrice)}</td>
+      <td><span class="badge ${st.cls}">${st.text}</span></td>
+      <td><div style="display:flex;gap:6px;flex-wrap:wrap">${acts.join('')}</div></td></tr>`;
+  }).join('') : `<tr><td colspan="7"><div class="empty"><p>暂无订单</p></div></td></tr>`;
+}
+function viewOrder(json) {
+  const o = JSON.parse(json);
+  const st = ORDER_STATUS[o.status] || { text: o.status, cls: 'b-gray' };
+  const kv = (k, v) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  const deliveries = (o.deliveries || []).map(d => `
+    <div class="delivery-block"><b>${esc((DELIVERY_META[d.deliveryType] || {}).label || d.deliveryType)}</b> · ${fmtTime(d.deliverTime)} · 状态 ${esc(d.status || '')}<br>
+      <span style="font-family:ui-monospace,monospace;font-size:.76rem">${esc(d.deliveryContent || '')}</span></div>`).join('') || '<div class="kv"><span class="k"></span><span class="v" style="color:var(--ink-3)">暂无交付记录</span></div>';
+  $('orderDetailModal').innerHTML = `
+    <button class="modal-close" onclick="closeModal('orderDetailMask')">✕</button>
+    <h3>订单详情 <span class="badge ${st.cls}">${st.text}</span></h3>
+    ${kv('订单号', `<span style="font-family:ui-monospace,monospace">${esc(o.orderNo)}</span>`)}
+    ${kv('买家', esc(o.userId || '-'))}${kv('下单时间', fmtTime(o.createTime))}${kv('支付时间', fmtTime(o.payTime))}
+    ${kv('支付渠道', esc(o.payChannelCode || '-'))}${kv('实付', '<b style="color:var(--price)">¥' + fen2yuan(o.payPrice) + '</b>')}
+    ${o.couponAmount ? kv('券抵扣', '-¥' + fen2yuan(o.couponAmount)) : ''}
+    ${kv('交付方式', esc((DELIVERY_META[o.deliveryType] || {}).label || o.deliveryType))}
+    ${o.receiverEmail ? kv('收件邮箱', esc(o.receiverEmail)) : ''}
+    ${o.receiverName ? kv('收货信息', esc(o.receiverName) + ' ' + esc(o.receiverPhone || '') + '<br>' + esc(o.receiverAddress || '')) : ''}
+    <div style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px">
+      <h4 style="font-size:.88rem;color:var(--ink-2);margin-bottom:6px">商品清单</h4>
+      ${(o.items || []).map(i => kv(esc(i.skuName) + ' × ' + i.count, '¥' + fen2yuan(i.payPrice))).join('')}
+    </div>
+    <div style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px">
+      <h4 style="font-size:.88rem;color:var(--ink-2);margin-bottom:6px">交付记录</h4>${deliveries}
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      ${['PAID','DELIVERED'].includes(o.status) ? `<button class="btn btn-line" onclick="closeModal('orderDetailMask');redeliver('${esc(o.orderNo)}')">手动补发</button>` : ''}
+      ${o.deliveryType === 'express' && ['DELIVERED','COMPLETED'].includes(o.status) ? `<button class="btn btn-line" onclick="trackOrder('${esc(o.orderNo)}')">物流轨迹</button>` : ''}
+    </div>`;
+  openModal('orderDetailMask');
+}
+async function redeliver(orderNo) {
+  if (!confirm('确认手动补发订单 ' + orderNo + '？（按交付类型重新执行交付动作）')) return;
+  try {
+    const content = await api('/api/v1/trade/order/deliver', { method: 'POST', body: { orderNo } });
+    toast('补发完成：' + String(content).slice(0, 60), 'ok');
+    loadOrders();
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function queryPay(orderNo, channel) {
+  if (!confirm('按渠道主动查单 ' + orderNo + '？（已成交自动驱动回调树闭环）')) return;
+  try {
+    const r = await api(`/api/v1/payment/active-notify/${channel}?orderNo=${orderNo}`, { method: 'POST' });
+    toast('查询结果：' + r + (String(r) === 'TRADE_SUCCESS' ? '，订单已闭环' : '（未支付完成）'), String(r) === 'TRADE_SUCCESS' ? 'ok' : 'err');
+    loadOrders();
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function trackOrder(orderNo) {
+  try {
+    const tracks = await api(`/api/v1/trade/logistics/track?orderNo=${orderNo}`);
+    alert((tracks || []).map(t => `[${t.acceptTime}] ${t.acceptStation}`).join('\n') || '暂无物流轨迹');
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+/* ---------- 售后 ---------- */
+async function loadAftersales() {
+  try {
+    state.aftersales = await api('/api/v1/trade/aftersale/list-all?limit=50');
+    $('aftTbody').innerHTML = state.aftersales.length ? state.aftersales.map(a => {
+      const st = AFT_STATUS[String(a.status)] || a.status;
+      return `<tr>
+        <td style="font-family:ui-monospace,monospace;font-size:.78rem">${esc(a.afterSaleNo)}</td>
+        <td style="font-family:ui-monospace,monospace;font-size:.78rem">${esc(a.orderNo)}</td>
+        <td style="font-size:.78rem">${esc(a.userId || '-')}</td>
+        <td style="color:var(--price);font-weight:600">¥${fen2yuan(a.refundAmount)}</td>
+        <td><div class="ellipsis" title="${esc(a.reason || '')}">${esc(a.reason || '-')}</div></td>
+        <td><span class="badge ${AFT_CLS[String(a.status)] || 'b-gray'}">${esc(st)}${a.failReason ? ' · ' + esc(a.failReason) : ''}</span></td>
+        <td><button class="btn btn-line btn-sm" onclick='viewAftersale(${JSON.stringify(JSON.stringify(a))})'>详情</button></td></tr>`;
+    }).join('') : `<tr><td colspan="7"><div class="empty"><p>暂无售后单</p></div></td></tr>`;
+  } catch (e) { $('aftTbody').innerHTML = `<tr><td colspan="7"><div class="empty"><p>${esc(e.message)}</p></div></td></tr>`; }
+}
+function viewAftersale(json) {
+  const a = JSON.parse(json);
+  const kv = (k, v) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  $('aftDetailModal').innerHTML = `
+    <button class="modal-close" onclick="closeModal('aftDetailMask')">✕</button>
+    <h3>售后单详情</h3>
+    ${kv('售后单号', esc(a.afterSaleNo))}${kv('关联订单', esc(a.orderNo))}
+    ${kv('状态', `<span class="badge ${AFT_CLS[String(a.status)] || 'b-gray'}">${esc(AFT_STATUS[String(a.status)] || a.status)}</span>`)}
+    ${kv('退款金额', '<b style="color:var(--price)">¥' + fen2yuan(a.refundAmount) + '</b>')}
+    ${kv('渠道退款单号', esc(a.refundNo || '-'))}${kv('失败原因', esc(a.failReason || '-'))}
+    ${kv('申请原因', esc(a.reason || '-'))}${kv('申请时间', fmtTime(a.createTime))}`;
+  openModal('aftDetailMask');
+}
+
+/* ---------- 支付补单 ---------- */
+async function doActiveNotify() {
+  const orderNo = $('payOrderNo').value.trim();
+  if (!orderNo) return toast('请填写订单号', 'err');
+  const btn = $('payQueryBtn');
+  btn.disabled = true; btn.textContent = '查询中…';
+  try {
+    const r = await api(`/api/v1/payment/active-notify/${$('payChannel').value}?orderNo=${encodeURIComponent(orderNo)}`, { method: 'POST' });
+    const ok = String(r) === 'TRADE_SUCCESS';
+    $('payResult').innerHTML = `<div class="delivery-block" style="background:${ok ? 'var(--ok-weak)' : 'var(--warn-weak)'}">
+      ${ok ? '✅ 查单确认已支付，回调树已闭环（支付单 → 订单 → 自动交付）' : '⏳ 渠道返回：' + esc(String(r)) + '（订单仍未支付）'}</div>`;
+    if (ok) toast('补单成功', 'ok');
+  } catch (e) {
+    $('payResult').innerHTML = `<div class="delivery-block" style="background:var(--danger-weak)">❌ ${esc(e.message)}</div>`;
+  }
+  btn.disabled = false; btn.textContent = '主动查单补态';
+}
+
+/* ---------- 启动 ---------- */
+(async function init() {
+  if (localStorage.getItem(TOKEN_KEY) && localStorage.getItem(USER_KEY)) {
+    try { await api('/api/v1/auth/admin-me'); enterConsole(); } catch (_) { /* api 已回落登录页 */ }
+  }
+  renderOrderTabs();
+})();
+</script>
+</body>
+</html>

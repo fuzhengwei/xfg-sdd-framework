@@ -1,0 +1,92 @@
+package cn.xiaofuge.infrastructure.adapter.repository;
+
+import cn.xiaofuge.domain.auth.adapter.repository.IAdminUserRepository;
+import cn.xiaofuge.domain.auth.model.entity.AdminUserEntity;
+import cn.xiaofuge.infrastructure.dao.IAdminUserDao;
+import cn.xiaofuge.infrastructure.dao.po.AdminUserPO;
+import cn.xiaofuge.infrastructure.redis.IRedisService;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Repository;
+
+import java.util.concurrent.TimeUnit;
+
+/**
+ * 管理后台账号仓储实现（admin_user 表 + Redis 会话/失败计数）
+ * <p>
+ * 会话 Key：auth:admin:session:{token} → username；失败计数：auth:admin:login:fail:{username}。
+ * 复用 IRedisService 通用能力层（工程约定：不单独建场景 RedisDAO）。
+ */
+@Slf4j
+@Repository
+public class AdminUserRepository implements IAdminUserRepository {
+
+    /** 管理会话令牌 */
+    private static final String KEY_ADMIN_SESSION = "auth:admin:session:%s";
+
+    /** 管理员登录失败计数 */
+    private static final String KEY_ADMIN_LOGIN_FAIL = "auth:admin:login:fail:%s";
+
+    @Resource
+    private IAdminUserDao adminUserDao;
+
+    @Resource
+    private IRedisService redisService;
+
+    @Override
+    public AdminUserEntity queryByUsername(String username) {
+        AdminUserPO po = adminUserDao.queryByUsername(username);
+        if (po == null) {
+            return null;
+        }
+        return AdminUserEntity.builder()
+                .id(po.getId())
+                .username(po.getUsername())
+                .password(po.getPassword())
+                .nickname(po.getNickname())
+                .status(po.getStatus())
+                .build();
+    }
+
+    @Override
+    public void saveSession(String token, String username, long expireSeconds) {
+        redisService.setValue(sessionKey(token), username, TimeUnit.SECONDS.toMillis(expireSeconds));
+    }
+
+    @Override
+    public String queryUsernameBySession(String token) {
+        return redisService.getValue(sessionKey(token));
+    }
+
+    @Override
+    public void removeSession(String token) {
+        redisService.remove(sessionKey(token));
+    }
+
+    @Override
+    public long incrLoginFailCount(String username, long lockMinutes) {
+        String key = String.format(KEY_ADMIN_LOGIN_FAIL, username);
+        long count = redisService.incr(key);
+        if (count == 1) {
+            redisService.expire(key, lockMinutes, TimeUnit.MINUTES);
+        }
+        return count;
+    }
+
+    @Override
+    public void clearLoginFailCount(String username) {
+        redisService.remove(String.format(KEY_ADMIN_LOGIN_FAIL, username));
+    }
+
+    @Override
+    public long queryLoginFailCount(String username) {
+        // Redisson 存取以 String 承载，避免泛型直取 Long 的类型转换异常
+        Object count = redisService.getValue(String.format(KEY_ADMIN_LOGIN_FAIL, username));
+        return count == null ? 0L : Long.parseLong(String.valueOf(count));
+    }
+
+    private String sessionKey(String token) {
+        return String.format(KEY_ADMIN_SESSION, token);
+    }
+
+}

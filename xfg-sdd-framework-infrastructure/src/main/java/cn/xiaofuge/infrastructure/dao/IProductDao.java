@@ -19,8 +19,17 @@ public interface IProductDao {
     /** 按来源与外部单号查询（对接幂等检查） */
     ProductPO queryBySourceAndOutNo(@Param("sourceType") String sourceType, @Param("outNo") String outNo);
 
-    /** 分页查询上架商品（按创建时间倒序） */
-    List<ProductPO> queryOnShelfPage(@Param("offset") int offset, @Param("size") int size);
+    /** 分页查询上架商品（按创建时间倒序；saleChannel/deliveryTypes 可空 = 不过滤） */
+    List<ProductPO> queryOnShelfPage(@Param("offset") int offset, @Param("size") int size,
+                                     @Param("saleChannel") String saleChannel,
+                                     @Param("deliveryTypes") List<String> deliveryTypes);
+
+    /** 上架商品总数（售卖侧分页器，过滤参数同上） */
+    long countOnShelf(@Param("saleChannel") String saleChannel,
+                      @Param("deliveryTypes") List<String> deliveryTypes);
+
+    /** 分页查询全量商品（管理侧，含下架，按创建时间倒序） */
+    List<ProductPO> queryPageAll(@Param("offset") int offset, @Param("size") int size);
 
     /** 新增商品 */
     void insert(ProductPO productPO);

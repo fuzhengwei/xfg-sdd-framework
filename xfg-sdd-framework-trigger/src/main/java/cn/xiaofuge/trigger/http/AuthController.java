@@ -38,6 +38,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * 认证登录入站适配器
@@ -57,6 +58,13 @@ public class AuthController {
     /** 社交授权回调 302 落地前端页（携带 platform/socialCode 由前端完成登录） */
     @Value("${auth.social.callback-frontend-url:http://localhost:8091/web/qrshop/index.html}")
     private String socialCallbackFrontendUrl;
+
+    /**
+     * state 路由白名单：前端发起授权时在 authorizeUrl 附加 state=页面标识，
+     * 回调 302 优先按 state 相对路径落地对应前端页（天然适配内网穿透域名）；
+     * 未携带/不在白名单时回落 auth.social.callback-frontend-url 配置。
+     */
+    private static final Set<String> SOCIAL_FRONTEND_PAGES = Set.of("vshop", "qrshop");
 
     /** 已开启的登录方式（auth.login.enabled-methods，逗号分隔 loginType；前端按此动态渲染登录 Tab） */
     @Value("${auth.login.enabled-methods:password,sms,qrcode,social_github}")
@@ -203,7 +211,11 @@ public class AuthController {
                                @RequestParam(value = "code", required = false) String code,
                                @RequestParam(value = "state", required = false) String state,
                                HttpServletResponse response) throws IOException {
-        String target = UriComponentsBuilder.fromUriString(socialCallbackFrontendUrl)
+        String target;
+        UriComponentsBuilder targetBuilder = StringUtils.isNotBlank(state) && SOCIAL_FRONTEND_PAGES.contains(state)
+                ? UriComponentsBuilder.fromUriString("/web/" + state + "/index.html")
+                : UriComponentsBuilder.fromUriString(socialCallbackFrontendUrl);
+        target = targetBuilder
                 .queryParam("platform", platform)
                 .queryParamIfPresent("socialCode", Optional.ofNullable(StringUtils.trimToNull(code)))
                 .build().toUriString();

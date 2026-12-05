@@ -5,6 +5,7 @@ import cn.xiaofuge.domain.product.adapter.repository.IProductFileRepository;
 import cn.xiaofuge.domain.product.model.entity.ProductFileEntity;
 import cn.xiaofuge.domain.product.model.entity.ProductFileUploadCommandEntity;
 import cn.xiaofuge.domain.product.service.IProductFileService;
+import cn.xiaofuge.types.enums.ResponseCode;
 import cn.xiaofuge.types.exception.AppException;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -72,6 +74,63 @@ public class ProductFileService implements IProductFileService {
             return null;
         }
         return productFileRepository.queryByFileNo(fileNo);
+    }
+
+    @Override
+    public List<ProductFileEntity> queryFilePage(int page, int size) {
+        return productFileRepository.queryPage(Math.max(page, 1), Math.min(Math.max(size, 1), 100));
+    }
+
+    @Override
+    public void rename(String fileNo, String originalName) {
+        if (StringUtils.isBlank(fileNo) || StringUtils.isBlank(originalName)) {
+            throw new AppException("0002", "文件号或新名称为空");
+        }
+        String trimmed = originalName.trim();
+        if (trimmed.length() > 128) {
+            throw new AppException("0002", "文件名过长（≤128 字符）");
+        }
+        ProductFileEntity file = assertExist(fileNo);
+        productFileRepository.updateOriginalName(fileNo, trimmed);
+        log.info("交付物文件重命名. fileNo={} {} -> {}", fileNo, file.getOriginalName(), trimmed);
+    }
+
+    @Override
+    public void updateStatus(String fileNo, String status) {
+        if (StringUtils.isBlank(fileNo) || (!"ENABLE".equals(status) && !"DISABLE".equals(status))) {
+            throw new AppException("0002", "文件号或状态非法");
+        }
+        assertExist(fileNo);
+        productFileRepository.updateStatus(fileNo, status);
+        log.info("交付物文件状态变更. fileNo={} status={}", fileNo, status);
+    }
+
+    @Override
+    public void delete(String fileNo) {
+        if (StringUtils.isBlank(fileNo)) {
+            throw new AppException("0002", "文件号为空");
+        }
+        ProductFileEntity file = assertExist(fileNo);
+        // 引用保护：EMAIL 商品 SKU ext_json 快照引用中的文件不可删（订单交付链路依赖）
+        long refCount = productFileRepository.countReference(fileNo);
+        if (refCount > 0) {
+            throw new AppException(ResponseCode.PRODUCT_FILE_IN_USE.getCode(),
+                    ResponseCode.PRODUCT_FILE_IN_USE.getInfo() + ": " + refCount + " 个 SKU 引用");
+        }
+        productFileRepository.deleteByFileNo(fileNo);
+        boolean removed = fileStoragePort.delete(file.getStorageName());
+        log.info("交付物文件删除完成. fileNo={} storageName={} mediaRemoved={}",
+                fileNo, file.getStorageName(), removed);
+    }
+
+    /** 文件存在性校验（2006） */
+    private ProductFileEntity assertExist(String fileNo) {
+        ProductFileEntity file = productFileRepository.queryByFileNo(fileNo);
+        if (file == null) {
+            throw new AppException(ResponseCode.PRODUCT_FILE_NOT_EXIST.getCode(),
+                    ResponseCode.PRODUCT_FILE_NOT_EXIST.getInfo() + ": " + fileNo);
+        }
+        return file;
     }
 
     /**

@@ -51,6 +51,8 @@ public class ProductRepository implements IProductRepository {
                 .status(ProductStatusEnumVO.ON_SHELF.getCode())
                 .sourceType(StringUtils.isBlank(command.getSourceType())
                         ? ProductSourceEnumVO.LOCAL.getCode() : command.getSourceType())
+                .saleChannel(StringUtils.isBlank(command.getSaleChannel())
+                        ? "default" : command.getSaleChannel())
                 .outNo(command.getOutNo())
                 .extJson(command.getExtJson())
                 .build();
@@ -117,8 +119,20 @@ public class ProductRepository implements IProductRepository {
     }
 
     @Override
-    public List<ProductAggregate> queryOnShelfPage(int page, int size) {
-        return productDao.queryOnShelfPage((page - 1) * size, size).stream()
+    public List<ProductAggregate> queryOnShelfPage(int page, int size, String saleChannel, List<String> deliveryTypes) {
+        return productDao.queryOnShelfPage((page - 1) * size, size, saleChannel, deliveryTypes).stream()
+                .map(this::toAggregate)
+                .toList();
+    }
+
+    @Override
+    public long queryOnShelfCount(String saleChannel, List<String> deliveryTypes) {
+        return productDao.countOnShelf(saleChannel, deliveryTypes);
+    }
+
+    @Override
+    public List<ProductAggregate> queryPageAll(int page, int size) {
+        return productDao.queryPageAll((page - 1) * size, size).stream()
                 .map(this::toAggregate)
                 .toList();
     }
@@ -148,6 +162,7 @@ public class ProductRepository implements IProductRepository {
                 .deliveryType(productPO.getDeliveryType())
                 .status(ProductStatusEnumVO.valueOfCode(productPO.getStatus()))
                 .sourceType(productPO.getSourceType())
+                .saleChannel(productPO.getSaleChannel())
                 .outNo(productPO.getOutNo())
                 .extJson(productPO.getExtJson())
                 .skus(skus)

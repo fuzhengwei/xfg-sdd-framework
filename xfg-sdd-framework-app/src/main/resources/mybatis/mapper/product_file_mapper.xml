@@ -20,10 +20,33 @@
         WHERE file_no = #{fileNo}
     </select>
 
+    <select id="queryPage" resultMap="dataMap">
+        SELECT id, file_no, original_name, storage_name, content_type, file_size, status, create_time, update_time
+        FROM product_file
+        ORDER BY create_time DESC, id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*) FROM product_file
+    </select>
+
     <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.ProductFilePO"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO product_file (file_no, original_name, storage_name, content_type, file_size, status)
         VALUES (#{fileNo}, #{originalName}, #{storageName}, #{contentType}, #{fileSize}, #{status})
     </insert>
+
+    <update id="updateStatus">
+        UPDATE product_file SET status = #{status} WHERE file_no = #{fileNo}
+    </update>
+
+    <update id="updateOriginalName">
+        UPDATE product_file SET original_name = #{originalName} WHERE file_no = #{fileNo}
+    </update>
+
+    <delete id="deleteByFileNo">
+        DELETE FROM product_file WHERE file_no = #{fileNo}
+    </delete>
 
 </mapper>

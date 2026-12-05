@@ -959,7 +959,7 @@ async function loadProducts(){
       const ps = (p.skus||[]).map(s=>s.price);
       const lo = ps.length ? Math.min(...ps) : 0, hi = ps.length ? Math.max(...ps) : 0;
       const sales = (p.skus||[]).reduce((a,s)=>a+(s.sales||0),0);
-      return `<div class="p-card" onclick="openSku(${p.productId})">
+      return `<div class="p-card" onclick="gotoDetail(${p.productId})">
         <div class="p-cover ${cv}">
           <span class="glyph">${glyph}</span>
           <span class="d-chip">${DELIVERY_MAP[p.deliveryType]||esc(p.deliveryType)}</span>
@@ -992,8 +992,13 @@ async function loadProducts(){
   }
 }
 
+/* ---------- 商品详情页（可分享独立页） ---------- */
+function gotoDetail(productId){
+  location.href = 'product.html?id=' + productId;
+}
+
 let curProduct = null;
-function openSku(productId){
+function openSku(productId, autoBuySku){
   api('/api/v1/product/detail?id=' + productId).then(p => {
     curProduct = p;
     const rows = (p.skus||[]).map(s => `
@@ -1016,6 +1021,7 @@ function openSku(productId){
           <div>
             <span class="chip">${DELIVERY_MAP[p.deliveryType]||esc(p.deliveryType)}</span>
             <div class="hint" style="margin-top:6px">${esc(p.description||'')}</div>
+            <div class="hint" style="margin-top:6px"><a href="product.html?id=${p.productId}" style="font-weight:600" onclick="event.stopPropagation()">查看商品详情页 ›（可复制链接分享给好友）</a></div>
           </div>
         </div>
         <div class="table-wrap">
@@ -1023,6 +1029,11 @@ function openSku(productId){
         </div>
       </div>`;
     showMask('skuMask');
+    /* 详情页「立即购买」回跳：?buy=<pid>&sku=<sid> → 自动弹出结算台 */
+    if(autoBuySku){
+      const auto = (p.skus||[]).find(s=>s.skuId===autoBuySku);
+      if(auto && auto.stock>0 && p.status==='ON_SHELF') buy(auto.skuId, auto.price);
+    }
   }).catch(()=>{});
 }
 
@@ -1960,6 +1971,15 @@ mountPreviewBanner();
 initChatDom();
 loadProducts();
 loadHomeCoupons();
+
+/* 商品详情页回跳直达：product.html 的「立即购买」→ index.html?buy=<pid>&sku=<sid>
+ * 自动加载该商品并弹出结算台（未登录时由 buy() 引导先登录）。 */
+(() => {
+  const qs = new URLSearchParams(location.search);
+  const buyPid = parseInt(qs.get('buy'));
+  const buySku = parseInt(qs.get('sku'));
+  if(buyPid) openSku(buyPid, buySku || undefined);
+})();
 
 /* ============================================================
  * 收货地址管理（v7 实物发货）

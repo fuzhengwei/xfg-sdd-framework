@@ -31,6 +31,11 @@ public interface IAftersaleRepository {
     List<AftersaleEntity> queryByUserId(String userId, int limit);
 
     /**
+     * 全量售后单列表（管理侧，按申请时间倒序）
+     */
+    List<AftersaleEntity> queryAll(int limit);
+
+    /**
      * 标记退款成功
      */
     void markSuccess(String afterSaleNo, String refundNo);

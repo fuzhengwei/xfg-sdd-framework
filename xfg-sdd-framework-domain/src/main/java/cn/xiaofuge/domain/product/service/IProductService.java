@@ -2,6 +2,7 @@ package cn.xiaofuge.domain.product.service;
 
 import cn.xiaofuge.domain.product.model.aggregate.ProductAggregate;
 import cn.xiaofuge.domain.product.model.entity.ProductCommandEntity;
+import cn.xiaofuge.domain.product.model.entity.SaleScopeEntity;
 import cn.xiaofuge.domain.product.model.entity.SkuEntity;
 
 import java.util.List;
@@ -29,9 +30,26 @@ public interface IProductService {
     ProductAggregate queryProduct(Long productId);
 
     /**
-     * 分页查询上架商品（售卖侧）
+     * 分页查询上架商品（售卖侧，按当前部署销售范围过滤：渠道归属 + 交付类型白名单）
      */
     List<ProductAggregate> queryOnShelfPage(int page, int size);
+
+    /**
+     * 上架商品总数（售卖侧分页器，同销售范围过滤）
+     */
+    long queryOnShelfCount();
+
+    /**
+     * 分页查询全量商品（管理侧，含下架，不受销售范围过滤）
+     */
+    List<ProductAggregate> queryPageAll(int page, int size);
+
+    /**
+     * 查询当前部署的销售范围（一二级渠道值 + 交付类型白名单）
+     * <p>
+     * 前端据此裁剪售卖面（建品向导类型、商城展示），后端在下单断言兜底
+     */
+    SaleScopeEntity querySaleScope();
 
     /**
      * 装载 SKU 并断言可售：商品存在且上架、SKU 存在

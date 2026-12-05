@@ -20,6 +20,9 @@ public interface ITradeOrderDao {
     List<TradeOrderPO> queryPageByUser(@Param("userId") String userId,
                                        @Param("offset") int offset, @Param("size") int size);
 
+    /** 分页查询全量订单（管理侧，按创建时间倒序） */
+    List<TradeOrderPO> queryPageAll(@Param("offset") int offset, @Param("size") int size);
+
     /**
      * 超时未支付订单（定时关单扫描）：CREATED 且 create_time 早于 now-timeoutMinutes（DB 端计算，规避时区转换）
      */

@@ -40,8 +40,21 @@ public interface IProductRepository {
     SkuEntity querySkuById(Long skuId);
 
     /**
-     * 分页查询上架商品（售卖侧）
+     * 分页查询上架商品（售卖侧，按销售范围过滤）
+     *
+     * @param saleChannel   一级渠道值（null = 不过滤渠道）
+     * @param deliveryTypes 交付类型白名单（null/空 = 不过滤类型）
      */
-    List<ProductAggregate> queryOnShelfPage(int page, int size);
+    List<ProductAggregate> queryOnShelfPage(int page, int size, String saleChannel, List<String> deliveryTypes);
+
+    /**
+     * 上架商品总数（售卖侧分页器，按销售范围过滤，参数语义同上）
+     */
+    long queryOnShelfCount(String saleChannel, List<String> deliveryTypes);
+
+    /**
+     * 分页查询全量商品（管理侧，含下架）
+     */
+    List<ProductAggregate> queryPageAll(int page, int size);
 
 }

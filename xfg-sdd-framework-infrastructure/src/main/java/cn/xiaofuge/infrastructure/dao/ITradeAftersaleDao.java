@@ -24,6 +24,9 @@ public interface ITradeAftersaleDao {
     /** 按用户查询售后单列表（倒序，限时条数） */
     List<TradeAftersalePO> queryByUserId(@Param("userId") String userId, @Param("limit") int limit);
 
+    /** 全量售后单列表（管理侧，倒序，限时条数） */
+    List<TradeAftersalePO> queryAll(@Param("limit") int limit);
+
     /** 标记退款成功（状态 20，回写渠道退款单号） */
     int markSuccess(@Param("afterSaleNo") String afterSaleNo, @Param("refundNo") String refundNo);
 

@@ -200,6 +200,11 @@ public class OrderService implements IOrderService {
     }
 
     @Override
+    public List<OrderAggregate> queryPageAll(int page, int size) {
+        return orderRepository.queryPageAll(Math.max(page, 1), Math.min(Math.max(size, 1), 50));
+    }
+
+    @Override
     public List<OrderAggregate> queryTimeoutUnpaidOrderList(int timeoutMinutes) {
         return orderRepository.queryTimeoutUnpaidOrderList(Math.max(timeoutMinutes, 1), 100);
     }

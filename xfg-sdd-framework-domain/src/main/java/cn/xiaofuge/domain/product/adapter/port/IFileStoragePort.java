@@ -28,4 +28,12 @@ public interface IFileStoragePort {
      */
     File read(String storageName);
 
+    /**
+     * 删除存储介质上的文件（资产管理删除动作）
+     *
+     * @param storageName 存储文件名
+     * @return true=已删除；false=文件不存在（视为删除成功语义由领域服务裁定）
+     */
+    boolean delete(String storageName);
+
 }

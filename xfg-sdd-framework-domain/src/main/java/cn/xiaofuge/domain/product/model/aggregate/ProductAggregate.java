@@ -39,6 +39,9 @@ public class ProductAggregate {
     /** 对接来源（ProductSourceEnumVO.code；本地直建为 local） */
     private String sourceType;
 
+    /** 销售平台渠道（一级渠道值，商品渠道归属；default=未分配） */
+    private String saleChannel;
+
     /** 外部商品唯一标识（幂等键；本地直建为 null） */
     private String outNo;
 

@@ -35,6 +35,9 @@ public class ProductCommandEntity {
     /** 对接来源（ProductSourceEnumVO.code；空按 local 处理） */
     private String sourceType;
 
+    /** 销售平台渠道（一级渠道值；空由领域服务按当前部署渠道补齐） */
+    private String saleChannel;
+
     /** 外部商品唯一标识（幂等键：同源同号重复对接复用既有商品；本地直建可空） */
     private String outNo;
 

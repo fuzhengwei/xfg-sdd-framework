@@ -32,7 +32,7 @@ auth:
   # 社交授权回调统一承接（GitHub 等跳转平台回调 /auth/callback/{platform} 后 302 至前端页并携带 platform/socialCode）
   # 生产环境将 AUTH_CALLBACK_FRONTEND_URL 指向外网前端页地址
   social:
-    callback-frontend-url: ${AUTH_CALLBACK_FRONTEND_URL:http://localhost:8091/web/qrshop/index.html}
+    callback-frontend-url: ${AUTH_CALLBACK_FRONTEND_URL:http://localhost:8091/web/vshop/index.html}
 
   # GitHub OAuth 登录（social_github；PC 网站跳转授权，配合 /social-auth-url 获取授权页地址）
   # 申请配置步骤（免费）：
@@ -43,7 +43,8 @@ auth:
   #      如 http://localhost:8091/api/v1/auth/callback/social_github（生产换外网域名）
   #   3. 注册后得到 Client ID；Client secrets 点 Generate a new client secret 生成（只显示一次）
   #   4. 凭据注入 GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET / GITHUB_REDIRECT_URI（建议放本地 local.yml），
-  #      并把 provider 改为 github 激活真实渠道；保持 mock 时走 mock:{openId} 约定联调
+  #      并把 provider 改为 github 激活真实渠道；保持 mock 时跳转内置模拟授权页
+  #      /web/mock-auth.html（模拟授权走真实回调链路，mock:{openId} 约定联调）
   github:
     provider: mock
     client-id: ${GITHUB_CLIENT_ID:}

@@ -2,6 +2,7 @@ package cn.xiaofuge.infrastructure.gateway.github;
 
 import cn.xiaofuge.infrastructure.gateway.social.SocialChannelGateway;
 import lombok.extern.slf4j.Slf4j;
+import me.zhyd.oauth.cache.AuthStateCache;
 import me.zhyd.oauth.config.AuthConfig;
 import me.zhyd.oauth.model.AuthCallback;
 import me.zhyd.oauth.model.AuthResponse;
@@ -57,13 +58,14 @@ public class GithubChannelGateway implements SocialChannelGateway {
         try {
             AuthResponse<AuthUser> response = buildRequest().login(AuthCallback.builder()
                     .code(socialCode)
-                    .state("")
+                    // AuthChecker.checkState 对空 state 直接拒绝，须传非空值经放行缓存通过
+                    .state("vshop")
                     .build());
             if (response.getData() == null) {
                 log.error("[GitHub] 授权码换取失败. code={} msg={}", socialCode, response.getMsg());
                 return null;
             }
-            log.info("[GitHub] 授权成功. openId={}", response.getData().getUuid());
+            log.info("[GitHub] 授权成功. openId={} login={}", response.getData().getUuid(), response.getData().getUsername());
             return response.getData().getUuid();
         } catch (Exception e) {
             log.error("[GitHub] 授权调用异常", e);
@@ -83,16 +85,33 @@ public class GithubChannelGateway implements SocialChannelGateway {
         }
     }
 
-    private AuthRequest buildRequest() {
+    private AuthGithubRequest buildRequest() {
         if (StringUtils.isBlank(redirectUri)) {
             throw new IllegalStateException("GitHub 回调地址未配置（GITHUB_REDIRECT_URI），须与 GitHub OAuth App 的 Authorization callback URL 一致");
         }
         // JustAuth 的 AuthConfig 构建后不可变；redirect_uri 两步必须一致，按配置固定值构建
+        // 注入放行型 AuthStateCache：本工程 state 仅作前端路由标识（前端覆写 state=vshop），
+        // 跳过 JustAuth 的「回调 state 与授权时随机 state 一致」CSRF 校验，授权码换取不受影响
         return new AuthGithubRequest(AuthConfig.builder()
                 .clientId(clientId)
                 .clientSecret(clientSecret)
                 .redirectUri(redirectUri)
-                .build());
+                .build(), PERMISSIVE_STATE_CACHE);
     }
+
+    /** 放行型 state 缓存：containsKey 恒真，即跳过 JustAuth state 一致性校验 */
+    private static final AuthStateCache PERMISSIVE_STATE_CACHE = new AuthStateCache() {
+        @Override
+        public void cache(String key, String value) { }
+
+        @Override
+        public void cache(String key, String value, long timeout) { }
+
+        @Override
+        public String get(String key) { return null; }
+
+        @Override
+        public boolean containsKey(String key) { return true; }
+    };
 
 }

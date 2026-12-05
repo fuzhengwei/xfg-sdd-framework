@@ -51,6 +51,13 @@
         LIMIT #{limit}
     </select>
 
+    <select id="queryAll" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM trade_aftersale
+        ORDER BY create_time DESC
+        LIMIT #{limit}
+    </select>
+
     <update id="markSuccess">
         UPDATE trade_aftersale
         SET status = 20, refund_no = #{refundNo}, refund_time = NOW(), fail_reason = NULL

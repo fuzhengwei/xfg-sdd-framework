@@ -33,6 +33,7 @@ public enum ResponseCode {
     PRODUCT_SOURCE_NOT_SUPPORT("2004", "不支持的商品对接来源"),
     PRODUCT_CHANNEL_INVALID("2005", "商品对接渠道配置无效"),
     PRODUCT_FILE_NOT_EXIST("2006", "商品交付物文件不存在"),
+    PRODUCT_FILE_IN_USE("2007", "文件已被商品引用，不可删除"),
 
     // 交易域错误码（2100 段）
     STOCK_NOT_ENOUGH("2101", "商品库存不足"),
@@ -54,6 +55,7 @@ public enum ResponseCode {
     EMAIL_REQUIRED("2117", "邮件商品下单需填写收件邮箱"),
     MAIL_SEND_FAIL("2118", "邮件发送失败，请稍后重试或联系客服"),
     DOWNLOAD_TOKEN_INVALID("2119", "下载链接无效或已过期"),
+    PRODUCT_NOT_IN_SALE_SCOPE("2120", "商品不在当前平台售卖范围"),
 
     // 支付域错误码（2200 段）
     PAY_ORDER_NOT_EXIST("2201", "支付单不存在"),

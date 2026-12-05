@@ -46,4 +46,9 @@ public interface IAftersaleService {
      */
     List<AftersaleEntity> queryByUserId(String userId, int limit);
 
+    /**
+     * 全量售后单列表（管理侧，申请时间倒序）
+     */
+    List<AftersaleEntity> queryAll(int limit);
+
 }

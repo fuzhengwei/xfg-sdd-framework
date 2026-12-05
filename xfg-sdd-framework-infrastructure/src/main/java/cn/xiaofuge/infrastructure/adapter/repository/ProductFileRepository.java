@@ -3,10 +3,13 @@ package cn.xiaofuge.infrastructure.adapter.repository;
 import cn.xiaofuge.domain.product.adapter.repository.IProductFileRepository;
 import cn.xiaofuge.domain.product.model.entity.ProductFileEntity;
 import cn.xiaofuge.infrastructure.dao.IProductFileDao;
+import cn.xiaofuge.infrastructure.dao.IProductSkuDao;
 import cn.xiaofuge.infrastructure.dao.po.ProductFilePO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 
 /**
  * 商品交付物文件仓储实现（product_file）
@@ -17,6 +20,9 @@ public class ProductFileRepository implements IProductFileRepository {
 
     @Resource
     private IProductFileDao productFileDao;
+
+    @Resource
+    private IProductSkuDao productSkuDao;
 
     @Override
     public void save(ProductFileEntity file) {
@@ -44,6 +50,57 @@ public class ProductFileRepository implements IProductFileRepository {
                 .contentType(po.getContentType())
                 .fileSize(po.getFileSize())
                 .status(po.getStatus())
+                .createTime(po.getCreateTime())
+                .build();
+    }
+
+    @Override
+    public List<ProductFileEntity> queryPage(int page, int size) {
+        int safePage = Math.max(page, 1);
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        return productFileDao.queryPage((safePage - 1) * safeSize, safeSize).stream()
+                .map(this::toEntity)
+                .toList();
+    }
+
+    @Override
+    public long count() {
+        return productFileDao.countAll();
+    }
+
+    @Override
+    public void updateStatus(String fileNo, String status) {
+        productFileDao.updateStatus(fileNo, status);
+    }
+
+    @Override
+    public void updateOriginalName(String fileNo, String originalName) {
+        productFileDao.updateOriginalName(fileNo, originalName);
+    }
+
+    @Override
+    public void deleteByFileNo(String fileNo) {
+        productFileDao.deleteByFileNo(fileNo);
+    }
+
+    @Override
+    public long countReference(String fileNo) {
+        return productSkuDao.countByExtFileNo(fileNo);
+    }
+
+    private ProductFileEntity toEntity(ProductFilePO po) {
+        if (po == null) {
+            return null;
+        }
+        return ProductFileEntity.builder()
+                .id(po.getId())
+                .fileNo(po.getFileNo())
+                .originalName(po.getOriginalName())
+                .storageName(po.getStorageName())
+                .contentType(po.getContentType())
+                .fileSize(po.getFileSize())
+                .status(po.getStatus())
+                .createTime(po.getCreateTime())
                 .build();
     }
 

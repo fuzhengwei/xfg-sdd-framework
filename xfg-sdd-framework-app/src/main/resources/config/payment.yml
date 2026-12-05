@@ -8,6 +8,10 @@
 trade:
   pay:
     channel: ${PAY_CHANNEL:mock}
+    # 收银台可见支付方式（逗号分隔，按需裁剪展示；经 GET /api/v1/trade/pay-channels 下发前端渲染）
+    # 可选值：mock / alipay / wechat / ltzf；环境键 TRADE_PAY_CHANNELS 覆盖（如生产：ltzf）
+    # 注意：本配置只影响展示，渠道资金能力仍由 channel（策略/网关装配）决定，未装配渠道自动回落 Mock 执行
+    visible-channels: ${TRADE_PAY_CHANNELS:ltzf}
     alipay:
       # 沙箱环境默认凭据（公开测试材料，来源 group-buy-market s-pay-mall；获取地址 https://open.alipay.com/develop/sandbox/app）
       # 生产部署必须经 PAY_* 环境变量覆盖为真实商户凭据，且 PAY_ALIPAY_GATEWAY_URL 指向正式网关

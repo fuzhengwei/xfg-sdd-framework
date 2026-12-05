@@ -89,6 +89,20 @@ public class AftersaleController {
         }
     }
 
+    /**
+     * 全量售后单列表（管理侧，申请时间倒序）
+     */
+    @GetMapping("/list-all")
+    public Response<List<TradeAftersaleResponseDTO>> listAll(@RequestParam(value = "limit", defaultValue = "50") int limit) {
+        try {
+            List<TradeAftersaleResponseDTO> list = aftersaleService.queryAll(limit)
+                    .stream().map(this::toResponse).toList();
+            return buildSuccess(list);
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
     private TradeAftersaleResponseDTO toResponse(AftersaleEntity aftersale) {
         return TradeAftersaleResponseDTO.builder()
                 .afterSaleNo(aftersale.getAfterSaleNo())

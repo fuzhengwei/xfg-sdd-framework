@@ -31,7 +31,8 @@ public class ProductQueryPort implements IProductQueryPort {
 
     @Override
     public List<ProductViewEntity> queryOnShelfPage(int page, int size) {
-        List<ProductAggregate> products = productRepository.queryOnShelfPage(page, size);
+        // 客服视角查全渠道上架商品（销售范围是售卖面裁剪，不约束客服答疑）
+        List<ProductAggregate> products = productRepository.queryOnShelfPage(page, size, null, null);
         if (null == products || products.isEmpty()) {
             return Collections.emptyList();
         }

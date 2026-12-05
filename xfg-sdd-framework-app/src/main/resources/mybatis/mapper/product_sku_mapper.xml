@@ -45,4 +45,10 @@
         WHERE id = #{skuId}
     </update>
 
+    <select id="countByExtFileNo" resultType="long">
+        SELECT COUNT(*)
+        FROM product_sku
+        WHERE ext_json LIKE CONCAT('%"fileNo":"', #{fileNo}, '"%')
+    </select>
+
 </mapper>

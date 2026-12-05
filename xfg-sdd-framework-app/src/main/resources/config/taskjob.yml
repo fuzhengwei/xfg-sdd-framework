@@ -1,6 +1,6 @@
 # ============================================================
 # 场景配置：动态任务调度（xfg-wrench-starter-task-job）
-# 任务由 TradeTaskDataProvider 提供：超时关单（一致性兜底）/ 发货补偿
+# 任务由 trigger/job/TradeTaskJob 声明（业务编排收口在 case 层 TradeTaskCaseService）：
 # cron 在此统一管理；环境差异值如需覆盖，在 application-{profile}.yml 同名键覆盖
 # ============================================================
 

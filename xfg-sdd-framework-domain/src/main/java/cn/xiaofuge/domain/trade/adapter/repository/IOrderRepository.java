@@ -32,6 +32,11 @@ public interface IOrderRepository {
     List<OrderAggregate> queryPageByUser(String userId, int page, int size);
 
     /**
+     * 全量订单分页（管理侧）
+     */
+    List<OrderAggregate> queryPageAll(int page, int size);
+
+    /**
      * 状态流转更新（乐观幂等）：仅当当前状态等于 expectStatus 时生效
      *
      * @return true 更新生效；false 幂等跳过（状态已流转）

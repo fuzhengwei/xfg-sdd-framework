@@ -9,11 +9,14 @@ import cn.xiaofuge.types.exception.AppException;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 /**
  * 商品交付物文件入站适配器（管理侧，§23）
@@ -58,6 +61,80 @@ public class ProductFileController {
         } catch (Exception e) {
             return buildErrorResponse(e);
         }
+    }
+
+    /**
+     * 分页查询文件资产（管理侧资产库，上传时间倒序）
+     * <p>
+     * 调试：curl -H "Authorization: Bearer $TOKEN" .../api/v1/product/file/list?page=1&size=20
+     */
+    @GetMapping("/list")
+    public Response<List<ProductFileEntity>> list(@RequestParam(value = "page", defaultValue = "1") int page,
+                                                  @RequestParam(value = "size", defaultValue = "20") int size) {
+        try {
+            List<ProductFileEntity> files = productFileService.queryFilePage(page, size);
+            return Response.<List<ProductFileEntity>>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(files)
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 重命名文件回显名（管理侧维护；磁盘存储名不变，历史交付不受影响）
+     * <p>
+     * 调试：curl -X POST -H "Authorization: Bearer $TOKEN" ".../api/v1/product/file/rename?fileNo=Fxxx&name=新名称.pdf"
+     */
+    @PostMapping("/rename")
+    public Response<Boolean> rename(@RequestParam("fileNo") String fileNo,
+                                    @RequestParam("name") String name) {
+        try {
+            productFileService.rename(fileNo, name);
+            return buildSuccess();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 停用/启用文件资产（DISABLE 阻断新商品建品引用，已售订单下载不受影响）
+     * <p>
+     * 调试：curl -X POST -H "Authorization: Bearer $TOKEN" ".../api/v1/product/file/status?fileNo=Fxxx&status=DISABLE"
+     */
+    @PostMapping("/status")
+    public Response<Boolean> updateStatus(@RequestParam("fileNo") String fileNo,
+                                          @RequestParam("status") String status) {
+        try {
+            productFileService.updateStatus(fileNo, status);
+            return buildSuccess();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 删除文件资产（引用保护：被任何商品 SKU 引用拒绝 2007；通过后删记录+介质文件）
+     * <p>
+     * 调试：curl -X POST -H "Authorization: Bearer $TOKEN" ".../api/v1/product/file/delete?fileNo=Fxxx"
+     */
+    @PostMapping("/delete")
+    public Response<Boolean> delete(@RequestParam("fileNo") String fileNo) {
+        try {
+            productFileService.delete(fileNo);
+            return buildSuccess();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    private <T> Response<T> buildSuccess() {
+        return Response.<T>builder()
+                .code(ResponseCode.SUCCESS.getCode())
+                .info(ResponseCode.SUCCESS.getInfo())
+                .build();
     }
 
     private <T> Response<T> buildErrorResponse(Exception e) {

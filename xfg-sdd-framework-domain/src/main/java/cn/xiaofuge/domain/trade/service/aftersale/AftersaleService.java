@@ -140,4 +140,9 @@ public class AftersaleService implements IAftersaleService {
         return aftersaleRepository.queryByUserId(userId, Math.min(limit <= 0 ? DEFAULT_QUERY_LIMIT : limit, queryLimit));
     }
 
+    @Override
+    public List<AftersaleEntity> queryAll(int limit) {
+        return aftersaleRepository.queryAll(Math.min(limit <= 0 ? DEFAULT_QUERY_LIMIT : limit, queryLimit));
+    }
+
 }

@@ -4,10 +4,13 @@
 # 此处键即为 config 场景文件中 ${...} 占位符的取值来源
 # ============================================================
 
-# 本地私密凭据（git 忽略，不提交）：相对启动工作目录的 ./config/local.yml；文件不存在时忽略 参考 local.yml.example 复制一份
+# 本地私密凭据（git 忽略，不提交）：随 classpath 加载 src/main/resources/local.yml（不依赖启动目录）
+# 参考 config/local.yml.example 复制一份；文件不存在时忽略，不影响启动
+# 部署打包后如需免重打包换凭据，仍可在启动目录放 ./config/local.yml（后声明优先，覆盖 classpath 版本）
 spring:
   config:
     import:
+      - optional:classpath:local.yml
       - optional:file:./config/local.yml
 
 DB_USERNAME: root
@@ -18,8 +21,8 @@ REDIS_HOST: 127.0.0.1
 REDIS_PORT: 6379
 REDIS_PASSWORD:
 
-# RabbitMQ（测试环境启用 MQ 异步发货编排）
-RABBITMQ_ENABLED: true
+# RabbitMQ（测试环境启用 MQ 异步发货编排）开启 true、关闭 false
+RABBITMQ_ENABLED: false
 RABBITMQ_HOST: 127.0.0.1
 RABBITMQ_PORT: 5672
 RABBITMQ_USERNAME: guest
@@ -49,13 +52,7 @@ WECHAT_MP_TOKEN: bb86
 # Authorization callback URL 白名单；natapp 重启域名变化时需同步更新 GitHub 应用回调地址与本项）
 GITHUB_CLIENT_ID:
 GITHUB_CLIENT_SECRET:
-GITHUB_REDIRECT_URI: http://xfg-studio.natapp1.cc/api/v1/auth/callback/social_github
-
-# 日志
-logging:
-  level:
-    root: info
-  config: classpath:logback-spring.xml
+GITHUB_REDIRECT_URI: http://localhost:8091/api/v1/auth/callback/social_github
 
 # 收银渠道（test 对接外部真实渠道：默认激活蓝兔支付；环境变量 PAY_CHANNEL 可覆盖回 alipay/wechat/mock）
 # 切换方式：--spring.profiles.active=test（对接外部渠道） / dev（本地 mock 联调）
@@ -111,3 +108,10 @@ auth:
   wechat:
     mp:
       provider: wx
+
+# 销售范围覆盖（config/sale.yml 默认值）：本平台 vshop 只售卖电子书（EMAIL 交付）
+trade:
+  sale:
+    channel: vshop
+    scene: mall
+    allowed-delivery-types: email

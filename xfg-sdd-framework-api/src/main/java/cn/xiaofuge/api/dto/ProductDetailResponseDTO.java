@@ -31,6 +31,9 @@ public class ProductDetailResponseDTO {
     /** 状态 */
     private String status;
 
+    /** 销售平台渠道（一级渠道值） */
+    private String saleChannel;
+
     /** SKU 列表 */
     private List<SkuItemDTO> skus;
 

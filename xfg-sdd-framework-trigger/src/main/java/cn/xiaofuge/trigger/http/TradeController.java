@@ -155,6 +155,28 @@ public class TradeController {
     }
 
     /**
+     * 全量订单分页（管理侧，登录态即可——工程无角色体系，与管理操作同权限级别）
+     * <p>
+     * 调试：GET /api/v1/trade/order/page-all?page=1&size=20
+     */
+    @GetMapping("/page-all")
+    public Response<List<TradeOrderResponseDTO>> pageAll(@RequestParam(value = "page", defaultValue = "1") int page,
+                                                         @RequestParam(value = "size", defaultValue = "20") int size) {
+        try {
+            List<TradeOrderResponseDTO> orders = orderService.queryPageAll(page, size).stream()
+                    .map(order -> toOrderResponse(order, null))
+                    .toList();
+            return Response.<List<TradeOrderResponseDTO>>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(orders)
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
      * 取消待支付订单（登录态，库存回补）
      * <p>
      * 调试：POST /api/v1/trade/order/cancel {"orderNo":"T2026xxxx"}
@@ -239,6 +261,7 @@ public class TradeController {
         return TradeOrderResponseDTO.builder()
                 .orderId(order.getId())
                 .orderNo(order.getOrderNo())
+                .userId(order.getUserId())
                 .status(order.getStatus() == null ? null : order.getStatus().name())
                 .productCount(order.getProductCount())
                 .totalPrice(order.getAmount() == null ? null : order.getAmount().getTotalPrice())
@@ -253,6 +276,7 @@ public class TradeController {
                 .receiverName(order.getReceiverName())
                 .receiverPhone(order.getReceiverPhone())
                 .receiverAddress(order.getReceiverAddress())
+                .receiverEmail(order.getReceiverEmail())
                 .items(order.getItems() == null ? null : order.getItems().stream()
                         .map(item -> TradeOrderResponseDTO.ItemDTO.builder()
                                 .skuId(item.getSkuId())
