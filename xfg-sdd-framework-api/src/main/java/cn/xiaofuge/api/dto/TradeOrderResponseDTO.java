@@ -71,11 +71,31 @@ public class TradeOrderResponseDTO {
     /** 收件邮箱快照（EMAIL 商品发货邮箱） */
     private String receiverEmail;
 
+    /** 订单商品退款策略（首 SKU 关联商品配置；缺失为 null 前端按可退兜底） */
+    private RefundPolicyDTO refundPolicy;
+
     /** 子单列表 */
     private List<ItemDTO> items;
 
     /** 发货记录（虚拟产物：兑换码/权益凭证） */
     private List<DeliveryDTO> deliveries;
+
+    @Data
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class RefundPolicyDTO {
+
+        /** 是否支持退款 */
+        private Boolean refundable;
+
+        /** 退款时限（支付后 N 天内可申请，0=不限） */
+        private Integer refundDays;
+
+        /** 退款方式：auto 自动退款 / audit 管理员审批 */
+        private String refundMode;
+
+    }
 
     @Data
     @Builder

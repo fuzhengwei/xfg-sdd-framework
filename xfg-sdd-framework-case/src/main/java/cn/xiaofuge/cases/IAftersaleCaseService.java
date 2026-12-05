@@ -6,14 +6,29 @@ import java.util.Map;
 
 /**
  * 售后用例服务接口（跨域编排：trade 售后单 + payment 渠道退款）
+ * <p>
+ * 退款模式由商品级退款策略决定（管理后台按商品配置）：
+ * auto 自动退款——申请即执行渠道退款；audit 管理员审批——申请挂起「待审核」，
+ * 管理员审批通过（approveRefund）后才执行渠道退款，拒绝（reject）落已拒绝。
  */
 public interface IAftersaleCaseService {
 
     /**
-     * 申请售后并执行退款（自动同意直达退款；渠道拒绝/异常售后单落 FAILED 可重新申请）；
-     * 渠道异步终态（微信 PROCESSING）时售后单落「退款中」，终态由退款回调推进
+     * 申请售后（策略判路）：auto 模式落单后立即执行退款链路；
+     * audit 模式仅落「待审核」售后单，等管理员审批
      */
-    AftersaleEntity applyAndRefund(String userId, String orderNo, String reason);
+    AftersaleEntity apply(String userId, String orderNo, String reason);
+
+    /**
+     * 审批通过（管理侧）：待审核售后单执行渠道退款（按原支付渠道路由），
+     * 成功/退款中/失败闭环同自动退款；仅 AUDIT 状态可审批
+     */
+    AftersaleEntity approveRefund(String afterSaleNo);
+
+    /**
+     * 审批拒绝（管理侧）：待审核售后单落 REJECT 并记录拒绝原因；仅 AUDIT 状态可拒绝
+     */
+    void reject(String afterSaleNo, String rejectReason);
 
     /**
      * 渠道退款异步通知编排（微信退款终态回推）：验签解析 → 按商户退款单号定位售后单

@@ -48,6 +48,15 @@ public class ProductPO implements Serializable {
     /** 商品级扩展信息 JSON（对接策略自解释） */
     private String extJson;
 
+    /** 是否支持退款：0不支持（虚拟商品售出即消耗）1支持 */
+    private Integer refundable;
+
+    /** 退款时限（支付成功后 N 天内可申请，0=不限） */
+    private Integer refundDays;
+
+    /** 退款方式：auto 自动退款 / audit 管理员审批 */
+    private String refundMode;
+
     /** 创建时间 */
     private Date createTime;
 

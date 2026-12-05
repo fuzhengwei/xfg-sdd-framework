@@ -31,6 +31,15 @@ public class ProductCreateRequestDTO {
     /** SKU 列表 */
     private List<SkuItemDTO> skus;
 
+    /** 是否支持退款（null 默认支持） */
+    private Boolean refundable;
+
+    /** 退款时限（支付后 N 天内可退，0=不限，null 默认 7） */
+    private Integer refundDays;
+
+    /** 退款方式：auto 自动退款 / audit 管理员审批（null 默认 auto） */
+    private String refundMode;
+
     @Data
     @Builder
     @AllArgsConstructor

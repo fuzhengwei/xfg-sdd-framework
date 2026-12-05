@@ -55,6 +55,9 @@ public class ProductRepository implements IProductRepository {
                         ? "default" : command.getSaleChannel())
                 .outNo(command.getOutNo())
                 .extJson(command.getExtJson())
+                .refundable(command.getRefundable() == null ? 1 : (command.getRefundable() ? 1 : 0))
+                .refundDays(command.getRefundDays() == null ? 7 : command.getRefundDays())
+                .refundMode(StringUtils.isBlank(command.getRefundMode()) ? "auto" : command.getRefundMode())
                 .build();
         try {
             productDao.insert(productPO);
@@ -102,6 +105,15 @@ public class ProductRepository implements IProductRepository {
         if (affected == 0) {
             log.warn("商品上下架未生效（商品可能已删除）. productId={} target={}", productId, targetStatus.getCode());
         }
+    }
+
+    @Override
+    public void updateRefundConfig(Long productId, Boolean refundable, Integer refundDays, String refundMode) {
+        productDao.updateRefundConfig(productId,
+                refundable == null ? 1 : (refundable ? 1 : 0),
+                refundDays == null ? 7 : refundDays,
+                StringUtils.isBlank(refundMode) ? "auto" : refundMode);
+        log.info("商品退款策略配置. productId={} refundable={} refundDays={} refundMode={}", productId, refundable, refundDays, refundMode);
     }
 
     @Override
@@ -165,6 +177,9 @@ public class ProductRepository implements IProductRepository {
                 .saleChannel(productPO.getSaleChannel())
                 .outNo(productPO.getOutNo())
                 .extJson(productPO.getExtJson())
+                .refundable(productPO.getRefundable() == null || productPO.getRefundable() == 1)
+                .refundDays(productPO.getRefundDays() == null ? 7 : productPO.getRefundDays())
+                .refundMode(StringUtils.isBlank(productPO.getRefundMode()) ? "auto" : productPO.getRefundMode())
                 .skus(skus)
                 .build();
     }

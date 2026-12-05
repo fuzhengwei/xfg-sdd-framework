@@ -403,6 +403,15 @@ function loginEmptyHtml(text, v) {
   return `<div class="empty" style="padding:50px 0"><div class="e-icon">🔒</div><p>${text}</p>
     <button class="btn btn-pri" style="margin-top:16px" onclick="goLogin('index.html?v=${v}')">立即登录</button></div>`;
 }
+/* 退款策略判定：商品配置了不可退 / 超过退款时限时不展示申请退款入口（后端申请时兜底校验） */
+function refundAllowed(o) {
+  const p = o.refundPolicy;
+  if (p && p.refundable === false) return false;
+  if (p && p.refundDays > 0 && o.payTime) {
+    if (Date.now() - new Date(o.payTime).getTime() > p.refundDays * 86400000) return false;
+  }
+  return true;
+}
 function orderCard(o) {
   const st = ORDER_STATUS[o.status] || { text: o.status, cls: 'b-gray' };
   const items = o.items || [];
@@ -411,7 +420,10 @@ function orderCard(o) {
   const acts = [];
   if (o.status === 'CREATED') acts.push(`<button class="btn btn-pri btn-sm" onclick="repay('${o.orderNo}')">去支付</button>`,
                                    `<button class="btn btn-line btn-sm" onclick="cancelOrder('${o.orderNo}')">取消</button>`);
-  if (['PAID', 'DELIVERED', 'COMPLETED'].includes(o.status)) acts.push(`<button class="btn btn-danger btn-sm" onclick="applyAftersale('${o.orderNo}')">申请退款</button>`);
+  if (['PAID', 'DELIVERED', 'COMPLETED'].includes(o.status)) {
+    if (refundAllowed(o)) acts.push(`<button class="btn btn-danger btn-sm" onclick="applyAftersale('${o.orderNo}')">申请退款</button>`);
+    else acts.push(`<span class="badge b-gray" style="font-size:.72rem">不支持退款</span>`);
+  }
   if (o.deliveryType === 'express' && ['DELIVERED', 'COMPLETED'].includes(o.status)) acts.push(`<button class="btn btn-line btn-sm" onclick="showLogistics('${o.orderNo}')">物流</button>`);
   acts.push(`<button class="btn btn-line btn-sm" onclick="openOrderDetail('${o.orderNo}')">详情</button>`);
   const dl = (o.deliveries || []).map(d => extractDownloadUrl(d.deliveryContent)).find(Boolean);
@@ -448,12 +460,20 @@ async function cancelOrder(orderNo) {
   catch (e) { toast(e.message, 'err'); }
 }
 async function applyAftersale(orderNo) {
-  const reason = prompt('请输入退款原因（仅退款，款项将原路退回）：', '商品内容与描述不符');
+  /* 策略提示：审批模式 / 退款时限在确认弹窗中明示（后端申请时兜底校验） */
+  let tip = '请输入退款原因（仅退款，款项将原路退回）：';
+  let order = null;
+  try { order = (await api(`/api/v1/trade/order/detail?orderNo=${orderNo}`)); } catch (_) {}
+  const p = order && order.refundPolicy;
+  if (p && p.refundMode === 'audit') tip = '该商品退款需管理员审核，通过后原路退回。请输入退款原因：';
+  else if (p && p.refundDays > 0) tip = `支付后 ${p.refundDays} 天内可申请退款，款项原路退回。请输入退款原因：`;
+  const reason = prompt(tip, '商品内容与描述不符');
   if (reason === null) return;
   if (!reason.trim()) return toast('请填写退款原因', 'err');
   try {
     const r = await api('/api/v1/trade/aftersale/apply', { method: 'POST', body: { orderNo, reason: reason.trim() } });
-    toast('退款申请已提交：' + (r.statusDesc || r.status), 'ok');
+    if (r.status === 'AUDIT' || r.status === 5) toast('退款申请已提交，等待管理员审核', 'ok');
+    else toast('退款申请已提交：' + (r.statusDesc || r.status), 'ok');
     loadOrders();
   } catch (e) { toast(e.message, 'err'); }
 }

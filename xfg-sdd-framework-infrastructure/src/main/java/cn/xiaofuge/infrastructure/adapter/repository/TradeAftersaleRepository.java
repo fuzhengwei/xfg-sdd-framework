@@ -72,8 +72,8 @@ public class TradeAftersaleRepository implements IAftersaleRepository {
     }
 
     @Override
-    public void markReject(String afterSaleNo, String failReason) {
-        tradeAftersaleDao.markReject(afterSaleNo, failReason);
+    public int markReject(String afterSaleNo, String failReason) {
+        return tradeAftersaleDao.markReject(afterSaleNo, failReason);
     }
 
     private AftersaleEntity toEntity(TradeAftersalePO po) {

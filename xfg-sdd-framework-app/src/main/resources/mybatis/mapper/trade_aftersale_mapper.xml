@@ -39,7 +39,7 @@
         SELECT <include refid="allColumns"/>
         FROM trade_aftersale
         WHERE order_no = #{orderNo}
-          AND status IN (10, 15)
+          AND status IN (5, 10, 15)
         LIMIT 1
     </select>
 
@@ -79,7 +79,7 @@
     <update id="markReject">
         UPDATE trade_aftersale
         SET status = 40, fail_reason = #{failReason}
-        WHERE after_sale_no = #{afterSaleNo} AND status = 10
+        WHERE after_sale_no = #{afterSaleNo} AND status IN (5, 10)
     </update>
 
 </mapper>

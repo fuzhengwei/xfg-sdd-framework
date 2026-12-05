@@ -51,8 +51,8 @@ public interface IAftersaleRepository {
     void markFailed(String afterSaleNo, String failReason);
 
     /**
-     * 标记拒绝（预留人工审核）
+     * 标记拒绝（审批拒绝，记录原因；仅 AUDIT/APPLY 状态可流转，不满足 affected=0）
      */
-    void markReject(String afterSaleNo, String failReason);
+    int markReject(String afterSaleNo, String failReason);
 
 }

@@ -14,9 +14,11 @@ public interface IAftersaleService {
 
     /**
      * 申请售后（仅退款，退款额 = 订单应付额）
-     * 校验：订单归属、状态（PAID/DELIVERED 可退）、无处理中售后单（防重复）
+     * 校验：订单归属、状态（PAID/DELIVERED 可退）、无处理中售后单（防重复）、
+     * 商品退款策略（refundable 可退 / refund_days 时限）；
+     * 落单状态由策略决定：audit 审批模式 → AUDIT 待审核；auto 自动模式 → APPLY
      *
-     * @return 售后单实体（APPLY 状态）
+     * @return 售后单实体（AUDIT 或 APPLY 状态）
      */
     AftersaleEntity apply(String userId, String orderNo, String reason);
 
@@ -35,6 +37,11 @@ public interface IAftersaleService {
      * 退款失败留痕（售后单 FAILED，可重新申请）
      */
     void markFailed(String afterSaleNo, String failReason);
+
+    /**
+     * 审批拒绝（售后单 REJECT，记录拒绝原因；仅 AUDIT/APPLY 状态可流转）
+     */
+    void markReject(String afterSaleNo, String rejectReason);
 
     /**
      * 按售后单号查询

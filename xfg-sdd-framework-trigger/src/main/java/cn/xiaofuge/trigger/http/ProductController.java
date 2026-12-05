@@ -53,6 +53,9 @@ public class ProductController {
                     .productName(requestDTO.getProductName())
                     .description(requestDTO.getDescription())
                     .deliveryType(requestDTO.getDeliveryType())
+                    .refundable(requestDTO.getRefundable())
+                    .refundDays(requestDTO.getRefundDays())
+                    .refundMode(requestDTO.getRefundMode())
                     .skus(requestDTO.getSkus() == null ? null : requestDTO.getSkus().stream()
                             .map(sku -> ProductCommandEntity.SkuItem.builder()
                                     .skuName(sku.getSkuName())
@@ -129,6 +132,32 @@ public class ProductController {
         try {
             log.info("商品上下架. productId={} onShelf={}", productId, onShelf);
             productService.updateShelfStatus(productId, onShelf);
+            return Response.<Boolean>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(true)
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 配置商品退款策略——管理侧
+     * <p>
+     * 商品级售后管控三要素：refundable 是否支持退款（虚拟商品可关）；
+     * refundDays 支付后 N 天内可申请（0=不限）；refundMode auto 自动退款 / audit 管理员审批。
+     * 调试：POST /api/v1/product/refund-config?productId=1&refundable=false&refundDays=0&refundMode=audit
+     */
+    @PostMapping("/refund-config")
+    public Response<Boolean> refundConfig(@RequestParam("productId") Long productId,
+                                          @RequestParam(value = "refundable", required = false) Boolean refundable,
+                                          @RequestParam(value = "refundDays", required = false) Integer refundDays,
+                                          @RequestParam(value = "refundMode", required = false) String refundMode) {
+        try {
+            log.info("配置商品退款策略. productId={} refundable={} refundDays={} refundMode={}",
+                    productId, refundable, refundDays, refundMode);
+            productService.updateRefundConfig(productId, refundable, refundDays, refundMode);
             return Response.<Boolean>builder()
                     .code(ResponseCode.SUCCESS.getCode())
                     .info(ResponseCode.SUCCESS.getInfo())
@@ -259,6 +288,9 @@ public class ProductController {
                 .deliveryType(product.getDeliveryType())
                 .status(product.getStatus() == null ? null : product.getStatus().getCode())
                 .saleChannel(product.getSaleChannel())
+                .refundable(product.getRefundable())
+                .refundDays(product.getRefundDays())
+                .refundMode(product.getRefundMode())
                 .skus(product.getSkus() == null ? null : product.getSkus().stream()
                         .map(this::toSkuItem)
                         .toList())

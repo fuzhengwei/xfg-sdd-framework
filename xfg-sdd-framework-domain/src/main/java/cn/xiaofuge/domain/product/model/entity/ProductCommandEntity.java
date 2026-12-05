@@ -44,6 +44,15 @@ public class ProductCommandEntity {
     /** 商品级扩展信息 JSON（策略自解释：API 型商品约定 quota/有效期等 schema） */
     private String extJson;
 
+    /** 是否支持退款（null 落库默认支持） */
+    private Boolean refundable;
+
+    /** 退款时限（支付后 N 天内可退，0=不限；null 落库默认 7 天） */
+    private Integer refundDays;
+
+    /** 退款方式：auto 自动退款 / audit 管理员审批（null 落库默认 auto） */
+    private String refundMode;
+
     /** API 型商品对接渠道坐标（随 SKU 持久化为 product_channel，发货侧按 skuId 路由） */
     private ChannelInfo channel;
 

@@ -34,6 +34,15 @@ public class ProductDetailResponseDTO {
     /** 销售平台渠道（一级渠道值） */
     private String saleChannel;
 
+    /** 是否支持退款（false=虚拟商品售出即消耗不支持退款） */
+    private Boolean refundable;
+
+    /** 退款时限（支付后 N 天内可申请，0=不限） */
+    private Integer refundDays;
+
+    /** 退款方式：auto 自动退款 / audit 管理员审批 */
+    private String refundMode;
+
     /** SKU 列表 */
     private List<SkuItemDTO> skus;
 

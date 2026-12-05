@@ -65,8 +65,11 @@ public class AuthTokenInterceptorConfig implements WebMvcConfigurer {
             "/api/v1/product/create",
             "/api/v1/product/shelf",
             "/api/v1/product/integrate",
+            "/api/v1/product/refund-config",
             "/api/v1/trade/order/page-all",
             "/api/v1/trade/aftersale/list-all",
+            "/api/v1/trade/aftersale/approve",
+            "/api/v1/trade/aftersale/reject",
             "/api/v1/auth/admin-me",
             "/api/v1/auth/admin-logout",
             // 特例：/product/page 游客可逛，但 all=true（管理侧全量含下架）要求管理会话

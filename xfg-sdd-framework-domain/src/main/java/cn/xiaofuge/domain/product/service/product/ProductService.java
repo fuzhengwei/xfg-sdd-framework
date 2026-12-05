@@ -149,6 +149,22 @@ public class ProductService implements IProductService {
         log.info("商品上下架流转完成. productId={} status={}", productId, target.getCode());
     }
 
+    @Override
+    public void updateRefundConfig(Long productId, Boolean refundable, Integer refundDays, String refundMode) {
+        ProductAggregate product = productRepository.queryById(productId);
+        if (product == null) {
+            throw new AppException(ResponseCode.PRODUCT_NOT_EXIST.getCode(), ResponseCode.PRODUCT_NOT_EXIST.getInfo());
+        }
+        if (refundMode != null && !"auto".equals(refundMode) && !"audit".equals(refundMode)) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(),
+                    "非法退款方式: " + refundMode + "（仅支持 auto 自动退款 / audit 管理员审批）");
+        }
+        if (refundDays != null && refundDays < 0) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "退款时限不能为负数（0=不限）");
+        }
+        productRepository.updateRefundConfig(productId, refundable, refundDays, refundMode);
+    }
+
     /**
      * 对接路由：按来源命中策略并执行（幂等收口在策略模板）
      */

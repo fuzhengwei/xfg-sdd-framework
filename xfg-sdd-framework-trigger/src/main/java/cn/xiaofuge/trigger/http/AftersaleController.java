@@ -25,7 +25,9 @@ import java.util.Objects;
 /**
  * 售后（仅退款）接口
  * <p>
- * 申请即自动退款（虚拟商品无货可退；人工审核位预留 REJECT 状态）；
+ * 退款模式由商品级退款策略决定（管理后台按商品配置）：
+ * auto 自动退款——申请即执行渠道退款；audit 管理员审批——申请挂起「待审核」，
+ * 管理员经 /approve /reject 审批（管理端专用接口，AdminTokenInterceptor 把关）。
  * 退款成功订单流转 REFUNDED，发货产物（兑换码/API 交付物）不收回（风控近期待办）。
  */
 @Slf4j
@@ -41,7 +43,7 @@ public class AftersaleController {
     private IAftersaleService aftersaleService;
 
     /**
-     * 申请售后（仅退款）并自动执行渠道退款
+     * 申请售后（仅退款）：auto 自动退款 / audit 落待审核
      * 调试：POST /api/v1/trade/aftersale/apply {"orderNo":"T2026...","reason":"不需要了"}
      */
     @PostMapping("/apply")
@@ -49,9 +51,40 @@ public class AftersaleController {
         try {
             String userId = AuthContext.getUserId();
             log.info("申请售后. userId={} orderNo={} reason={}", userId, requestDTO.getOrderNo(), requestDTO.getReason());
-            AftersaleEntity aftersale = aftersaleCaseService.applyAndRefund(
+            AftersaleEntity aftersale = aftersaleCaseService.apply(
                     userId, requestDTO.getOrderNo(), requestDTO.getReason());
             return buildSuccess(toResponse(aftersale));
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 审批通过（管理端专用）：待审核售后单发起渠道退款
+     * 调试：POST /api/v1/trade/aftersale/approve?afterSaleNo=AS2026...
+     */
+    @PostMapping("/approve")
+    public Response<TradeAftersaleResponseDTO> approve(@RequestParam("afterSaleNo") String afterSaleNo) {
+        try {
+            log.info("售后审批通过. afterSaleNo={}", afterSaleNo);
+            AftersaleEntity aftersale = aftersaleCaseService.approveRefund(afterSaleNo);
+            return buildSuccess(toResponse(aftersale));
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 审批拒绝（管理端专用）：待审核售后单落已拒绝并留痕原因
+     * 调试：POST /api/v1/trade/aftersale/reject?afterSaleNo=AS2026...&reason=虚拟商品已消耗
+     */
+    @PostMapping("/reject")
+    public Response<Boolean> reject(@RequestParam("afterSaleNo") String afterSaleNo,
+                                    @RequestParam(value = "reason", required = false) String reason) {
+        try {
+            log.info("售后审批拒绝. afterSaleNo={} reason={}", afterSaleNo, reason);
+            aftersaleCaseService.reject(afterSaleNo, reason);
+            return buildSuccess(true);
         } catch (Exception e) {
             return buildErrorResponse(e);
         }

@@ -3,12 +3,15 @@ package cn.xiaofuge.domain.trade.model.valobj;
 /**
  * 售后单状态值对象（仅退款场景）
  * <p>
- * APPLY：申请中（case 编排渠道退款中）；PROCESSING：退款中（渠道异步终态未达，等退款回调推进）；
+ * AUDIT：待审核（商品配置 audit 审批模式，申请挂起等管理员审批）；
+ * APPLY：申请中（auto 自动模式，case 编排渠道退款中）；
+ * PROCESSING：退款中（渠道异步终态未达，等退款回调推进）；
  * SUCCESS：已退款；FAILED：退款失败（可重新申请）；
- * REJECT：已拒绝（预留人工审核位，当前自动同意直达退款）。
+ * REJECT：已拒绝（管理员审批拒绝 / 预留人工审核拒绝）。
  */
 public enum AftersaleStatusEnumVO {
 
+    AUDIT(5, "待审核"),
     APPLY(10, "申请中"),
     PROCESSING(15, "退款中"),
     SUCCESS(20, "已退款"),

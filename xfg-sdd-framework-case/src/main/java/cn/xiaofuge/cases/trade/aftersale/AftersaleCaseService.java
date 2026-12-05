@@ -9,6 +9,8 @@ import cn.xiaofuge.domain.payment.service.IPaymentService;
 import cn.xiaofuge.domain.trade.model.entity.AftersaleEntity;
 import cn.xiaofuge.domain.trade.model.valobj.AftersaleStatusEnumVO;
 import cn.xiaofuge.domain.trade.service.IAftersaleService;
+import cn.xiaofuge.types.enums.ResponseCode;
+import cn.xiaofuge.types.exception.AppException;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,6 +18,10 @@ import org.springframework.stereotype.Service;
 /**
  * 售后用例编排（cases/trade/aftersale，按用例分包）
  * <p>
+ * 退款模式由商品级退款策略决定（trade 域 apply 内判路）：
+ * auto 自动退款——apply 落单（APPLY）后立即执行渠道退款；
+ * audit 管理员审批——apply 仅落单（AUDIT 待审核），approveRefund 审批通过后才执行渠道退款，
+ * reject 审批拒绝落 REJECT。
  * 编排链：apply（trade 域校验落单）→ refund（payment 域渠道退款，按原支付渠道路由）
  * → markSuccess/markFailed（trade 域闭环 + 订单 REFUNDED 流转）。
  * 退款异常收口：失败原因落售后单 failReason，不抛出中断（用户可重新申请）。
@@ -31,11 +37,63 @@ public class AftersaleCaseService implements IAftersaleCaseService {
     private IPaymentService paymentService;
 
     @Override
-    public AftersaleEntity applyAndRefund(String userId, String orderNo, String reason) {
-        // 1. trade 域：校验 + 售后单落单（APPLY）
+    public AftersaleEntity apply(String userId, String orderNo, String reason) {
+        // 1. trade 域：校验（归属/状态/防重/退款策略）+ 售后单落单（AUDIT 或 APPLY）
         AftersaleEntity aftersale = aftersaleService.apply(userId, orderNo, reason);
 
-        // 2. payment 域：按原支付渠道发起退款（payment 单渠道优先，回落订单留痕渠道）
+        // 2. audit 审批模式：挂「待审核」等管理员审批，不执行渠道退款
+        if (aftersale.getStatus() == AftersaleStatusEnumVO.AUDIT) {
+            log.info("售后单进入审批流，等待管理员审批. afterSaleNo={} orderNo={}", aftersale.getAfterSaleNo(), orderNo);
+            return aftersale;
+        }
+
+        // 3. auto 自动模式：直接执行渠道退款
+        return executeRefund(aftersale, reason);
+    }
+
+    @Override
+    public AftersaleEntity approveRefund(String afterSaleNo) {
+        // 1. 审批前置校验：仅「待审核」售后单可审批通过
+        AftersaleEntity aftersale = requireStatus(aftersaleService.queryByAfterSaleNo(afterSaleNo), afterSaleNo);
+
+        // 2. 审批通过：执行渠道退款（复用自动退款闭环）
+        log.info("售后单审批通过，发起渠道退款. afterSaleNo={} orderNo={}", afterSaleNo, aftersale.getOrderNo());
+        return executeRefund(aftersale, aftersale.getReason());
+    }
+
+    @Override
+    public void reject(String afterSaleNo, String rejectReason) {
+        // 审批前置校验 + 拒绝留痕（AUDIT/APPLY → REJECT）
+        requireStatus(aftersaleService.queryByAfterSaleNo(afterSaleNo), afterSaleNo);
+        aftersaleService.markReject(afterSaleNo,
+                rejectReason == null || rejectReason.isBlank() ? "管理员审批拒绝" : rejectReason);
+        log.info("售后单审批拒绝. afterSaleNo={} reason={}", afterSaleNo, rejectReason);
+    }
+
+    /**
+     * 审批前置校验：售后单存在且处于「待审核」状态，否则抛 2123
+     */
+    private AftersaleEntity requireStatus(AftersaleEntity aftersale, String afterSaleNo) {
+        if (aftersale == null) {
+            throw new AppException(ResponseCode.AFTER_SALE_NOT_EXIST.getCode(), ResponseCode.AFTER_SALE_NOT_EXIST.getInfo());
+        }
+        if (aftersale.getStatus() != AftersaleStatusEnumVO.AUDIT) {
+            throw new AppException(ResponseCode.AFTER_SALE_STATUS_ERROR.getCode(),
+                    ResponseCode.AFTER_SALE_STATUS_ERROR.getInfo()
+                            + "（当前: " + (aftersale.getStatus() == null ? "未知" : aftersale.getStatus().getDesc())
+                            + "，操作: 审批）");
+        }
+        return aftersale;
+    }
+
+    /**
+     * 渠道退款执行与闭环（auto 申请 / audit 审批通过共用）：
+     * payment 域按原支付渠道路由退款 → 成功闭环 / 异步终态等回调 / 失败留痕
+     */
+    private AftersaleEntity executeRefund(AftersaleEntity aftersale, String reason) {
+        String orderNo = aftersale.getOrderNo();
+
+        // 1. payment 域：按原支付渠道发起退款（payment 单渠道优先，回落订单留痕渠道）
         String channelCode = resolveChannelCode(orderNo, aftersale.getUserId());
         RefundResultEntity result;
         try {
@@ -57,7 +115,7 @@ public class AftersaleCaseService implements IAftersaleCaseService {
             return aftersale;
         }
 
-        // 3. 闭环：成功 → SUCCESS + 订单 REFUNDED；异步终态（微信 PROCESSING）→ 退款中等回调；
+        // 2. 闭环：成功 → SUCCESS + 订单 REFUNDED；异步终态（微信 PROCESSING）→ 退款中等回调；
         // 渠道明确拒绝 → FAILED
         if (result.isSuccess()) {
             if (result.isPendingNotify()) {

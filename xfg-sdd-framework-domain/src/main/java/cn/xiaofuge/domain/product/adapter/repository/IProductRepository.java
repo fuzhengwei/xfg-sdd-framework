@@ -30,6 +30,11 @@ public interface IProductRepository {
     void updateShelfStatus(Long productId, ProductStatusEnumVO targetStatus);
 
     /**
+     * 配置商品退款策略（是否可退 / 支付后 N 天内可退（0=不限）/ auto 自动退款 audit 管理员审批）
+     */
+    void updateRefundConfig(Long productId, Boolean refundable, Integer refundDays, String refundMode);
+
+    /**
      * 按商品 ID 查聚合（含 SKU 列表）；不存在返回 null
      */
     ProductAggregate queryById(Long productId);

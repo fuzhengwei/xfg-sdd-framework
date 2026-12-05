@@ -40,4 +40,8 @@ public interface IProductDao {
     /** 上下架状态流转 */
     int updateShelfStatus(@Param("productId") Long productId, @Param("status") String status);
 
+    /** 配置商品退款策略（是否可退 / 时限天数 / auto自动退款 audit管理员审批） */
+    int updateRefundConfig(@Param("productId") Long productId, @Param("refundable") Integer refundable,
+                           @Param("refundDays") Integer refundDays, @Param("refundMode") String refundMode);
+
 }

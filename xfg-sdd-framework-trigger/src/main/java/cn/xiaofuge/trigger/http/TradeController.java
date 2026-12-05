@@ -16,6 +16,8 @@ import cn.xiaofuge.domain.trade.model.aggregate.OrderAggregate;
 import cn.xiaofuge.domain.trade.model.entity.CreateOrderCommandEntity;
 import cn.xiaofuge.domain.trade.model.entity.DeliveryCommandEntity;
 import cn.xiaofuge.domain.trade.model.entity.DeliveryRecordEntity;
+import cn.xiaofuge.domain.trade.model.entity.RefundPolicyEntity;
+import cn.xiaofuge.domain.trade.adapter.port.IProductRefundPolicyPort;
 import cn.xiaofuge.domain.trade.service.IDeliveryService;
 import cn.xiaofuge.domain.trade.service.IOrderService;
 import cn.xiaofuge.types.common.AuthContext;
@@ -60,6 +62,9 @@ public class TradeController {
 
     @Resource
     private IDeliveryService deliveryService;
+
+    @Resource
+    private IProductRefundPolicyPort refundPolicyPort;
 
     /** 当前收银渠道（mock-pay 仅 mock 渠道可用，真实渠道下拒绝模拟扣款——资金安全） */
     @Value("${trade.pay.channel:mock}")
@@ -277,6 +282,7 @@ public class TradeController {
                 .receiverPhone(order.getReceiverPhone())
                 .receiverAddress(order.getReceiverAddress())
                 .receiverEmail(order.getReceiverEmail())
+                .refundPolicy(toRefundPolicy(order))
                 .items(order.getItems() == null ? null : order.getItems().stream()
                         .map(item -> TradeOrderResponseDTO.ItemDTO.builder()
                                 .skuId(item.getSkuId())
@@ -294,6 +300,24 @@ public class TradeController {
                                 .deliverTime(d.getDeliverTime())
                                 .build())
                         .toList())
+                .build();
+    }
+
+    /**
+     * 订单商品退款策略快照（P1 单 SKU 取首子单；策略缺失返回 null，前端按可退兜底）
+     */
+    private TradeOrderResponseDTO.RefundPolicyDTO toRefundPolicy(OrderAggregate order) {
+        if (order.getItems() == null || order.getItems().isEmpty()) {
+            return null;
+        }
+        RefundPolicyEntity policy = refundPolicyPort.queryBySkuId(order.getItems().get(0).getSkuId());
+        if (policy == null) {
+            return null;
+        }
+        return TradeOrderResponseDTO.RefundPolicyDTO.builder()
+                .refundable(policy.isRefundable())
+                .refundDays(policy.getRefundDays())
+                .refundMode(policy.getRefundMode())
                 .build();
     }
 

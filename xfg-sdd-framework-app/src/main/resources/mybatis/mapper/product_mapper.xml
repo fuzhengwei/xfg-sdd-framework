@@ -12,6 +12,9 @@
         <result column="sale_channel" property="saleChannel"/>
         <result column="out_no" property="outNo"/>
         <result column="ext_json" property="extJson"/>
+        <result column="refundable" property="refundable"/>
+        <result column="refund_days" property="refundDays"/>
+        <result column="refund_mode" property="refundMode"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
@@ -32,7 +35,7 @@
 
     <sql id="allColumns">
         id, product_name, description, delivery_type, status, source_type, sale_channel, out_no, ext_json,
-        create_time, update_time
+        refundable, refund_days, refund_mode, create_time, update_time
     </sql>
 
     <!-- 售卖侧销售范围过滤（一二级渠道体系：渠道归属 + 交付类型白名单；参数可空 = 不过滤） -->
@@ -82,8 +85,10 @@
 
     <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.ProductPO"
             useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO product (product_name, description, delivery_type, status, source_type, sale_channel, out_no, ext_json)
-        VALUES (#{productName}, #{description}, #{deliveryType}, #{status}, #{sourceType}, #{saleChannel}, #{outNo}, #{extJson})
+        INSERT INTO product (product_name, description, delivery_type, status, source_type, sale_channel, out_no, ext_json,
+                             refundable, refund_days, refund_mode)
+        VALUES (#{productName}, #{description}, #{deliveryType}, #{status}, #{sourceType}, #{saleChannel}, #{outNo}, #{extJson},
+                COALESCE(#{refundable}, 1), COALESCE(#{refundDays}, 7), COALESCE(#{refundMode}, 'auto'))
     </insert>
 
     <insert id="insertSku" parameterType="cn.xiaofuge.infrastructure.dao.po.ProductSkuPO"
@@ -95,6 +100,12 @@
     <update id="updateShelfStatus">
         UPDATE product
         SET status = #{status}
+        WHERE id = #{productId}
+    </update>
+
+    <update id="updateRefundConfig">
+        UPDATE product
+        SET refundable = #{refundable}, refund_days = #{refundDays}, refund_mode = #{refundMode}
         WHERE id = #{productId}
     </update>
 

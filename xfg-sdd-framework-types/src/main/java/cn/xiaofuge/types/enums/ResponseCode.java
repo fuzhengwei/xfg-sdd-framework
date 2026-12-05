@@ -56,6 +56,9 @@ public enum ResponseCode {
     MAIL_SEND_FAIL("2118", "邮件发送失败，请稍后重试或联系客服"),
     DOWNLOAD_TOKEN_INVALID("2119", "下载链接无效或已过期"),
     PRODUCT_NOT_IN_SALE_SCOPE("2120", "商品不在当前平台售卖范围"),
+    AFTER_SALE_NOT_REFUNDABLE("2121", "该商品为虚拟商品，售出即消耗，不支持退款"),
+    AFTER_SALE_EXPIRED("2122", "已超过退款时限"),
+    AFTER_SALE_STATUS_ERROR("2123", "售后单状态不支持当前操作"),
 
     // 支付域错误码（2200 段）
     PAY_ORDER_NOT_EXIST("2201", "支付单不存在"),

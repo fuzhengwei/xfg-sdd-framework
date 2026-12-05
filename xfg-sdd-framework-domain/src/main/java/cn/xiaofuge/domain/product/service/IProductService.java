@@ -63,4 +63,11 @@ public interface IProductService {
      */
     void updateShelfStatus(Long productId, boolean onShelf);
 
+    /**
+     * 配置商品退款策略（管理侧）：
+     * refundable 是否支持退款（null=不变更语义由调用方决定，此处 null 按支持处理）；
+     * refundDays 支付后 N 天内可退（0=不限，null 默认 7）；refundMode auto 自动退款 / audit 管理员审批
+     */
+    void updateRefundConfig(Long productId, Boolean refundable, Integer refundDays, String refundMode);
+
 }

@@ -315,7 +315,7 @@ tbody tr:hover td{background:#f8f9ff}
         <span style="font-size:.8rem;color:var(--ink-3)" id="prodCount"></span>
       </div>
       <div class="table-wrap"><table>
-        <thead><tr><th>商品</th><th>交付类型</th><th>渠道</th><th>价格区间</th><th>库存</th><th>销量</th><th>状态</th><th>操作</th></tr></thead>
+        <thead><tr><th>商品</th><th>交付类型</th><th>渠道</th><th>价格区间</th><th>库存</th><th>销量</th><th>退款策略</th><th>状态</th><th>操作</th></tr></thead>
         <tbody id="prodTbody"></tbody>
       </table></div>
     </section>
@@ -366,7 +366,7 @@ tbody tr:hover td{background:#f8f9ff}
 
     <!-- aftersale -->
     <section class="panel" id="panel-aftersale">
-      <div class="panel-head"><div><h2>售后退款</h2><div class="sub">仅退款模型 · 渠道退款状态由回调推进终态</div></div>
+      <div class="panel-head"><div><h2>售后退款</h2><div class="sub">仅退款模型 · 渠道退款状态由回调推进终态<span id="aftAuditTip" style="color:var(--warn);font-weight:600"></span></div></div>
         <button class="btn btn-line" onclick="loadAftersales()">↻ 刷新</button></div>
       <div class="table-wrap"><table>
         <thead><tr><th>售后单号</th><th>订单号</th><th>买家</th><th>金额</th><th>原因</th><th>状态</th><th>操作</th></tr></thead>
@@ -406,6 +406,38 @@ tbody tr:hover td{background:#f8f9ff}
   <div class="modal" id="aftDetailModal"></div>
 </div>
 
+<!-- ============ 退款策略配置 ============ -->
+<div class="mask" id="refundMask">
+  <div class="modal" style="max-width:480px">
+    <button class="modal-close" onclick="closeModal('refundMask')">✕</button>
+    <h3>退款策略配置 <span style="font-size:.76rem;color:var(--ink-3);font-weight:400">商品 ID <span id="rfProductId">-</span></span></h3>
+    <div class="form-item"><label>是否支持退款</label>
+      <select id="rfRefundable" onchange="rfToggle()">
+        <option value="true">支持退款</option>
+        <option value="false">不支持退款（虚拟商品售出即消耗）</option>
+      </select>
+      <div class="form-tip">兑换码 / 权益开通 / API 额度等即时消耗型虚拟商品建议关闭退款</div>
+    </div>
+    <div id="rfPolicyBody">
+      <div class="form-item"><label>退款时限（支付后天数）</label>
+        <input type="number" id="rfDays" min="0" value="7">
+        <div class="form-tip">支付成功后 N 天内可申请退款；0 = 不限时</div>
+      </div>
+      <div class="form-item"><label>退款方式</label>
+        <select id="rfMode">
+          <option value="auto">自动退款（买家申请后立即原路退回）</option>
+          <option value="audit">管理员审批（申请挂起，审批通过才退款）</option>
+        </select>
+        <div class="form-tip">审批模式下买家申请进入「售后退款 → 待审核」列表</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:18px">
+      <button class="btn btn-line" style="flex:1" onclick="closeModal('refundMask')">取消</button>
+      <button class="btn btn-pri" style="flex:1" onclick="saveRefundConfig()">保存策略</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast-box" id="toastBox"></div>
 
 <script>
@@ -432,8 +464,8 @@ const ORDER_STATUS = {
   DELIVERED:{text:'已发货',cls:'b-teal'}, COMPLETED:{text:'已完成',cls:'b-green'},
   CANCELED:{text:'已取消',cls:'b-gray'}, CLOSED:{text:'已关闭',cls:'b-gray'}, REFUNDED:{text:'已退款',cls:'b-red'}
 };
-const AFT_STATUS = { '0':'待处理','10':'处理中','15':'退款中','20':'已退款','21':'失败','22':'关闭' };
-const AFT_CLS = { '0':'b-orange','10':'b-blue','15':'b-blue','20':'b-green','21':'b-red','22':'b-gray' };
+const AFT_STATUS = { '5':'待审核','0':'待处理','10':'处理中','15':'退款中','20':'已退款','21':'失败','22':'关闭','30':'退款失败','40':'已拒绝' };
+const AFT_CLS = { '5':'b-orange','0':'b-orange','10':'b-blue','15':'b-blue','20':'b-green','21':'b-red','22':'b-gray','30':'b-red','40':'b-gray' };
 const PAY_TYPES = { '0':'待支付','10':'支付成功','20':'已退款','30':'已关闭' };
 
 let state = { products:[], orders:[], orderTab:'all', files:[], aftersales:[], create:null, saleScope:null };
@@ -677,7 +709,7 @@ async function loadProducts() {
   try {
     state.products = await api('/api/v1/product/page?page=1&size=100&all=true');
     renderProducts();
-  } catch (e) { $('prodTbody').innerHTML = `<tr><td colspan="7"><div class="empty"><p>${esc(e.message)}</p></div></td></tr>`; }
+  } catch (e) { $('prodTbody').innerHTML = `<tr><td colspan="9"><div class="empty"><p>${esc(e.message)}</p></div></td></tr>`; }
 }
 function renderProducts() {
   const kw = ($('prodSearch').value || '').toLowerCase();
@@ -697,12 +729,24 @@ function renderProducts() {
       <td><span class="badge${p.saleChannel && p.saleChannel !== 'default' ? ' b-blue' : ' b-gray'}">${esc(p.saleChannel || 'default')}</span></td>
       <td style="color:var(--price);font-weight:600">¥${fen2yuan(min)}${max > min ? ' ~ ¥' + fen2yuan(max) : ''}</td>
       <td>${stock}</td><td>${sales}</td>
+      <td>${refundBadge(p)}</td>
       <td><div style="display:flex;align-items:center;gap:8px">
         <div class="switch${on ? ' on' : ''}" onclick="toggleShelf(${p.productId}, ${!on})" title="${on ? '点击下架' : '点击上架'}"></div>
         <span style="font-size:.76rem;color:var(--ink-3)">${on ? '上架中' : '已下架'}</span></div></td>
-      <td><button class="btn btn-line btn-sm" onclick='viewProduct(${JSON.stringify(JSON.stringify(p))})'>详情</button></td>
+      <td><div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-line btn-sm" onclick="configRefund(${p.productId}, ${p.refundable === false ? 'false' : 'true'}, ${p.refundDays == null ? 7 : p.refundDays}, '${esc(p.refundMode || 'auto')}')">退款配置</button>
+        <button class="btn btn-line btn-sm" onclick='viewProduct(${JSON.stringify(JSON.stringify(p))})'>详情</button></div></td>
     </tr>`;
-  }).join('') : `<tr><td colspan="8"><div class="empty"><div class="e-icon">📦</div><p>暂无商品，点击右上角创建</p></div></td></tr>`;
+  }).join('') : `<tr><td colspan="9"><div class="empty"><div class="e-icon">📦</div><p>暂无商品，点击右上角创建</p></div></td></tr>`;
+}
+
+/* 退款策略徽章文案（列表列 + 详情弹窗共用） */
+function refundBadge(p) {
+  if (p.refundable === false) return `<span class="badge b-gray" title="虚拟商品售出即消耗，不可退款">不支持退款</span>`;
+  const days = p.refundDays > 0 ? `${p.refundDays}天内` : '不限时';
+  const mode = p.refundMode === 'audit' ? `<span class="badge b-orange" title="申请后需管理员审批通过才退款">审批退款</span>`
+                                        : `<span class="badge b-green" title="申请即自动原路退款">自动退款</span>`;
+  return `<span class="badge b-teal">${days}</span> ${mode}`;
 }
 async function toggleShelf(productId, on) {
   try {
@@ -726,6 +770,7 @@ function viewProduct(json) {
     <h3>${esc(p.productName)}</h3>
     ${kv('商品 ID', p.productId)}${kv('交付类型', esc(m.label || p.deliveryType))}
     ${kv('销售渠道', esc(p.saleChannel || 'default'))}${kv('状态', p.status === 'ON_SHELF' ? '<span class="badge b-green">上架中</span>' : '<span class="badge b-gray">已下架</span>')}
+    ${kv('退款策略', refundBadge(p))}
     ${kv('介绍', esc(p.description || '-'))}
     <div class="detail-sec" style="margin-top:14px;border-top:1px dashed var(--line);padding-top:12px">
       <h4 style="font-size:.88rem;color:var(--ink-2);margin-bottom:8px">SKU 定价</h4>
@@ -734,8 +779,39 @@ function viewProduct(json) {
         <tbody>${(p.skus || []).map(s => `<tr><td>${esc(s.skuName)}</td><td style="color:var(--price)">¥${fen2yuan(s.price)}</td>
           <td>${s.marketPrice ? '¥' + fen2yuan(s.marketPrice) : '-'}</td><td>${s.stock}</td><td>${s.sales}</td></tr>`).join('')}</tbody>
       </table></div>
-    </div>`;
+    </div>
+    <div style="margin-top:16px"><button class="btn btn-line" onclick="closeModal('orderDetailMask');configRefund(${p.productId}, ${p.refundable === false ? 'false' : 'true'}, ${p.refundDays == null ? 7 : p.refundDays}, '${esc(p.refundMode || 'auto')}')">⚙️ 配置退款策略</button></div>`;
   openModal('orderDetailMask');
+}
+
+/* ---------- 退款策略配置（商品级售后管控） ---------- */
+function configRefund(productId, refundable, refundDays, refundMode) {
+  $('rfProductId').textContent = productId;
+  $('rfRefundable').value = String(refundable);
+  $('rfDays').value = refundDays;
+  $('rfMode').value = refundMode === 'audit' ? 'audit' : 'auto';
+  rfToggle();
+  openModal('refundMask');
+}
+/* 不可退款时隐藏时限/方式（虚拟商品售出即消耗，其余配置无意义） */
+function rfToggle() {
+  const off = $('rfRefundable').value === 'false';
+  $('rfPolicyBody').style.opacity = off ? '.35' : '1';
+  $('rfPolicyBody').style.pointerEvents = off ? 'none' : 'auto';
+}
+async function saveRefundConfig() {
+  const productId = $('rfProductId').textContent;
+  const refundable = $('rfRefundable').value === 'true';
+  const refundDays = parseInt($('rfDays').value);
+  const refundMode = $('rfMode').value;
+  if (!refundable && !confirm('关闭后该商品订单将全部无法申请退款（虚拟商品售出即消耗场景）。确认关闭？')) return;
+  if (refundable && (isNaN(refundDays) || refundDays < 0)) return toast('退款时限无效（0=不限时）', 'err');
+  try {
+    await api(`/api/v1/product/refund-config?productId=${productId}&refundable=${refundable}&refundDays=${refundDays}&refundMode=${refundMode}`, { method: 'POST' });
+    toast('退款策略已保存', 'ok');
+    closeModal('refundMask');
+    loadProducts();
+  } catch (e) { toast(e.message, 'err'); }
 }
 
 /* ---------- 创建商品（整页标准表单） ---------- */
@@ -745,7 +821,7 @@ async function goCreate() {
   if (!state.files.length) { await loadFiles().catch(() => {}); }
   if (!state.saleScope) { await loadSaleScope(); }
   const allowed = allowedDeliveryTypes();
-  const c = state.create || { name:'', desc:'', outNo:'', apiUrl:'', appId:'', appToken:'', skus:[] };
+  const c = state.create || { name:'', desc:'', outNo:'', apiUrl:'', appId:'', appToken:'', skus:[], refundable:true, refundDays:7, refundMode:'auto' };
   c.type = allowed.includes(c.type) ? c.type : (allowed[0] || 'email');
   if (!c.skus || !c.skus.length) { c.skus = [newSku()]; }
   state.create = c;
@@ -777,11 +853,31 @@ function renderCreateInfo() {
       <div class="form-row">
         <div class="form-item"><label>AppId</label><input type="text" value="${esc(c.appId || '')}" oninput="state.create.appId=this.value" placeholder="选填（X-App-Id）"></div>
         <div class="form-item"><label>AppToken<span class="req">*</span></label><input type="text" value="${esc(c.appToken || '')}" oninput="state.create.appToken=this.value" placeholder="session 凭据"></div>
-      </div>` : ''}`;
+      </div>` : ''}
+    <div class="form-item"><label>退款策略（售后管控）</label>
+      <div class="form-row">
+        <select onchange="state.create.refundable=this.value==='true';rfCreateToggle()">
+          <option value="true"${c.refundable !== false ? ' selected' : ''}>支持退款</option>
+          <option value="false"${c.refundable === false ? ' selected' : ''}>不支持退款（售出即消耗）</option>
+        </select>
+        <input type="number" min="0" value="${c.refundDays == null ? 7 : c.refundDays}" oninput="state.create.refundDays=parseInt(this.value)||0" placeholder="时限天数">
+        <select onchange="state.create.refundMode=this.value">
+          <option value="auto"${c.refundMode !== 'audit' ? ' selected' : ''}>自动退款</option>
+          <option value="audit"${c.refundMode === 'audit' ? ' selected' : ''}>管理员审批</option>
+        </select>
+      </div>
+      <div class="form-tip">支持退款 + 时限（支付后 N 天，0=不限）+ 退款方式；创建后可在商品列表「退款配置」随时调整</div>
+    </div>`;
 }
 function pickType(k) {
   state.create.type = k;
   renderCreateInfo(); renderSkuCards(); renderPublish();
+}
+/* 创建表单：不可退款时弱化时限/方式控件（与退款配置弹窗 rfToggle 同语义） */
+function rfCreateToggle() {
+  const off = state.create && state.create.refundable === false;
+  const row = document.querySelector('#createInfoZone .form-item:last-of-type .form-row');
+  if (row) { row.style.opacity = off ? '.35' : '1'; row.style.pointerEvents = off ? 'none' : 'auto'; }
 }
 function renderPublish() {
   if (!state.create) return;
@@ -797,7 +893,8 @@ function renderPublish() {
     <div class="pub-sum-row"><span class="k">商品类型</span><span class="v">${m.icon || ''} ${esc(m.label || state.create.type)}</span></div>
     <div class="pub-sum-row"><span class="k">商品名称</span><span class="v">${d.productName ? esc(d.productName) : '<span style="color:var(--ink-3)">未填写</span>'}</span></div>
     <div class="pub-sum-row"><span class="k">SKU 数量</span><span class="v">${(d.skus || []).length} 个</span></div>
-    <div class="pub-sum-row"><span class="k">价格区间</span><span class="v pub-price">${range}</span></div>`;
+    <div class="pub-sum-row"><span class="k">价格区间</span><span class="v pub-price">${range}</span></div>
+    <div class="pub-sum-row"><span class="k">退款策略</span><span class="v">${d.refundable ? `${d.refundDays > 0 ? d.refundDays + '天内' : '不限时'} · ${d.refundMode === 'audit' ? '审批退款' : '自动退款'}` : '不支持退款'}</span></div>`;
   $('pubJson').textContent = JSON.stringify(d, null, 2);
 }
 function renderSkuCards() {
@@ -867,6 +964,9 @@ function collectCreateData(strict) {
     productName: (c.name || '').trim(),
     description: (c.desc || '').trim() || null,
     deliveryType: c.type,
+    refundable: c.refundable !== false,
+    refundDays: parseInt(c.refundDays) >= 0 ? parseInt(c.refundDays) : 7,
+    refundMode: c.refundMode === 'audit' ? 'audit' : 'auto',
     skus
   };
 }
@@ -997,8 +1097,15 @@ async function trackOrder(orderNo) {
 async function loadAftersales() {
   try {
     state.aftersales = await api('/api/v1/trade/aftersale/list-all?limit=50');
+    const auditCnt = state.aftersales.filter(a => Number(a.status) === 5).length;
+    $('aftAuditTip').textContent = auditCnt ? `（${auditCnt} 笔待审核）` : '';
     $('aftTbody').innerHTML = state.aftersales.length ? state.aftersales.map(a => {
       const st = AFT_STATUS[String(a.status)] || a.status;
+      const acts = [`<button class="btn btn-line btn-sm" onclick='viewAftersale(${JSON.stringify(JSON.stringify(a))})'>详情</button>`];
+      if (Number(a.status) === 5) {
+        acts.unshift(`<button class="btn btn-pri btn-sm" onclick="approveAftersale('${esc(a.afterSaleNo)}')">同意退款</button>`,
+                     `<button class="btn btn-danger btn-sm" onclick="rejectAftersale('${esc(a.afterSaleNo)}')">拒绝</button>`);
+      }
       return `<tr>
         <td style="font-family:ui-monospace,monospace;font-size:.78rem">${esc(a.afterSaleNo)}</td>
         <td style="font-family:ui-monospace,monospace;font-size:.78rem">${esc(a.orderNo)}</td>
@@ -1006,9 +1113,28 @@ async function loadAftersales() {
         <td style="color:var(--price);font-weight:600">¥${fen2yuan(a.refundAmount)}</td>
         <td><div class="ellipsis" title="${esc(a.reason || '')}">${esc(a.reason || '-')}</div></td>
         <td><span class="badge ${AFT_CLS[String(a.status)] || 'b-gray'}">${esc(st)}${a.failReason ? ' · ' + esc(a.failReason) : ''}</span></td>
-        <td><button class="btn btn-line btn-sm" onclick='viewAftersale(${JSON.stringify(JSON.stringify(a))})'>详情</button></td></tr>`;
+        <td><div style="display:flex;gap:6px;flex-wrap:wrap">${acts.join('')}</div></td></tr>`;
     }).join('') : `<tr><td colspan="7"><div class="empty"><p>暂无售后单</p></div></td></tr>`;
   } catch (e) { $('aftTbody').innerHTML = `<tr><td colspan="7"><div class="empty"><p>${esc(e.message)}</p></div></td></tr>`; }
+}
+/* 审批通过：待审核售后单发起渠道退款（原路退回） */
+async function approveAftersale(afterSaleNo) {
+  if (!confirm('确认同意退款 ' + afterSaleNo + '？通过后将立即按原支付渠道发起退款。')) return;
+  try {
+    await api(`/api/v1/trade/aftersale/approve?afterSaleNo=${encodeURIComponent(afterSaleNo)}`, { method: 'POST' });
+    toast('已同意退款，渠道退款执行中', 'ok');
+    loadAftersales();
+  } catch (e) { toast(e.message, 'err'); }
+}
+/* 审批拒绝：记录拒绝原因，售后单落「已拒绝」（用户可重新申请） */
+async function rejectAftersale(afterSaleNo) {
+  const reason = prompt('请输入拒绝原因（将展示给买家）：', '虚拟商品已消耗，不符合退款条件');
+  if (reason === null) return;
+  try {
+    await api(`/api/v1/trade/aftersale/reject?afterSaleNo=${encodeURIComponent(afterSaleNo)}&reason=${encodeURIComponent(reason.trim() || '管理员审批拒绝')}`, { method: 'POST' });
+    toast('已拒绝该售后申请', 'ok');
+    loadAftersales();
+  } catch (e) { toast(e.message, 'err'); }
 }
 function viewAftersale(json) {
   const a = JSON.parse(json);

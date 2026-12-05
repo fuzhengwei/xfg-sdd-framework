@@ -48,6 +48,15 @@ public class ProductAggregate {
     /** 商品级扩展信息 JSON（对接策略自解释，发货侧按渠道协议消费） */
     private String extJson;
 
+    /** 是否支持退款：false 不支持（虚拟商品售出即消耗）true 支持 */
+    private Boolean refundable;
+
+    /** 退款时限（支付成功后 N 天内可申请，0/null=不限） */
+    private Integer refundDays;
+
+    /** 退款方式：auto 自动退款 / audit 管理员审批 */
+    private String refundMode;
+
     /** SKU 列表 */
     private List<SkuEntity> skus;
 
