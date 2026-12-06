@@ -1,0 +1,13 @@
+# 构建上下文裁剪（加速 COPY 与镜像构建）
+.git
+.github
+.idea
+.mvn
+.playwright-cli
+.workbuddy
+**/target
+**/*.iml
+data
+docs
+**/.DS_Store
+**/application-local.yml

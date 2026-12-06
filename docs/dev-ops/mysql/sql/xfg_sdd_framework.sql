@@ -1026,8 +1026,8 @@ LOCK TABLES `trade_address` WRITE;
 
 INSERT INTO `trade_address` (`id`, `address_no`, `user_id`, `receiver`, `phone`, `province`, `city`, `region`, `detail_address`, `email`, `is_default`, `create_time`, `update_time`)
 VALUES
-	(1,'ADR2026112900000001','sg79payhv62o','李四','13900139000','浙江省','杭州市','滨江区','江南大道 200 号',lisi@example.com,1,'2026-11-29 22:26:26','2026-11-29 22:26:26'),
-	(2,'ADR2026112900000002','sg79payhv62o','赵六','13600136000','上海市','上海市','浦东新区','世纪大道 1 号',zhaoliu@example.com,0,'2026-11-29 22:26:26','2026-11-29 22:26:26');
+	(1,'ADR2026112900000001','sg79payhv62o','李四','13900139000','浙江省','杭州市','滨江区','江南大道 200 号','lisi@example.com',1,'2026-11-29 22:26:26','2026-11-29 22:26:26'),
+	(2,'ADR2026112900000002','sg79payhv62o','赵六','13600136000','上海市','上海市','浦东新区','世纪大道 1 号','zhaoliu@example.com',0,'2026-11-29 22:26:26','2026-11-29 22:26:26');
 
 /*!40000 ALTER TABLE `trade_address` ENABLE KEYS */;
 UNLOCK TABLES;
