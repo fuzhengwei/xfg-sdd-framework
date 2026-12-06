@@ -33,7 +33,15 @@ public interface IAftersaleRepository {
     /**
      * 全量售后单列表（管理侧，按申请时间倒序）
      */
-    List<AftersaleEntity> queryAll(int limit);
+    /**
+     * 全量售后单分页（管理侧；keyword 模糊匹配售后单号/订单号，status/beginTime/endTime 可空=不过滤）
+     */
+    List<AftersaleEntity> queryPageAll(int page, int size, String keyword, Integer status, String beginTime, String endTime);
+
+    /**
+     * 全量售后单总数（keyword/status/时间范围口径与 queryPageAll 一致）
+     */
+    long countPageAll(String keyword, Integer status, String beginTime, String endTime);
 
     /**
      * 标记退款成功

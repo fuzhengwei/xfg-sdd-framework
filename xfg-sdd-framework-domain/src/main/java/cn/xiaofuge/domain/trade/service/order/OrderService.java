@@ -200,8 +200,93 @@ public class OrderService implements IOrderService {
     }
 
     @Override
-    public List<OrderAggregate> queryPageAll(int page, int size) {
-        return orderRepository.queryPageAll(Math.max(page, 1), Math.min(Math.max(size, 1), 50));
+    public List<OrderAggregate> queryPageAll(int page, int size, String keyword, String status, String beginTime, String endTime) {
+        return orderRepository.queryPageAll(Math.max(page, 1), Math.min(Math.max(size, 1), 100),
+                StringUtils.trimToNull(keyword), toStatusCode(trimToNull(status)),
+                trimToNull(beginTime), trimToNull(endTime));
+    }
+
+    @Override
+    public long countPageAll(String keyword, String status, String beginTime, String endTime) {
+        return orderRepository.countPageAll(StringUtils.trimToNull(keyword), toStatusCode(trimToNull(status)),
+                trimToNull(beginTime), trimToNull(endTime));
+    }
+
+    /**
+     * 管理侧状态过滤参数归一：接口层传状态枚举名（CREATED/PAID/...），DB 存数字 code（10/20/...）。
+     * 非法状态名直接置 null（不过滤），与 keyword 空口径一致；避免 SQL 侧 LIKE/相等误配。
+     */
+    private String toStatusCode(String statusName) {
+        if (statusName == null) {
+            return null;
+        }
+        try {
+            return String.valueOf(cn.xiaofuge.domain.trade.model.valobj.OrderStatusEnumVO.valueOf(statusName).getCode());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private String trimToNull(String v) {
+        return v == null || v.isBlank() ? null : v.trim();
+    }
+
+    /**
+     * 经营统计（管理侧仪表盘）：近 dailyDays 天序列补零 + 状态分布 + 热销 TOP + 汇总卡数据。
+     */
+    @Override
+    public java.util.List<java.util.Map<String, Object>> statusCounts(String beginTime, String endTime) {
+        return orderRepository.statusCounts(beginTime, endTime);
+    }
+
+    @Override
+    public java.util.Map<String, Object> statistics(int dailyDays) {
+        int days = Math.min(Math.max(dailyDays, 1), 90);
+        java.time.LocalDate start = java.time.LocalDate.now().minusDays(days - 1L);
+        java.util.Map<String, Object> raw = orderRepository.statistics(start.toString(), 5);
+        /* 每日序列补零：以日期字符串为键聚合 SQL 结果，保证折线连续 */
+        java.util.Map<String, long[]> daily = new java.util.LinkedHashMap<>();
+        java.util.Map<String, Long> dailyGmv = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < days; i++) {
+            String d = start.plusDays(i).toString();
+            daily.put(d, new long[]{0, 0}); // [payOrders, createdOrders]
+            dailyGmv.put(d, 0L);
+        }
+        for (Object o : (List<?>) raw.get("dailyPay")) {
+            java.util.Map<?, ?> m = (java.util.Map<?, ?>) o;
+            String d = String.valueOf(m.get("d"));
+            if (daily.containsKey(d)) {
+                long[] arr = daily.get(d);
+                arr[0] = ((Number) m.get("cnt")).longValue();
+                dailyGmv.put(d, ((Number) m.get("gmv")).longValue());
+            }
+        }
+        for (Object o : (List<?>) raw.get("dailyCreated")) {
+            java.util.Map<?, ?> m = (java.util.Map<?, ?>) o;
+            String d = String.valueOf(m.get("d"));
+            if (daily.containsKey(d)) {
+                daily.get(d)[1] = ((Number) m.get("cnt")).longValue();
+            }
+        }
+        List<java.util.Map<String, Object>> dailyList = new ArrayList<>();
+        daily.forEach((d, arr) -> {
+            java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+            row.put("date", d);
+            row.put("payOrders", arr[0]);
+            row.put("createdOrders", arr[1]);
+            row.put("gmv", dailyGmv.get(d));
+            dailyList.add(row);
+        });
+
+        java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("statsTotal", raw.get("statsTotal"));
+        out.put("statsToday", raw.get("statsToday"));
+        out.put("daily", dailyList);
+        out.put("statusDist", raw.get("statusDist"));
+        out.put("topSku", raw.get("topSku"));
+        out.put("userCount", raw.get("userCount"));
+        out.put("productCount", raw.get("productCount"));
+        return out;
     }
 
     @Override

@@ -143,10 +143,19 @@ public class ProductRepository implements IProductRepository {
     }
 
     @Override
-    public List<ProductAggregate> queryPageAll(int page, int size) {
-        return productDao.queryPageAll((page - 1) * size, size).stream()
+    public List<ProductAggregate> queryPageAll(int page, int size, String keyword, String beginTime, String endTime) {
+        return productDao.queryPageAll((page - 1) * size, size, keyword == null || keyword.isBlank() ? null : keyword.trim(),
+                        beginTime == null || beginTime.isBlank() ? null : beginTime.trim(),
+                        endTime == null || endTime.isBlank() ? null : endTime.trim()).stream()
                 .map(this::toAggregate)
                 .toList();
+    }
+
+    @Override
+    public long countAllProducts(String keyword, String beginTime, String endTime) {
+        return productDao.countAllProducts(keyword == null || keyword.isBlank() ? null : keyword.trim(),
+                beginTime == null || beginTime.isBlank() ? null : beginTime.trim(),
+                endTime == null || endTime.isBlank() ? null : endTime.trim());
     }
 
     // ---------------- 内部转换 ----------------

@@ -1,4 +1,4 @@
-package cn.xiaofuge.domain.mail;
+package cn.xiaofuge.domain.mail.model.vo;
 
 /**
  * 邮件场景枚举（标准邮件模板体系）
@@ -12,6 +12,9 @@ public enum MailSceneEnumVO {
 
     /** 商品发货/交付通知（下载链接、兑换码等交付内容） */
     DELIVERY("delivery", "数字商品交付通知", "商品交付"),
+
+    /** 邮箱验证码（地址邮箱绑定/变更等安全校验场景） */
+    EMAIL_CODE("email_code", "安全验证", "邮箱验证码"),
 
     /** 注册成功欢迎通知（auth 域接入点：注册成功后触发） */
     REGISTER("register", "账号注册通知", "注册通知"),

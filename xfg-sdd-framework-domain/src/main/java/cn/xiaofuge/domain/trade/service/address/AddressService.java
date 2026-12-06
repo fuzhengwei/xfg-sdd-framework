@@ -97,6 +97,19 @@ public class AddressService implements IAddressService {
     }
 
     @Override
+    public List<AddressEntity> queryPageAll(int page, int size, String keyword, String userId) {
+        return addressRepository.queryPageAll(Math.max(page, 1), size,
+                keyword == null || keyword.isBlank() ? null : keyword.trim(),
+                userId == null || userId.isBlank() ? null : userId.trim());
+    }
+
+    @Override
+    public long countPageAll(String keyword, String userId) {
+        return addressRepository.countPageAll(keyword == null || keyword.isBlank() ? null : keyword.trim(),
+                userId == null || userId.isBlank() ? null : userId.trim());
+    }
+
+    @Override
     public AddressEntity queryByAddressNoAndUser(String addressNo, String userId) {
         return addressRepository.queryByAddressNoAndUser(addressNo, userId);
     }

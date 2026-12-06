@@ -52,8 +52,19 @@ public class TradeAftersaleRepository implements IAftersaleRepository {
     }
 
     @Override
-    public List<AftersaleEntity> queryAll(int limit) {
-        return tradeAftersaleDao.queryAll(limit).stream().map(this::toEntity).toList();
+    public List<AftersaleEntity> queryPageAll(int page, int size, String keyword, Integer status, String beginTime, String endTime) {
+        return tradeAftersaleDao.queryPageAll((Math.max(page, 1) - 1) * Math.max(size, 1), Math.max(size, 1),
+                        keyword == null || keyword.isBlank() ? null : keyword.trim(), status,
+                        beginTime == null || beginTime.isBlank() ? null : beginTime.trim(),
+                        endTime == null || endTime.isBlank() ? null : endTime.trim())
+                .stream().map(this::toEntity).toList();
+    }
+
+    @Override
+    public long countPageAll(String keyword, Integer status, String beginTime, String endTime) {
+        return tradeAftersaleDao.countPageAll(keyword == null || keyword.isBlank() ? null : keyword.trim(), status,
+                beginTime == null || beginTime.isBlank() ? null : beginTime.trim(),
+                endTime == null || endTime.isBlank() ? null : endTime.trim());
     }
 
     @Override

@@ -37,6 +37,12 @@ public class AddressSaveRequestDTO {
     /** 详细地址 */
     private String detailAddress;
 
+    /** 收件邮箱（新增/变更需先经邮箱验证码校验） */
+    private String email;
+
+    /** 邮箱验证码（email 首次填写或变更时必传） */
+    private String emailCode;
+
     /** 是否设为默认地址 1/0（可空） */
     private Integer isDefault;
 

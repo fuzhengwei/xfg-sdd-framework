@@ -23,12 +23,22 @@
     <select id="queryPage" resultMap="dataMap">
         SELECT id, file_no, original_name, storage_name, content_type, file_size, status, create_time, update_time
         FROM product_file
+        <where>
+            <if test="keyword != null and keyword != ''">
+                (original_name LIKE CONCAT('%', #{keyword}, '%') OR file_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
         ORDER BY create_time DESC, id DESC
         LIMIT #{size} OFFSET #{offset}
     </select>
 
     <select id="countAll" resultType="long">
         SELECT COUNT(*) FROM product_file
+        <where>
+            <if test="keyword != null and keyword != ''">
+                (original_name LIKE CONCAT('%', #{keyword}, '%') OR file_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
     </select>
 
     <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.ProductFilePO"

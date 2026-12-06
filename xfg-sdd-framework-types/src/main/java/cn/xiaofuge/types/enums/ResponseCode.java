@@ -25,6 +25,8 @@ public enum ResponseCode {
     AUTH_TOKEN_EXPIRED("1009", "登录已过期，请重新登录"),
     AUTH_QRCODE_EXPIRED("1010", "二维码已过期"),
     AUTH_SOCIAL_AUTH_FAIL("1011", "社交授权失败"),
+    AUTH_EMAIL_CODE_ERROR("1012", "邮箱验证码错误或已过期"),
+    AUTH_EMAIL_SEND_LIMIT("1013", "邮箱验证码发送过于频繁，请稍后再试"),
 
     // 商品域错误码（2000 段）
     PRODUCT_NOT_EXIST("2001", "商品不存在"),
@@ -64,6 +66,11 @@ public enum ResponseCode {
     PAY_ORDER_NOT_EXIST("2201", "支付单不存在"),
     PAY_NOTIFY_INVALID("2202", "支付回调校验失败"),
     PAY_CHANNEL_NOT_SUPPORT("2203", "不支持的支付渠道"),
+
+    // 管理端错误码（2300 段）
+    ADMIN_OLD_PASSWORD_ERROR("2301", "原密码错误"),
+    ADMIN_NEW_PASSWORD_ILLEGAL("2302", "新密码需 6-32 位且不能与原密码相同"),
+    ADMIN_LAST_ACCOUNT("2303", "至少保留一个启用状态的管理账号，不允许停用"),
     ;
 
     private String code;

@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 /**
  * 管理后台账号实体（admin_user，管理端独立账号体系）
  * <p>
@@ -31,7 +33,13 @@ public class AdminUserEntity {
     /** 状态：ENABLE/DISABLE */
     private String status;
 
+    /** 创建时间（账号列表展示用，不参与登录） */
+    private LocalDateTime createTime;
+
     /** 登录成功后签发的会话令牌（不落库，Redis 会话承载） */
     private String token;
+
+    /** 密码是否仍为出厂默认（admin123，登录后提示改密用，不落库） */
+    private boolean defaultPassword;
 
 }

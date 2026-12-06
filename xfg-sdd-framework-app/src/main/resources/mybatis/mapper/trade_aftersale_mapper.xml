@@ -58,6 +58,42 @@
         LIMIT #{limit}
     </select>
 
+    <select id="queryPageAll" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM trade_aftersale
+        <where>
+            <if test="keyword != null and keyword != ''">
+                (after_sale_no LIKE CONCAT('%', #{keyword}, '%') OR order_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">AND status = #{status}</if>
+            <if test="beginTime != null and beginTime != ''">
+                AND create_time &gt;= #{beginTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND create_time &lt; DATE_ADD(#{endTime}, INTERVAL 1 DAY)
+            </if>
+        </where>
+        ORDER BY id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPageAll" resultType="long">
+        SELECT COUNT(*)
+        FROM trade_aftersale
+        <where>
+            <if test="keyword != null and keyword != ''">
+                (after_sale_no LIKE CONCAT('%', #{keyword}, '%') OR order_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">AND status = #{status}</if>
+            <if test="beginTime != null and beginTime != ''">
+                AND create_time &gt;= #{beginTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND create_time &lt; DATE_ADD(#{endTime}, INTERVAL 1 DAY)
+            </if>
+        </where>
+    </select>
+
     <update id="markSuccess">
         UPDATE trade_aftersale
         SET status = 20, refund_no = #{refundNo}, refund_time = NOW(), fail_reason = NULL

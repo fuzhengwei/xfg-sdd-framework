@@ -28,8 +28,14 @@ public interface IProductDao {
     long countOnShelf(@Param("saleChannel") String saleChannel,
                       @Param("deliveryTypes") List<String> deliveryTypes);
 
-    /** 分页查询全量商品（管理侧，含下架，按创建时间倒序） */
-    List<ProductPO> queryPageAll(@Param("offset") int offset, @Param("size") int size);
+    /** 分页查询全量商品（管理侧，含下架，按创建时间倒序；keyword 模糊匹配商品名、beginTime/endTime 创建时间范围（yyyy-MM-dd，含边界），均可空） */
+    List<ProductPO> queryPageAll(@Param("offset") int offset, @Param("size") int size,
+                                 @Param("keyword") String keyword,
+                                 @Param("beginTime") String beginTime, @Param("endTime") String endTime);
+
+    /** 商品总数（含下架；keyword/时间范围口径与 queryPageAll 一致，管理侧经营统计/分页器） */
+    long countAllProducts(@Param("keyword") String keyword,
+                          @Param("beginTime") String beginTime, @Param("endTime") String endTime);
 
     /** 新增商品 */
     void insert(ProductPO productPO);

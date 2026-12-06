@@ -105,6 +105,8 @@ public class TradeOrderResponseDTO {
 
         private Long skuId;
         private String skuName;
+        /** 所属商品名称（查询侧回填，订单列表/详情展示规格名对应的具体商品） */
+        private String productName;
         private Integer count;
         private Integer unitPrice;
         private Integer payPrice;

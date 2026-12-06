@@ -77,8 +77,15 @@ public class ProductFileService implements IProductFileService {
     }
 
     @Override
-    public List<ProductFileEntity> queryFilePage(int page, int size) {
-        return productFileRepository.queryPage(Math.max(page, 1), Math.min(Math.max(size, 1), 100));
+    public List<ProductFileEntity> queryFilePage(int page, int size, String keyword) {
+        return productFileRepository.queryPage(Math.max(page, 1), Math.min(Math.max(size, 1), 100), keyword);
+    }
+
+    /**
+     * 文件资产总数（keyword 口径与 queryFilePage 一致，管理侧分页器）
+     */
+    public long countFiles(String keyword) {
+        return productFileRepository.count(keyword);
     }
 
     @Override

@@ -58,8 +58,13 @@ public interface IProductRepository {
     long queryOnShelfCount(String saleChannel, List<String> deliveryTypes);
 
     /**
-     * 分页查询全量商品（管理侧，含下架）
+     * 分页查询全量商品（管理侧，含下架；beginTime/endTime 创建时间范围 yyyy-MM-dd，可空）
      */
-    List<ProductAggregate> queryPageAll(int page, int size);
+    List<ProductAggregate> queryPageAll(int page, int size, String keyword, String beginTime, String endTime);
+
+    /**
+     * 商品总数（含下架，管理侧经营统计/分页器；时间范围口径与 queryPageAll 一致）
+     */
+    long countAllProducts(String keyword, String beginTime, String endTime);
 
 }

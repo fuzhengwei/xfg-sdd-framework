@@ -1,7 +1,6 @@
 package cn.xiaofuge.trigger.http;
 
 import cn.xiaofuge.api.dto.AuthLoginRequestDTO;
-import cn.xiaofuge.api.dto.AuthLoginResponseDTO;
 import cn.xiaofuge.api.response.Response;
 import cn.xiaofuge.domain.auth.model.entity.AdminUserEntity;
 import cn.xiaofuge.domain.auth.service.AdminAuthService;
@@ -16,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -36,19 +36,21 @@ public class AdminAuthController {
      * 管理员登录（账号密码，数据库 admin_user 配置）
      * <p>
      * 调试：POST /api/v1/auth/admin-login {"username":"admin","password":"admin123"}
+     * <p>
+     * data.defaultPassword=true 表示仍在使用出厂密码（admin123），前端提示尽快修改。
      */
     @PostMapping("/admin-login")
-    public Response<AuthLoginResponseDTO> adminLogin(@RequestBody AuthLoginRequestDTO requestDTO) {
+    public Response<Map<String, Object>> adminLogin(@RequestBody AuthLoginRequestDTO requestDTO) {
         try {
             AdminUserEntity admin = adminAuthService.login(requestDTO.getUsername(), requestDTO.getPassword());
-            return Response.<AuthLoginResponseDTO>builder()
+            return Response.<Map<String, Object>>builder()
                     .code(ResponseCode.SUCCESS.getCode())
                     .info(ResponseCode.SUCCESS.getInfo())
-                    .data(AuthLoginResponseDTO.builder()
-                            .accessToken(admin.getToken())
-                            .username(admin.getUsername())
-                            .nickname(admin.getNickname())
-                            .build())
+                    .data(Map.of(
+                            "accessToken", admin.getToken(),
+                            "username", admin.getUsername(),
+                            "nickname", admin.getNickname() == null ? admin.getUsername() : admin.getNickname(),
+                            "defaultPassword", admin.isDefaultPassword()))
                     .build();
         } catch (Exception e) {
             log.info("管理员登录失败. username={}", requestDTO.getUsername());
@@ -60,12 +62,14 @@ public class AdminAuthController {
      * 当前管理会话信息（前端登录门恢复用）
      */
     @GetMapping("/admin-me")
-    public Response<Map<String, String>> adminMe(HttpServletRequest request) {
+    public Response<Map<String, Object>> adminMe(HttpServletRequest request) {
         String username = (String) request.getAttribute(AdminTokenInterceptor.ATTR_ADMIN_USERNAME);
-        return Response.<Map<String, String>>builder()
+        boolean defaultPwd = username != null && adminAuthService.isDefaultPassword(username);
+        return Response.<Map<String, Object>>builder()
                 .code(ResponseCode.SUCCESS.getCode())
                 .info(ResponseCode.SUCCESS.getInfo())
-                .data(Map.of("username", username == null ? "" : username))
+                .data(Map.of("username", username == null ? "" : username,
+                        "defaultPassword", defaultPwd))
                 .build();
     }
 
@@ -81,6 +85,81 @@ public class AdminAuthController {
                 .info(ResponseCode.SUCCESS.getInfo())
                 .data(Boolean.TRUE)
                 .build();
+    }
+
+    /* ==================== 账号管理（均需管理会话） ==================== */
+
+    /** 账号列表（不含密码密文） */
+    @GetMapping("/admin-list")
+    public Response<List<Map<String, Object>>> adminList() {
+        List<Map<String, Object>> list = adminAuthService.listAdmins().stream()
+                .map(a -> Map.<String, Object>of(
+                        "username", a.getUsername(),
+                        "nickname", a.getNickname() == null ? "" : a.getNickname(),
+                        "status", a.getStatus(),
+                        "defaultPassword", adminAuthService.isDefaultPassword(a.getUsername()),
+                        "createTime", a.getCreateTime() == null ? "" : a.getCreateTime().toString()))
+                .toList();
+        return Response.<List<Map<String, Object>>>builder()
+                .code(ResponseCode.SUCCESS.getCode()).info(ResponseCode.SUCCESS.getInfo())
+                .data(list).build();
+    }
+
+    /** 修改自己的密码（校验原密码；成功后当前会话作废需重登） */
+    @PostMapping("/admin-password")
+    public Response<Boolean> adminChangePassword(@RequestBody Map<String, String> body, HttpServletRequest request) {
+        try {
+            String username = (String) request.getAttribute(AdminTokenInterceptor.ATTR_ADMIN_USERNAME);
+            adminAuthService.changePassword(username, body.get("oldPassword"), body.get("newPassword"));
+            String token = adminAuthService.extractToken(request.getHeader("Authorization"));
+            if (token != null) {
+                adminAuthService.logout(token);
+            }
+            return Response.<Boolean>builder()
+                    .code(ResponseCode.SUCCESS.getCode()).info("密码已修改，请重新登录").data(Boolean.TRUE).build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /** 新增管理账号 */
+    @PostMapping("/admin-create")
+    public Response<Boolean> adminCreate(@RequestBody Map<String, String> body, HttpServletRequest request) {
+        try {
+            String operator = (String) request.getAttribute(AdminTokenInterceptor.ATTR_ADMIN_USERNAME);
+            adminAuthService.createAdmin(body.get("username"), body.get("password"), body.get("nickname"));
+            log.info("管理端新增账号. operator={}", operator);
+            return Response.<Boolean>builder()
+                    .code(ResponseCode.SUCCESS.getCode()).info(ResponseCode.SUCCESS.getInfo()).data(Boolean.TRUE).build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /** 启停管理账号 */
+    @PostMapping("/admin-status")
+    public Response<Boolean> adminStatus(@RequestBody Map<String, String> body, HttpServletRequest request) {
+        try {
+            String operator = (String) request.getAttribute(AdminTokenInterceptor.ATTR_ADMIN_USERNAME);
+            adminAuthService.updateStatus(operator, body.get("username"), body.get("status"));
+            return Response.<Boolean>builder()
+                    .code(ResponseCode.SUCCESS.getCode()).info(ResponseCode.SUCCESS.getInfo()).data(Boolean.TRUE).build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /** 重置账号密码（随机安全密码，返回一次） */
+    @PostMapping("/admin-reset")
+    public Response<String> adminReset(@RequestBody Map<String, String> body, HttpServletRequest request) {
+        try {
+            String operator = (String) request.getAttribute(AdminTokenInterceptor.ATTR_ADMIN_USERNAME);
+            String newPassword = adminAuthService.resetPassword(operator, body.get("username"));
+            return Response.<String>builder()
+                    .code(ResponseCode.SUCCESS.getCode()).info("密码已重置").data(newPassword).build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
     }
 
     private <T> Response<T> buildErrorResponse(Exception e) {

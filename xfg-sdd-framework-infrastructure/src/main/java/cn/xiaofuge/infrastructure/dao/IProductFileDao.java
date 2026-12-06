@@ -18,11 +18,12 @@ public interface IProductFileDao {
     /** 新增文件记录 */
     void insert(ProductFilePO filePO);
 
-    /** 分页查询（上传时间倒序，管理侧资产库） */
-    List<ProductFilePO> queryPage(@Param("offset") int offset, @Param("size") int size);
+    /** 分页查询（上传时间倒序，管理侧资产库；keyword 模糊匹配回显名/文件号，可空） */
+    List<ProductFilePO> queryPage(@Param("offset") int offset, @Param("size") int size,
+                                  @Param("keyword") String keyword);
 
-    /** 文件资产总数 */
-    long countAll();
+    /** 文件资产总数（keyword 口径同 queryPage） */
+    long countAll(@Param("keyword") String keyword);
 
     /** 更新状态（ENABLE/DISABLE，管理侧停启用） */
     int updateStatus(@Param("fileNo") String fileNo, @Param("status") String status);

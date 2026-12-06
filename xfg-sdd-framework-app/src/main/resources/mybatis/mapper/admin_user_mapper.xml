@@ -29,4 +29,22 @@
         VALUES (#{username}, #{password}, #{nickname}, #{status})
     </insert>
 
+    <select id="queryAll" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM admin_user
+        ORDER BY id ASC
+    </select>
+
+    <update id="updatePassword">
+        UPDATE admin_user
+        SET password = #{password}, update_time = NOW()
+        WHERE username = #{username}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE admin_user
+        SET status = #{status}, update_time = NOW()
+        WHERE username = #{username}
+    </update>
+
 </mapper>

@@ -41,4 +41,8 @@
         VALUES (#{userId}, #{username}, #{password}, #{phone}, #{nickname}, #{status})
     </insert>
 
+    <select id="countUsers" resultType="long">
+        SELECT COUNT(*) FROM user
+    </select>
+
 </mapper>

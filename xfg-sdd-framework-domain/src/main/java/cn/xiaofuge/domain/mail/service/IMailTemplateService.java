@@ -1,6 +1,6 @@
 package cn.xiaofuge.domain.mail.service;
 
-import cn.xiaofuge.domain.mail.MailSceneEnumVO;
+import cn.xiaofuge.domain.mail.model.vo.MailSceneEnumVO;
 import cn.xiaofuge.domain.mail.model.entity.MailMessageEntity;
 
 import java.util.Map;

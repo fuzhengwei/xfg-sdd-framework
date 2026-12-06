@@ -23,6 +23,12 @@ public class AuthTokenRepository implements IAuthTokenRepository {
     /** 短信发送频控（60 秒） */
     private static final String KEY_SMS_LIMIT = "auth:sms:limit:%s";
 
+    /** 邮箱验证码 */
+    private static final String KEY_EMAIL_CODE = "auth:email:code:%s";
+
+    /** 邮箱验证码发送频控（60 秒） */
+    private static final String KEY_EMAIL_LIMIT = "auth:email:limit:%s";
+
     /** 登录失败计数 */
     private static final String KEY_LOGIN_FAIL = "auth:login:fail:%s";
 
@@ -105,6 +111,29 @@ public class AuthTokenRepository implements IAuthTokenRepository {
     @Override
     public String querySmsCode(String phone) {
         return redisService.getValue(String.format(KEY_SMS_CODE, phone));
+    }
+
+    // ---------------- 邮箱验证码 ----------------
+
+    @Override
+    public boolean tryAcquireEmailSendLimit(String email) {
+        Boolean ok = redisService.setNx(String.format(KEY_EMAIL_LIMIT, email), 60, TimeUnit.SECONDS);
+        return Boolean.TRUE.equals(ok);
+    }
+
+    @Override
+    public void saveEmailCode(String email, String code, long expireSeconds) {
+        redisService.setValue(String.format(KEY_EMAIL_CODE, email), code, TimeUnit.SECONDS.toMillis(expireSeconds));
+    }
+
+    @Override
+    public String queryEmailCode(String email) {
+        return redisService.getValue(String.format(KEY_EMAIL_CODE, email));
+    }
+
+    @Override
+    public void removeEmailCode(String email) {
+        redisService.remove(String.format(KEY_EMAIL_CODE, email));
     }
 
     // ---------------- 扫码票据 ----------------

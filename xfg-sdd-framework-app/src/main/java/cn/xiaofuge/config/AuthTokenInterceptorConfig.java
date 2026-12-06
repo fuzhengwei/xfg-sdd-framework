@@ -33,6 +33,8 @@ public class AuthTokenInterceptorConfig implements WebMvcConfigurer {
             "/api/v1/auth/register",
             "/api/v1/auth/login",
             "/api/v1/auth/sms/send-code",
+            // 邮箱验证码（地址邮箱校验/邮箱登录前置，与短信发码对等；60s 频控防刷）
+            "/api/v1/auth/email/send-code",
             "/api/v1/auth/refresh-token",
             "/api/v1/auth/social-auth-url",
             // 已开启登录方式查询（登录前置信息，前端动态渲染登录 Tab）
@@ -70,6 +72,17 @@ public class AuthTokenInterceptorConfig implements WebMvcConfigurer {
             "/api/v1/trade/aftersale/list-all",
             "/api/v1/trade/aftersale/approve",
             "/api/v1/trade/aftersale/reject",
+            // 管理端收货地址查询（运营查看买家地址，只读）
+            "/api/v1/trade/address/admin-list",
+            // 经营统计（管理侧仪表盘；挂在订单控制器路径下）
+            "/api/v1/trade/order/statistics/**",
+            "/api/v1/trade/order/status-counts",
+            // 管理账号体系（改密/账号管理）
+            "/api/v1/auth/admin-list",
+            "/api/v1/auth/admin-password",
+            "/api/v1/auth/admin-create",
+            "/api/v1/auth/admin-status",
+            "/api/v1/auth/admin-reset",
             "/api/v1/auth/admin-me",
             "/api/v1/auth/admin-logout",
             // 特例：/product/page 游客可逛，但 all=true（管理侧全量含下架）要求管理会话

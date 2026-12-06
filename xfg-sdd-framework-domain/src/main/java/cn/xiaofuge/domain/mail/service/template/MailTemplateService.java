@@ -1,6 +1,6 @@
 package cn.xiaofuge.domain.mail.service.template;
 
-import cn.xiaofuge.domain.mail.MailSceneEnumVO;
+import cn.xiaofuge.domain.mail.model.vo.MailSceneEnumVO;
 import cn.xiaofuge.domain.mail.model.entity.MailMessageEntity;
 import cn.xiaofuge.domain.mail.service.IMailTemplateService;
 import lombok.extern.slf4j.Slf4j;

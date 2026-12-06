@@ -18,6 +18,12 @@ public interface IAddressRepository {
     /** 查询用户地址列表（默认地址优先，创建时间倒序） */
     List<AddressEntity> queryByUserId(String userId);
 
+    /** 管理端全量地址分页（keyword 模糊匹配用户ID/收件人/电话/邮箱，可空；userId 精确过滤，可空） */
+    List<AddressEntity> queryPageAll(int page, int size, String keyword, String userId);
+
+    /** 管理端全量地址总数（过滤口径与 queryPageAll 一致） */
+    long countPageAll(String keyword, String userId);
+
     /** 统计用户地址数量（防滥用上限校验） */
     int countByUserId(String userId);
 

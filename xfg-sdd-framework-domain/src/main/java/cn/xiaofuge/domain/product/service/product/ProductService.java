@@ -91,9 +91,14 @@ public class ProductService implements IProductService {
     }
 
     @Override
-    public List<ProductAggregate> queryPageAll(int page, int size) {
+    public List<ProductAggregate> queryPageAll(int page, int size, String keyword, String beginTime, String endTime) {
         // 管理侧全量：不受销售范围过滤（跨渠道运维视角）
-        return productRepository.queryPageAll(Math.max(page, 1), Math.min(Math.max(size, 1), 100));
+        return productRepository.queryPageAll(Math.max(page, 1), Math.min(Math.max(size, 1), 100), keyword, beginTime, endTime);
+    }
+
+    @Override
+    public long countAllProducts(String keyword, String beginTime, String endTime) {
+        return productRepository.countAllProducts(keyword, beginTime, endTime);
     }
 
     @Override

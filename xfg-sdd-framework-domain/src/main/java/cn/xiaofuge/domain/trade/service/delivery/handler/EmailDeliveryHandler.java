@@ -1,6 +1,6 @@
 package cn.xiaofuge.domain.trade.service.delivery.handler;
 
-import cn.xiaofuge.domain.mail.MailSceneEnumVO;
+import cn.xiaofuge.domain.mail.model.vo.MailSceneEnumVO;
 import cn.xiaofuge.domain.mail.model.entity.MailMessageEntity;
 import cn.xiaofuge.domain.mail.service.IMailTemplateService;
 import cn.xiaofuge.domain.product.adapter.port.IFileDownloadTokenPort;

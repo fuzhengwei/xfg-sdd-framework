@@ -22,6 +22,9 @@ public class OrderItemEntity {
     /** SKU 名称快照 */
     private String skuName;
 
+    /** 所属商品名称（查询侧回填，非下单快照；订单列表/详情展示用） */
+    private String productName;
+
     /** 购买数量 */
     private Integer count;
 

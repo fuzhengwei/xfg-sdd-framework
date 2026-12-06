@@ -21,4 +21,7 @@ public interface IUserDao {
     /** 新增用户 */
     void insert(UserPO userPO);
 
+    /** 用户总数（管理侧经营统计） */
+    long countUsers();
+
 }

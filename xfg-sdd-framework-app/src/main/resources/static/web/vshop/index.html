@@ -228,6 +228,7 @@
 </div>
 
 <script src="../lib/qrcode.min.js"></script>
+<script src="assets/region-data.js"></script>
 <script src="assets/vshop-common.js"></script>
 <script>
 /* ================================================================
@@ -273,6 +274,9 @@ function openLogin() { openModal('loginMask'); }
  * 视图切换
  * ================================================================ */
 function switchView(v) {
+  /* 切视图先收掉所有浮层（收银台/确认单/登录引导等）：
+     支付成功后浮层常驻时直接点导航，否则会被全屏遮罩拦截造成「点了没反应」 */
+  document.querySelectorAll('.mask.on').forEach(m => m.classList.remove('on'));
   state.view = v;
   document.querySelectorAll('.view').forEach(el => el.classList.remove('on'));
   $('view-' + v).classList.add('on');
@@ -591,7 +595,7 @@ async function loadAddresses() {
       <div class="addr-card">
         <div class="a-head"><span class="a-name">${esc(a.receiver)}</span><span class="a-tel">${esc(a.phone)}</span>
           ${a.isDefault ? '<span class="tag-default">默认</span>' : ''}</div>
-        <div class="a-detail">${esc(a.province)} ${esc(a.city)} ${esc(a.region)}<br>${esc(a.detailAddress)}</div>
+        <div class="a-detail">${esc(a.province)} ${esc(a.city)} ${esc(a.region)}<br>${esc(a.detailAddress)}${a.email ? `<br>📧 ${esc(a.email)}` : ''}</div>
         <div class="a-ops">
           ${!a.isDefault ? `<button onclick="setDefaultAddr('${a.addressNo}')">设为默认</button>` : ''}
           <button onclick="editAddr('${a.addressNo}')">编辑</button>
@@ -599,7 +603,46 @@ async function loadAddresses() {
         </div></div>`).join('') : `<div class="empty" style="grid-column:1/-1"><div class="e-icon">···</div><p>暂无收货地址，点击右上角新增</p></div>`;
   } catch (e) { $('addrGrid').innerHTML = `<div class="empty"><p>${esc(e.message)}</p></div>`; }
 }
+/* 省市区数据源（assets/region-data.js，含港澳台） */
+const REGIONS = window.VSHOP_REGIONS || [];
+/* 地址表单邮箱状态：编辑时记录原邮箱，判断是否需要验证码 */
+let addrEmailTimer = null;
+
+/* 下拉填充：opts=[{v,label}]；keepEmpty 首项为请选择 */
+function fillSelect(sel, opts, placeholder) {
+  sel.innerHTML = `<option value="">${placeholder}</option>` +
+    opts.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+}
+/* 确保某名称出现在下拉中（编辑旧地址可能不在标准区划数据里，如老手动填写的值） */
+function ensureOption(sel, name) {
+  if (!name) return;
+  if (!Array.from(sel.options).some(o => o.value === name)) {
+    sel.add(new Option(name, name));
+  }
+  sel.value = name;
+}
+function onProvinceChange() {
+  const p = REGIONS.find(x => x[0] === $('afProvince').value);
+  fillSelect($('afCity'), p ? p[1].map(c => c[0]) : [], '请选择城市');
+  onCityChange();
+}
+function onCityChange() {
+  const p = REGIONS.find(x => x[0] === $('afProvince').value);
+  const c = p && p[1].find(x => x[0] === $('afCity').value);
+  fillSelect($('afRegion'), c && Array.isArray(c[1]) ? c[1] : [], '请选择区/县');
+}
+/* 邮箱是否需要验证码：新增填了邮箱，或编辑后邮箱与原值不同 */
+function emailDirty(origEmail) {
+  const cur = ($('afEmail') ? $('afEmail').value.trim() : '');
+  return cur && cur !== (origEmail || '');
+}
+function renderEmailCodeRow(origEmail) {
+  const row = $('afEmailCodeRow');
+  if (!row) return;
+  row.style.display = emailDirty(origEmail) ? '' : 'none';
+}
 function openAddrForm(addr) {
+  const origEmail = addr ? (addr.email || '') : '';
   $('addrModal').innerHTML = `
     <button class="modal-close" onclick="closeModal('addrMask')">✕</button>
     <h3><span class="h3-accent">${addr ? '编辑地址' : '新增地址'}</span></h3>
@@ -608,25 +651,73 @@ function openAddrForm(addr) {
       <div class="form-item"><label>手机号<span class="req">*</span></label><input type="tel" id="afPhone" value="${esc(addr ? addr.phone : '')}"></div>
     </div>
     <div class="form-row">
-      <div class="form-item"><label>省份<span class="req">*</span></label><input type="text" id="afProvince" value="${esc(addr ? addr.province : '')}" placeholder="如：广东省"></div>
-      <div class="form-item"><label>城市<span class="req">*</span></label><input type="text" id="afCity" value="${esc(addr ? addr.city : '')}" placeholder="如：深圳市"></div>
-      <div class="form-item"><label>区/县<span class="req">*</span></label><input type="text" id="afRegion" value="${esc(addr ? addr.region : '')}" placeholder="如：南山区"></div>
+      <div class="form-item"><label>省份<span class="req">*</span></label><select id="afProvince" onchange="onProvinceChange()"></select></div>
+      <div class="form-item"><label>城市<span class="req">*</span></label><select id="afCity" onchange="onCityChange()"></select></div>
+      <div class="form-item"><label>区/县</label><select id="afRegion"></select></div>
     </div>
     <div class="form-item"><label>详细地址<span class="req">*</span></label><textarea id="afDetail" rows="2">${esc(addr ? addr.detailAddress : '')}</textarea></div>
+    <div class="form-item"><label>收件邮箱<span style="font-weight:400;color:var(--ink-3);font-size:.74rem">（虚拟商品电子交付用；新增/变更需验证）</span></label>
+      <div style="display:flex;gap:8px">
+        <input type="email" id="afEmail" value="${esc(origEmail)}" placeholder="如：you@example.com" oninput="renderEmailCodeRow('${esc(origEmail)}')">
+        <button type="button" class="btn btn-line" id="afSendBtn" style="white-space:nowrap;flex-shrink:0" onclick="sendAddrEmailCode('${esc(origEmail)}')">发送验证码</button>
+      </div></div>
+    <div class="form-item" id="afEmailCodeRow" style="display:none"><label>邮箱验证码<span class="req">*</span></label>
+      <input type="text" id="afEmailCode" maxlength="6" placeholder="6 位验证码，5 分钟内有效" style="letter-spacing:3px"></div>
     <div class="form-item"><label style="display:flex;align-items:center;gap:8px;cursor:pointer">
       <input type="checkbox" id="afDefault" ${addr && addr.isDefault ? 'checked' : ''}> 设为默认地址</label></div>
-    <button class="btn btn-pri btn-block" onclick="saveAddr(${addr ? `'${addr.addressNo}'` : 'null'})">保 存</button>`;
+    <button class="btn btn-pri btn-block" onclick="saveAddr(${addr ? `'${addr.addressNo}'` : 'null'}, '${esc(origEmail)}')">保 存</button>`;
+  /* 三级联动初始化 + 编辑态回填 */
+  fillSelect($('afProvince'), REGIONS.map(p => p[0]), '请选择省份');
+  if (addr) {
+    ensureOption($('afProvince'), addr.province); onProvinceChange();
+    ensureOption($('afCity'), addr.city); onCityChange();
+    ensureOption($('afRegion'), addr.region);
+  } else {
+    fillSelect($('afCity'), [], '请选择城市'); fillSelect($('afRegion'), [], '请选择区/县');
+  }
+  renderEmailCodeRow(origEmail);
   openModal('addrMask');
 }
+/* 发送邮箱验证码（60s 倒计时；频控由后端兜底） */
+async function sendAddrEmailCode(origEmail) {
+  const email = $('afEmail').value.trim();
+  if (!email) return toast('请先填写邮箱', 'err');
+  if (email === (origEmail || '')) return toast('邮箱未变更，无需验证', 'ok');
+  const btn = $('afSendBtn');
+  try {
+    await api('/api/v1/auth/email/send-code', { method: 'POST', body: { email } });
+    toast('验证码已发送，请查收邮箱（注意垃圾箱）', 'ok');
+    renderEmailCodeRow(origEmail);
+    let left = 60;
+    btn.disabled = true; btn.style.opacity = .55;
+    const tick = () => { btn.textContent = left > 0 ? `${left}s 后重发` : '发送验证码';
+      if (left-- <= 0) { clearInterval(addrEmailTimer); addrEmailTimer = null; btn.disabled = false; btn.style.opacity = 1; } };
+    tick(); addrEmailTimer = setInterval(tick, 1000);
+  } catch (e) { toast(e.message, 'err'); }
+}
 function editAddr(no) { openAddrForm(state.addresses.find(a => a.addressNo === no)); }
-async function saveAddr(no) {
+async function saveAddr(no, origEmail) {
   const body = {
     addressNo: no, receiver: $('afReceiver').value.trim(), phone: $('afPhone').value.trim(),
-    province: $('afProvince').value.trim(), city: $('afCity').value.trim(), region: $('afRegion').value.trim(),
-    detailAddress: $('afDetail').value.trim(), isDefault: $('afDefault').checked
+    province: $('afProvince').value, city: $('afCity').value, region: $('afRegion').value,
+    detailAddress: $('afDetail').value.trim(), email: $('afEmail').value.trim() || null,
+    isDefault: $('afDefault').checked ? 1 : 0
   };
   if (!body.receiver || !body.phone || !body.province || !body.city || !body.detailAddress) return toast('请完整填写地址信息', 'err');
-  try { await api('/api/v1/trade/address/save', { method: 'POST', body }); closeModal('addrMask'); toast('地址已保存', 'ok'); loadAddresses(); }
+  /* 省市区联动必选（region 允许空：部分行政区划无下级） */
+  if (!body.city) return toast('请选择城市', 'err');
+  /* 邮箱变更必须携带验证码 */
+  if (emailDirty(origEmail) && !$('afEmailCode').value.trim()) return toast('请填写邮箱验证码', 'err');
+  if (emailDirty(origEmail)) body.emailCode = $('afEmailCode').value.trim();
+  try { await api('/api/v1/trade/address/save', { method: 'POST', body });
+    if (addrEmailTimer) { clearInterval(addrEmailTimer); addrEmailTimer = null; }
+    closeModal('addrMask'); toast('地址已保存', 'ok'); loadAddresses();
+    /* 下单流程中补地址：保存成功自动重回确认订单弹窗（新地址邮箱随之带出）；
+       本页无挂起上下文（详情页跳来）时走 pending 恢复 */
+    if (VS.reopenCheckout) { VS.reopenCheckout = false;
+      if (VS.curSku && VS.curProduct) startCheckout(VS.curSku, VS.curProduct);
+      else resumePendingCheckout(true); }
+  }
   catch (e) { toast(e.message, 'err'); }
 }
 async function setDefaultAddr(no) {
@@ -780,6 +871,8 @@ loadPayChannels();
 /* ?v= 直达视图（从详情页/登录回跳导航用）；首页商品加载由 switchView 内触发 */
 const initialView = new URLSearchParams(location.search).get('v');
 switchView(['coupon', 'orders', 'addr', 'cs'].includes(initialView) ? initialView : 'home');
+/* 从详情页跳来添加地址（下单补邮箱场景）：地址视图就绪后自动续接挂起的下单弹窗 */
+resumePendingCheckout();
 /* GitHub 授权回调落地（state=vshop 302 到本页）：登录成功后按 sessionStorage 回跳 */
 handleSocialCallbackParams();
 window.addEventListener('scroll', () => {

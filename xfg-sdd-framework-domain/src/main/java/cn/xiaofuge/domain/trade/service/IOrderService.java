@@ -52,9 +52,24 @@ public interface IOrderService {
     List<OrderAggregate> queryPageByUser(String userId, int page, int size);
 
     /**
-     * 全量订单分页（管理侧）
+     * 全量订单分页（管理侧；keyword 模糊匹配订单号/用户ID、status 精确过滤，均可空）
      */
-    List<OrderAggregate> queryPageAll(int page, int size);
+    List<OrderAggregate> queryPageAll(int page, int size, String keyword, String status, String beginTime, String endTime);
+
+    /**
+     * 全量订单总数（keyword/status/时间范围口径同 queryPageAll，管理侧分页器）
+     */
+    long countPageAll(String keyword, String status, String beginTime, String endTime);
+
+    /**
+     * 经营统计（管理侧仪表盘）：汇总卡 + 近 N 天日序列（补零）+ 状态分布 + 热销 TOP
+     */
+    java.util.Map<String, Object> statistics(int dailyDays);
+
+    /**
+     * 按状态分组计数（管理侧订单页签徽章；beginTime/endTime 创建时间范围 yyyy-MM-dd，可空=全量）
+     */
+    java.util.List<java.util.Map<String, Object>> statusCounts(String beginTime, String endTime);
 
     /**
      * 超时未支付订单扫描（定时关单一致性兜底）

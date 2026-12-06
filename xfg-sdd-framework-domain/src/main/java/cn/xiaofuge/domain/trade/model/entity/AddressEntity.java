@@ -45,6 +45,9 @@ public class AddressEntity {
     /** 详细地址 */
     private String detailAddress;
 
+    /** 收件邮箱（新增/变更需邮箱验证码校验；虚拟商品电子交付可引用） */
+    private String email;
+
     /** 是否默认地址（1/0） */
     private Integer isDefault;
 

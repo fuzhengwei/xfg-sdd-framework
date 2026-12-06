@@ -28,6 +28,14 @@ body{background:
 button{font-family:inherit;cursor:pointer;border:none;background:none}
 input,select,textarea{font-family:inherit;font-size:.9rem;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s}
 :focus-visible{box-shadow:var(--ring)}
+/* ===== 下拉框统一设计：去原生箭头，统一 chevron / 边框 / hover / focus ===== */
+:root{--sel-arrow:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%235b6272' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+select{-webkit-appearance:none;-moz-appearance:none;appearance:none;background:#fff var(--sel-arrow) no-repeat right 11px center/12px;border:1px solid var(--line);border-radius:var(--radius-s);padding:8px 32px 8px 12px;cursor:pointer}
+select:hover{border-color:#c2c8da;background-color:#fcfcfe}
+select:focus{border-color:var(--primary);box-shadow:var(--ring)}
+select.search-input{background:#fff var(--sel-arrow) no-repeat right 11px center/12px;padding-right:30px}
+/* 表单/建品卡片内 select 同样为自定义箭头留位（覆盖其自身 padding） */
+.form-item select,.sku-field select,.sku-file-row select{padding-right:30px}
 ::-webkit-scrollbar{width:8px;height:8px}
 ::-webkit-scrollbar-thumb{background:#d4d8e3;border-radius:8px}
 ::-webkit-scrollbar-thumb:hover{background:#c2c7d6}
@@ -57,11 +65,19 @@ input,select,textarea{font-family:inherit;font-size:.9rem;color:var(--ink);outli
 .side-foot{padding:14px;border-top:1px solid var(--line);font-size:.78rem;color:var(--ink-3)}
 .side-foot a{cursor:pointer;display:block;padding:6px 2px}
 .side-foot a:hover{color:var(--danger)}
-.main{flex:1;padding:22px 26px 50px;min-width:0}
+.main{flex:1;padding:20px 26px 16px;min-width:0;display:flex;flex-direction:column;height:100vh;overflow:hidden}
 .panel{display:none;animation:fadeIn .22s ease}
-.panel.on{display:block}
+/* 面板高度锁定视口：内容超出时面板自身滚动（dashboard/create/payment/admins） */
+.panel.on{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto}
+/* 列表面板：头部/工具栏固定，数据区中间滚动，分页条固定底部 */
+.panel.panel-list{overflow:hidden}
+.panel.panel-list>*{flex-shrink:0}
+.panel.panel-list .list-body{flex:1 1 auto;min-height:0;overflow:auto}
+.panel.panel-list .list-body .table-wrap{box-shadow:none}
+.panel.panel-list .list-foot{flex-shrink:0;border-top:1px solid var(--line-soft);margin-top:10px;padding-top:8px}
+.panel.panel-list .list-foot .pager{padding:4px 0 0}
 @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-shrink:0}
 .panel-head h2{font-size:1.18rem;letter-spacing:.3px}
 .panel-head .sub{color:var(--ink-3);font-size:.8rem;margin-top:3px}
 
@@ -88,10 +104,22 @@ input,select,textarea{font-family:inherit;font-size:.9rem;color:var(--ink);outli
 .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
 .search-input{border:1px solid var(--line);border-radius:var(--radius-s);padding:8px 13px;width:240px;background:#fff}
 .search-input:focus{border-color:var(--primary);box-shadow:var(--ring)}
+/* 时间范围快捷查询（商品/订单/售后通用） */
+.range-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rg-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 13px;font-size:.78rem;color:var(--ink-2);cursor:pointer;transition:.12s;font-family:inherit}
+.rg-chip:hover{border-color:var(--primary);color:var(--primary)}
+.rg-chip.on{background:var(--primary-weak);border-color:var(--primary);color:var(--primary);font-weight:600}
+.range-date{border:1px solid var(--line);border-radius:var(--radius-s);padding:5px 9px;font-size:.76rem;color:var(--ink);background:#fff;font-family:ui-monospace,ui-monospace,SFMono-Regular,monospace;cursor:pointer}
+.range-date:focus{border-color:var(--primary);box-shadow:var(--ring);outline:none}
+.rg-sep{color:var(--ink-3);font-size:.78rem;margin:0 2px}
 .tabs{display:flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:4px;margin-bottom:14px;overflow-x:auto}
-.tab{padding:7px 15px;border-radius:8px;font-size:.84rem;color:var(--ink-2);white-space:nowrap;transition:.12s}
+.tab{padding:7px 15px;border-radius:8px;font-size:.84rem;color:var(--ink-2);white-space:nowrap;transition:.12s;display:inline-flex;align-items:center}
 .tab:hover{color:var(--ink)}
 .tab.on{background:var(--primary-weak);color:var(--primary);font-weight:600}
+/* 页签数量徽章 */
+.tab .tab-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#eef0f5;color:var(--ink-2);font-size:.72rem;font-weight:600;font-variant-numeric:tabular-nums}
+.tab.on .tab-cnt{background:var(--primary);color:#fff}
+.tab .tab-cnt:empty{display:none}
 
 /* 表格 */
 .table-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:auto;box-shadow:var(--shadow)}
@@ -123,6 +151,9 @@ tbody tr:hover td{background:#f8f9ff}
 .modal h3{font-size:1.1rem;margin-bottom:18px;padding-right:30px}
 
 /* Dashboard */
+.dash-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:14px}
+@media(max-width:1080px){.dash-grid{grid-template-columns:1fr}}
+.chart-box{position:relative;height:280px}
 .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px}
 .stat-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;position:relative;overflow:hidden;transition:.18s;animation:fadeIn .3s ease backwards}
 .stat-card:nth-child(1){animation-delay:.02s}.stat-card:nth-child(2){animation-delay:.06s}
@@ -219,6 +250,14 @@ tbody tr:hover td{background:#f8f9ff}
 .kv{display:flex;font-size:.85rem;padding:6px 0;line-height:1.55}
 .kv .k{width:100px;color:var(--ink-3);flex-shrink:0}
 .kv .v{flex:1;word-break:break-all}
+/* 买家链接（订单列表/详情点击查看收货地址） */
+.buyer-link{color:var(--primary);cursor:pointer;border-bottom:1px dashed rgba(67,83,255,.45);padding-bottom:1px;transition:.15s}
+.buyer-link:hover{border-bottom-style:solid}
+/* 地址卡（买家收货地址弹窗） */
+.addr-block{background:var(--bg);border:1px solid var(--line-soft);border-radius:10px;padding:12px 14px;margin-bottom:10px;font-size:.85rem;line-height:1.7}
+.addr-block .a-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.addr-block .a-name{font-weight:700}
+.addr-block .a-detail{color:var(--ink-2)}
 .delivery-block{background:var(--accent-weak);border-radius:10px;padding:11px 14px;margin:6px 0;font-size:.83rem;line-height:1.7;word-break:break-all}
 
 /* Toast */
@@ -228,6 +267,24 @@ tbody tr:hover td{background:#f8f9ff}
 .toast.ok{background:var(--ok)}
 .empty{padding:50px 0;text-align:center;color:var(--ink-3)}
 .empty .e-icon{font-size:2.2rem;margin-bottom:10px;opacity:.4}
+
+/* 分页条 */
+.pager{display:flex;align-items:center;justify-content:center;gap:6px;padding:14px 0 4px;flex-wrap:wrap}
+.pager button{min-width:32px;height:32px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink-2);font-size:.82rem;transition:.12s}
+.pager button:hover:not(:disabled){border-color:var(--primary);color:var(--primary)}
+.pager button.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.pager button:disabled{opacity:.4;cursor:not-allowed}
+.pager .p-info{font-size:.78rem;color:var(--ink-3);margin:0 8px}
+/* 热销 TOP 行 */
+.top-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line-soft);font-size:.85rem}
+.top-row:last-of-type{border-bottom:none}
+.top-rank{width:26px;height:26px;border-radius:8px;background:var(--primary-weak);color:var(--primary);font-weight:700;font-size:.78rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.top-rank.r1{background:linear-gradient(135deg,#ffd43b,#e8940c);color:#fff}
+.top-rank.r2{background:#e9ecef;color:var(--ink-2)}
+.top-rank.r3{background:#ffe3d3;color:var(--price)}
+.top-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.top-meta{color:var(--ink-3);font-size:.76rem;flex-shrink:0}
+.top-gmv{color:var(--price);font-weight:600;flex-shrink:0;min-width:80px;text-align:right}
 </style>
 </head>
 <body>
@@ -240,6 +297,9 @@ tbody tr:hover td{background:#f8f9ff}
       <div><b>小傅商城 · 运营管理端</b><small>虚拟商品售卖平台 Console</small></div>
     </div>
     <h4>请使用运营账号登录</h4>
+    <div style="background:var(--warn-weak);border:1px solid #ffd8a8;border-radius:10px;padding:10px 14px;font-size:.78rem;color:var(--warn);line-height:1.7;margin-bottom:16px">
+      🛡️ 安全提示：初次部署的默认账号为 <b style="font-family:ui-monospace,monospace">admin / admin123</b>，登录后请立即在「账号管理」中修改密码。
+    </div>
     <div class="form-item"><label>用户名</label><input type="text" id="lgUsername" placeholder="管理员账号" onkeydown="if(event.key==='Enter')doLogin()"></div>
     <div class="form-item"><label>密码</label><input type="password" id="lgPassword" placeholder="密码" onkeydown="if(event.key==='Enter')doLogin()"></div>
     <button class="btn btn-pri btn-block" style="width:100%" id="lgBtn" onclick="doLogin()">登 录</button>
@@ -259,11 +319,14 @@ tbody tr:hover td{background:#f8f9ff}
       <div class="nav-item" data-p="files" onclick="switchPanel('files')"><span class="n-ico">🗂️</span>文件资产库</div>
       <div class="nav-item" data-p="product" onclick="switchPanel('product')"><span class="n-ico">🛍️</span>商品管理</div>
       <div class="nav-item" data-p="order" onclick="switchPanel('order')"><span class="n-ico">🧾</span>订单管理</div>
+      <div class="nav-item" data-p="address" onclick="switchPanel('address')"><span class="n-ico">📮</span>收货地址</div>
       <div class="nav-item" data-p="aftersale" onclick="switchPanel('aftersale')"><span class="n-ico">↩️</span>售后退款</div>
       <div class="nav-item" data-p="payment" onclick="switchPanel('payment')"><span class="n-ico">💳</span>支付补单</div>
+      <div class="nav-item" data-p="admins" onclick="switchPanel('admins')"><span class="n-ico">🔐</span>账号管理</div>
     </nav>
     <div class="side-foot">
       <div id="whoAmI" style="margin-bottom:6px">—</div>
+      <a onclick="openPwdModal()">修改密码</a>
       <a onclick="doLogout()">退出登录</a>
       <a onclick="location.href='../index.html'" style="color:var(--ink-3)">← 返回用户商城</a>
     </div>
@@ -273,12 +336,27 @@ tbody tr:hover td{background:#f8f9ff}
 
     <!-- dashboard -->
     <section class="panel on" id="panel-dashboard">
-      <div class="panel-head"><div><h2>经营概览</h2><div class="sub">最近 50 笔订单快照聚合 · 实时刷新</div></div>
+      <div class="panel-head"><div><h2>经营概览</h2><div class="sub">后端聚合统计 · GMV 为已支付订单实付口径</div></div>
         <button class="btn btn-line" onclick="loadDashboard()">↻ 刷新</button></div>
+      <div id="defaultPwdBanner" style="display:none;background:var(--warn-weak);border:1px solid #ffd8a8;border-radius:12px;padding:12px 16px;font-size:.84rem;color:var(--warn);margin-bottom:16px">
+        ⚠️ 当前账号仍在使用出厂默认密码，存在安全风险，建议立即 <a onclick="openPwdModal()" style="color:var(--primary);cursor:pointer;font-weight:600">修改密码</a>。
+      </div>
       <div class="stat-grid" id="statGrid"></div>
-      <div class="card">
-        <h3 style="font-size:.98rem;margin-bottom:14px">订单状态分布</h3>
-        <div id="distBox"></div>
+      <div class="dash-grid">
+        <div class="card">
+          <h3 style="font-size:.98rem;margin-bottom:4px">经营趋势（近 30 天）</h3>
+          <div class="form-tip" style="margin-bottom:12px">实付 GMV（左轴 · 元）与支付单量（右轴 · 单）</div>
+          <div class="chart-box"><canvas id="trendChart"></canvas></div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:.98rem;margin-bottom:4px">订单状态分布</h3>
+          <div class="form-tip" style="margin-bottom:12px">全量订单按当前状态统计</div>
+          <div class="chart-box"><canvas id="statusChart"></canvas></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3 style="font-size:.98rem;margin-bottom:12px">热销 SKU TOP 5 <span style="font-size:.74rem;font-weight:400;color:var(--ink-3)">（已支付口径 · 按件数）</span></h3>
+        <div id="topSkuBox"></div>
         <div class="quick-grid">
           <div class="quick-card" onclick="goUpload()"><div class="q-icon">上传</div>上传电子书</div>
           <div class="quick-card" onclick="goCreate()"><div class="q-icon">建品</div>创建新商品</div>
@@ -289,7 +367,7 @@ tbody tr:hover td{background:#f8f9ff}
     </section>
 
     <!-- files -->
-    <section class="panel" id="panel-files">
+    <section class="panel panel-list" id="panel-files">
       <div class="panel-head"><div><h2>文件资产库</h2><div class="sub">电子书等交付物上传后取得 fileNo，EMAIL 商品建品时引用；停用后不可再被新建商品引用</div></div></div>
       <div class="upload-zone" id="uploadZone">
         <div class="u-icon" style="font-family:var(--mono);font-weight:700;letter-spacing:2px">UPLOAD</div>
@@ -297,27 +375,44 @@ tbody tr:hover td{background:#f8f9ff}
         <div class="form-tip">支持 PDF / EPUB / ZIP 等交付物 · 单文件 ≤ 50MB · 上传后自动生成 fileNo（F 号段）</div>
         <input type="file" id="fileInput" style="display:none" onchange="uploadFile(this.files[0])">
       </div>
-      <div style="margin:20px 0 12px;display:flex;justify-content:space-between;align-items:center">
+      <div style="margin:16px 0 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <h3 style="font-size:.98rem">已上传文件 <span id="fileCount" style="font-size:.76rem;font-weight:400;color:var(--ink-3)"></span></h3>
-        <button class="btn btn-line btn-sm" onclick="loadFiles()">↻ 刷新</button>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input class="search-input" id="fileSearch" placeholder="搜索文件名 / fileNo…" style="width:210px" onkeydown="if(event.key==='Enter')state.filesPg.page=1,loadFiles()">
+          <button class="btn btn-line btn-sm" onclick="state.filesPg.page=1;loadFiles()">🔍 搜索</button>
+          <button class="btn btn-line btn-sm" onclick="loadFiles()">↻ 刷新</button>
+        </div>
       </div>
-      <div id="fileList"></div>
+      <div class="list-body"><div id="fileList"></div></div>
+      <div id="filePager" class="list-foot"></div>
     </section>
 
     <!-- product -->
-    <section class="panel" id="panel-product">
+    <section class="panel panel-list" id="panel-product">
       <div class="panel-head">
         <div><h2>商品管理</h2><div class="sub">建品定价 · 上下架运营 · <span id="scopeChip" style="color:var(--teal,#0ea5a4)"></span></div></div>
         <button class="btn btn-pri" onclick="goCreate()">＋ 创建商品</button>
       </div>
       <div class="toolbar">
-        <input class="search-input" id="prodSearch" placeholder="搜索商品名称…" oninput="renderProducts()">
+        <input class="search-input" id="prodSearch" placeholder="搜索商品名称，回车检索…" onkeydown="if(event.key==='Enter')state.prodPg.page=1,loadProducts()">
+        <button class="btn btn-line btn-sm" onclick="state.prodPg.page=1;loadProducts()">🔍 搜索</button>
+        <div class="range-bar" id="prodRange">
+          <button class="rg-chip on" data-r="" onclick="pickRange('prod','')">全部</button>
+          <button class="rg-chip" data-r="today" onclick="pickRange('prod','today')">今天</button>
+          <button class="rg-chip" data-r="yesterday" onclick="pickRange('prod','yesterday')">昨天</button>
+          <button class="rg-chip" data-r="week" onclick="pickRange('prod','week')">本周</button>
+          <button class="rg-chip" data-r="month" onclick="pickRange('prod','month')">本月</button>
+          <input type="date" class="range-date" id="prodBegin" onchange="customRange('prod')" title="开始日期">
+          <span class="rg-sep">~</span>
+          <input type="date" class="range-date" id="prodEnd" onchange="customRange('prod')" title="结束日期">
+        </div>
         <span style="font-size:.8rem;color:var(--ink-3)" id="prodCount"></span>
       </div>
-      <div class="table-wrap"><table>
+      <div class="list-body"><div class="table-wrap"><table>
         <thead><tr><th>商品</th><th>交付类型</th><th>渠道</th><th>价格区间</th><th>库存</th><th>销量</th><th>退款策略</th><th>状态</th><th>操作</th></tr></thead>
         <tbody id="prodTbody"></tbody>
-      </table></div>
+      </table></div></div>
+      <div id="prodPager" class="list-foot"></div>
     </section>
 
     <!-- create（标准整页建品表单） -->
@@ -351,26 +446,90 @@ tbody tr:hover td{background:#f8f9ff}
     </section>
 
     <!-- order -->
-    <section class="panel" id="panel-order">
-      <div class="panel-head"><div><h2>订单管理</h2><div class="sub">全量订单 · 手动补发兜底 · 渠道查单补态</div></div>
+    <section class="panel panel-list" id="panel-order">
+      <div class="panel-head"><div><h2>订单管理</h2><div class="sub">全量订单 · 点击买家可查看其收货地址 · 手动补发兜底 · 渠道查单补态</div></div>
         <button class="btn btn-line" onclick="loadOrders()">↻ 刷新</button></div>
       <div class="toolbar">
-        <input class="search-input" id="orderSearch" placeholder="搜索订单号 / 买家…" oninput="renderOrders()">
+        <input class="search-input" id="orderSearch" placeholder="搜索订单号 / 买家ID，回车检索…" onkeydown="if(event.key==='Enter')state.orderPg.page=1,loadOrders()">
+        <button class="btn btn-line btn-sm" onclick="state.orderPg.page=1;loadOrders()">🔍 搜索</button>
+        <div class="range-bar" id="orderRange">
+          <button class="rg-chip on" data-r="" onclick="pickRange('order','')">全部</button>
+          <button class="rg-chip" data-r="today" onclick="pickRange('order','today')">今天</button>
+          <button class="rg-chip" data-r="yesterday" onclick="pickRange('order','yesterday')">昨天</button>
+          <button class="rg-chip" data-r="week" onclick="pickRange('order','week')">本周</button>
+          <button class="rg-chip" data-r="month" onclick="pickRange('order','month')">本月</button>
+          <input type="date" class="range-date" id="orderBegin" onchange="customRange('order')" title="开始日期">
+          <span class="rg-sep">~</span>
+          <input type="date" class="range-date" id="orderEnd" onchange="customRange('order')" title="结束日期">
+        </div>
+        <span style="font-size:.8rem;color:var(--ink-3)" id="orderCount"></span>
       </div>
       <div class="tabs" id="orderTabs"></div>
-      <div class="table-wrap"><table>
+      <div class="list-body"><div class="table-wrap"><table>
         <thead><tr><th>订单号</th><th>买家</th><th>商品</th><th>交付</th><th>实付</th><th>状态</th><th>操作</th></tr></thead>
         <tbody id="orderTbody"></tbody>
-      </table></div>
+      </table></div></div>
+      <div id="orderPager" class="list-foot"></div>
+    </section>
+
+    <!-- address（管理端收货地址：全量分页 + 模糊搜索 + 按用户精确查询，只读） -->
+    <section class="panel panel-list" id="panel-address">
+      <div class="panel-head"><div><h2>收货地址</h2><div class="sub">全量地址分页（默认地址在前）· 支持按用户 ID / 收件人 / 电话 / 邮箱搜索 · 订单管理点击买家可直达</div></div>
+        <button class="btn btn-line" onclick="loadAdminAddresses()">↻ 刷新</button></div>
+      <div class="toolbar">
+        <input class="search-input" id="addrSearch" placeholder="搜索用户 ID / 收件人 / 电话 / 邮箱，回车检索…" onkeydown="if(event.key==='Enter')state.addrPg.page=1,loadAdminAddresses()">
+        <button class="btn btn-line btn-sm" onclick="state.addrPg.page=1;loadAdminAddresses()">🔍 搜索</button>
+        <span style="font-size:.8rem;color:var(--ink-3)" id="addrCount"></span>
+      </div>
+      <div class="list-body"><div class="table-wrap"><table>
+        <thead><tr><th>用户 ID</th><th>收件人</th><th>电话</th><th>所在地区</th><th>详细地址</th><th>邮箱</th><th>默认</th><th>更新时间</th></tr></thead>
+        <tbody id="addrTbody"></tbody>
+      </table></div></div>
+      <div id="addrPager" class="list-foot"></div>
     </section>
 
     <!-- aftersale -->
-    <section class="panel" id="panel-aftersale">
+    <section class="panel panel-list" id="panel-aftersale">
       <div class="panel-head"><div><h2>售后退款</h2><div class="sub">仅退款模型 · 渠道退款状态由回调推进终态<span id="aftAuditTip" style="color:var(--warn);font-weight:600"></span></div></div>
         <button class="btn btn-line" onclick="loadAftersales()">↻ 刷新</button></div>
-      <div class="table-wrap"><table>
+      <div class="toolbar">
+        <input class="search-input" id="aftSearch" placeholder="搜索售后单号 / 订单号，回车检索…" onkeydown="if(event.key==='Enter')state.aftPg.page=1,loadAftersales()">
+        <button class="btn btn-line btn-sm" onclick="state.aftPg.page=1;loadAftersales()">🔍 搜索</button>
+        <select class="search-input" id="aftStatusSel" style="width:150px" onchange="state.aftPg.page=1;loadAftersales()">
+          <option value="">全部状态</option>
+          <option value="5">待审核</option>
+          <option value="10">处理中</option>
+          <option value="15">退款中</option>
+          <option value="20">已退款</option>
+          <option value="30">退款失败</option>
+          <option value="40">已拒绝</option>
+        </select>
+        <div class="range-bar" id="aftRange">
+          <button class="rg-chip on" data-r="" onclick="pickRange('aft','')">全部</button>
+          <button class="rg-chip" data-r="today" onclick="pickRange('aft','today')">今天</button>
+          <button class="rg-chip" data-r="yesterday" onclick="pickRange('aft','yesterday')">昨天</button>
+          <button class="rg-chip" data-r="week" onclick="pickRange('aft','week')">本周</button>
+          <button class="rg-chip" data-r="month" onclick="pickRange('aft','month')">本月</button>
+          <input type="date" class="range-date" id="aftBegin" onchange="customRange('aft')" title="开始日期">
+          <span class="rg-sep">~</span>
+          <input type="date" class="range-date" id="aftEnd" onchange="customRange('aft')" title="结束日期">
+        </div>
+        <span style="font-size:.8rem;color:var(--ink-3)" id="aftCount"></span>
+      </div>
+      <div class="list-body"><div class="table-wrap"><table>
         <thead><tr><th>售后单号</th><th>订单号</th><th>买家</th><th>金额</th><th>原因</th><th>状态</th><th>操作</th></tr></thead>
         <tbody id="aftTbody"></tbody>
+      </table></div></div>
+      <div id="aftPager" class="list-foot"></div>
+    </section>
+
+    <!-- admins -->
+    <section class="panel" id="panel-admins">
+      <div class="panel-head"><div><h2>账号管理</h2><div class="sub">运营账号增删与密码管控 · 修改自己密码请用左侧「修改密码」</div></div>
+        <button class="btn btn-pri" onclick="openCreateAdmin()">＋ 新增账号</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>登录名</th><th>昵称</th><th>状态</th><th>密码安全</th><th>创建时间</th><th>操作</th></tr></thead>
+        <tbody id="adminTbody"></tbody>
       </table></div>
     </section>
 
@@ -438,8 +597,27 @@ tbody tr:hover td{background:#f8f9ff}
   </div>
 </div>
 
+<!-- ============ 修改自己密码 ============ -->
+<div class="mask" id="pwdMask">
+  <div class="modal" style="max-width:440px">
+    <button class="modal-close" onclick="closeModal('pwdMask')">✕</button>
+    <h3>修改密码</h3>
+    <div class="form-item"><label>原密码<span class="req">*</span></label><input type="password" id="pwdOld" placeholder="当前密码"></div>
+    <div class="form-item"><label>新密码<span class="req">*</span></label><input type="password" id="pwdNew" placeholder="6-32 位，勿与原密码相同"></div>
+    <div class="form-item"><label>确认新密码<span class="req">*</span></label><input type="password" id="pwdNew2" placeholder="再次输入新密码"></div>
+    <div class="form-tip" style="margin-bottom:14px">修改成功后当前登录会话立即失效，需要用新密码重新登录。</div>
+    <button class="btn btn-pri" style="width:100%" id="pwdBtn" onclick="changePwdDo()">确认修改</button>
+  </div>
+</div>
+
+<!-- ============ 新增/重置账号 ============ -->
+<div class="mask" id="adminMask">
+  <div class="modal" style="max-width:440px" id="adminModal"></div>
+</div>
+
 <div class="toast-box" id="toastBox"></div>
 
+<script src="../../lib/chart.umd.js"></script>
 <script>
 /* ================================================================
  * 小傅商城 · 运营管理端（单文件 SPA）
@@ -468,7 +646,12 @@ const AFT_STATUS = { '5':'待审核','0':'待处理','10':'处理中','15':'退�
 const AFT_CLS = { '5':'b-orange','0':'b-orange','10':'b-blue','15':'b-blue','20':'b-green','21':'b-red','22':'b-gray','30':'b-red','40':'b-gray' };
 const PAY_TYPES = { '0':'待支付','10':'支付成功','20':'已退款','30':'已关闭' };
 
-let state = { products:[], orders:[], orderTab:'all', files:[], aftersales:[], create:null, saleScope:null };
+let state = {
+  products:[], orders:[], orderTab:'all', files:[], aftersales:[], create:null, saleScope:null,
+  filesPg:{page:1,size:10,total:0}, prodPg:{page:1,size:10,total:0,begin:'',end:''},
+  orderPg:{page:1,size:15,total:0,begin:'',end:''}, aftPg:{page:1,size:10,total:0,begin:'',end:''}, addrPg:{page:1,size:10,total:0},
+  orderCounts:{}
+};
 
 /* ---------- 销售范围（一二级渠道值 + 交付类型白名单） ---------- */
 async function loadSaleScope() {
@@ -553,8 +736,12 @@ async function doLogin() {
     const d = await api('/api/v1/auth/admin-login', { method: 'POST', body: {
       username: $('lgUsername').value.trim(), password: $('lgPassword').value } });
     localStorage.setItem(TOKEN_KEY, d.accessToken);
-    localStorage.setItem(USER_KEY, JSON.stringify({ username: d.username, nickname: d.nickname }));
+    localStorage.setItem(USER_KEY, JSON.stringify({ username: d.username, nickname: d.nickname, defaultPassword: !!d.defaultPassword }));
     enterConsole();
+    if (d.defaultPassword) {
+      toast('当前仍在使用出厂默认密码，请尽快修改', 'err');
+      setTimeout(openPwdModal, 600);
+    }
   } catch (e) { toast(e.message, 'err'); }
   btn.disabled = false; btn.textContent = '登 录';
 }
@@ -568,6 +755,7 @@ function enterConsole() {
   $('layout').classList.add('on');
   const u = JSON.parse(localStorage.getItem(USER_KEY) || '{}');
   $('whoAmI').textContent = u.nickname || u.username || '';
+  $('defaultPwdBanner').style.display = u.defaultPassword ? 'block' : 'none';
   loadSaleScope();
   loadDashboard();
 }
@@ -583,50 +771,115 @@ function switchPanel(p) {
   if (p === 'files') loadFiles();
   if (p === 'product') loadProducts();
   if (p === 'order') loadOrders();
+  if (p === 'address') loadAdminAddresses();
   if (p === 'aftersale') loadAftersales();
+  if (p === 'admins') loadAdmins();
 }
 function goUpload() { switchPanel('files'); toast('上传电子书取得 fileNo 后，在「商品管理 → 创建商品」页中选择交付', 'ok'); }
 
-/* ---------- Dashboard ---------- */
+/* ---------- 通用分页条 ---------- */
+function renderPager(elId, pg, onPage) {
+  const el = $(elId);
+  if (!el) return;
+  const { page, size, total } = pg;
+  const pages = Math.max(Math.ceil(total / size), 1);
+  if (total <= 0) { el.innerHTML = ''; return; }
+  const nums = [];
+  const from = Math.max(1, Math.min(page - 2, pages - 4)), to = Math.min(pages, from + 4);
+  for (let i = from; i <= to; i++) nums.push(i);
+  el.innerHTML = `<div class="pager">
+    <button ${page <= 1 ? 'disabled' : ''} onclick="${onPage}(${page - 1})">‹</button>
+    ${from > 1 ? `<button onclick="${onPage}(1)">1</button><button disabled>…</button>` : ''}
+    ${nums.map(n => `<button class="${n === page ? 'on' : ''}" onclick="${onPage}(${n})">${n}</button>`).join('')}
+    ${to < pages ? `<button disabled>…</button><button onclick="${onPage}(${pages})">${pages}</button>` : ''}
+    <button ${page >= pages ? 'disabled' : ''} onclick="${onPage}(${page + 1})">›</button>
+    <span class="p-info">共 ${total} 条 · 第 ${page}/${pages} 页</span></div>`;
+}
+
+/* ---------- Dashboard（后端统计接口 + Chart.js） ---------- */
+let trendChart = null, statusChart = null;
+const STATUS_DIST_META = {
+  10:['待支付','#e8940c'], 20:['已支付','#4353ff'], 30:['已发货','#0ea5a4'],
+  40:['已完成','#2f9e44'], 50:['已取消','#9aa1b0'], 60:['已关闭','#c9cedb'], 70:['已退款','#d6336c']
+};
 async function loadDashboard() {
   try {
-    const [orders, aftersales] = await Promise.all([
-      api('/api/v1/trade/order/page-all?page=1&size=50'),
-      api('/api/v1/trade/aftersale/list-all?limit=50').catch(() => [])
-    ]);
-    state.orders = orders;
-    state.aftersales = aftersales || [];
-    const paid = ['PAID','DELIVERED','COMPLETED'];
-    const valid = orders.filter(o => !['CANCELED','CLOSED'].includes(o.status));
-    const gmv = valid.filter(o => paid.includes(o.status) || o.status === 'REFUNDED')
-                      .reduce((a, o) => a + (o.payPrice || 0), 0);
-    const cnt = k => orders.filter(o => o.status === k).length;
-    const waitPay = cnt('CREATED'), unpaid = orders.filter(o => paid.includes(o.status)).length;
+    const s = await api('/api/v1/trade/order/statistics/overview?days=30');
+    const t = s.statsTotal || {}, td = s.statsToday || {};
     $('statGrid').innerHTML = `
-      <div class="stat-card"><div class="s-label">实收金额（近50单）</div><div class="s-value stat-price">¥${fen2yuan(gmv)}</div></div>
-      <div class="stat-card"><div class="s-label">成交单量</div><div class="s-value">${unpaid + cnt('REFUNDED')}</div></div>
-      <div class="stat-card"><div class="s-label">待支付</div><div class="s-value" style="color:var(--warn)">${waitPay}</div></div>
-      <div class="stat-card"><div class="s-label">售后单</div><div class="s-value" style="color:var(--danger)">${(state.aftersales || []).length || '-'}</div></div>`;
-    const dist = [['CREATED','待支付','#e8940c'],['PAID','已支付','#4353ff'],['DELIVERED','已发货','#0ea5a4'],
-                  ['COMPLETED','已完成','#2f9e44'],['CANCELED','已取消','#9aa1b0'],['CLOSED','已关闭','#c9cedb'],['REFUNDED','已退款','#d6336c']];
-    const max = Math.max(...dist.map(([k]) => cnt(k)), 1);
-    $('distBox').innerHTML = dist.map(([k, n, c]) => `
-      <div class="dist-row"><span class="d-label">${n}</span>
-        <div class="d-bar"><i style="width:${Math.round(cnt(k) / max * 100)}%;background:${c}"></i></div>
-        <span class="d-num">${cnt(k)}</span></div>`).join('');
+      <div class="stat-card"><div class="s-label">今日实收 <span title="已支付订单实付口径">·支付口径</span></div><div class="s-value stat-price">¥${fen2yuan(td.todayGmv)}</div><div class="form-tip">今日支付 ${td.todayPayOrders || 0} 单 · 下单 ${td.todayOrders || 0} 单</div></div>
+      <div class="stat-card"><div class="s-label">今日下单</div><div class="s-value">${td.todayOrders || 0}</div></div>
+      <div class="stat-card"><div class="s-label">累计实收 GMV</div><div class="s-value stat-price">¥${fen2yuan(t.totalGmv)}</div><div class="form-tip">累计支付 ${(t.payOrders || 0)} 单</div></div>
+      <div class="stat-card"><div class="s-label">累计订单</div><div class="s-value">${t.totalOrders || 0}</div></div>
+      <div class="stat-card"><div class="s-label">注册用户</div><div class="s-value">${s.userCount || 0}</div></div>
+      <div class="stat-card"><div class="s-label">商品数</div><div class="s-value">${s.productCount || 0}</div></div>`;
+
+    /* 折线：GMV（左轴，元）+ 支付单量（右轴）+ 下单量 */
+    const daily = s.daily || [];
+    const labels = daily.map(d => d.date.slice(5)); // MM-DD
+    const gmvData = daily.map(d => +(d.gmv / 100).toFixed(2));
+    const payData = daily.map(d => d.payOrders);
+    const createdData = daily.map(d => d.createdOrders);
+    if (trendChart) trendChart.destroy();
+    trendChart = new Chart($('trendChart'), {
+      data: {
+        labels,
+        datasets: [
+          { type:'line', label:'实收 GMV（元）', data:gmvData, borderColor:'#e8590c', backgroundColor:'rgba(232,89,12,.08)',
+            yAxisID:'y', fill:true, tension:.35, borderWidth:2, pointRadius:2, pointHoverRadius:4 },
+          { type:'line', label:'支付单量', data:payData, borderColor:'#4353ff', backgroundColor:'rgba(67,83,255,.06)',
+            yAxisID:'y1', fill:true, tension:.35, borderWidth:2, pointRadius:2, pointHoverRadius:4 },
+          { type:'bar', label:'下单量', data:createdData, backgroundColor:'rgba(14,165,164,.35)', yAxisID:'y1', barPercentage:.55, categoryPercentage:.6 }
+        ]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
+        plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10, boxHeight:10, font:{ size:11 } } } },
+        scales:{
+          x:{ grid:{ display:false }, ticks:{ font:{ size:10 }, maxRotation:0, autoSkip:true, maxTicksLimit:16 } },
+          y:{ position:'left', beginAtZero:true, grid:{ color:'#f0f2f7' }, ticks:{ font:{ size:10 } } },
+          y1:{ position:'right', beginAtZero:true, grid:{ drawOnChartArea:false }, ticks:{ font:{ size:10 }, precision:0 } }
+        }
+      }
+    });
+
+    /* 环形：状态分布 */
+    const dist = (s.statusDist || []).map(r => {
+      const meta = STATUS_DIST_META[Number(r.status)] || [String(r.status), '#9aa1b0'];
+      return { label: meta[0], value: Number(r.cnt), color: meta[1] };
+    });
+    if (statusChart) statusChart.destroy();
+    statusChart = new Chart($('statusChart'), {
+      type:'doughnut',
+      data:{ labels:dist.map(d => d.label), datasets:[{ data:dist.map(d => d.value), backgroundColor:dist.map(d => d.color), borderWidth:2, borderColor:'#fff' }] },
+      options:{ responsive:true, maintainAspectRatio:false, cutout:'62%',
+        plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10, boxHeight:10, font:{ size:11 } } } } }
+    });
+
+    /* 热销 TOP 5 */
+    const top = s.topSku || [];
+    $('topSkuBox').innerHTML = top.length ? top.map((r, i) => `
+      <div class="top-row"><span class="top-rank r${i + 1}">${i + 1}</span>
+        <span class="top-name" title="${esc(r.skuName)}">${esc(r.skuName)}</span>
+        <span class="top-meta">${r.cnt} 件</span>
+        <span class="top-gmv">¥${fen2yuan(r.gmv)}</span></div>`).join('')
+      : '<div class="form-tip">暂无成交数据</div>';
   } catch (e) {
     $('statGrid').innerHTML = `<div class="card" style="grid-column:1/-1"><div class="empty"><p>${esc(e.message)}</p></div></div>`;
   }
 }
 
-/* ---------- 文件资产库 ---------- */
+/* ---------- 文件资产库（后端分页 + 搜索） ---------- */
 async function loadFiles() {
+  const pg = state.filesPg;
   $('fileList').innerHTML = `<div class="empty"><p>加载中…</p></div>`;
   try {
-    const list = await api('/api/v1/product/file/list?page=1&size=100');
-    state.files = list || [];
+    const kw = encodeURIComponent(($('fileSearch').value || '').trim());
+    const r = await api(`/api/v1/product/file/list?page=${pg.page}&size=${pg.size}&keyword=${kw}`);
+    pg.total = r.total || 0;
+    state.files = r.list || [];
     const enabledCnt = state.files.filter(f => f.status === 'ENABLE').length;
-    $('fileCount').textContent = `共 ${state.files.length} 个（可用 ${enabledCnt}）`;
+    $('fileCount').textContent = `共 ${pg.total} 个 · 本页可用 ${enabledCnt}`;
     $('fileList').innerHTML = state.files.length ? state.files.map(f => {
       const on = f.status === 'ENABLE';
       return `
@@ -644,8 +897,10 @@ async function loadFiles() {
         </div>
       </div>`;
     }).join('') : `<div class="empty"><div class="e-icon">📁</div><p>暂无文件，先上传一个电子书试试</p></div>`;
+    renderPager('filePager', pg, 'gotoFilePage');
   } catch (e) { $('fileList').innerHTML = `<div class="empty"><p>${esc(e.message)}</p></div>`; }
 }
+function gotoFilePage(p) { state.filesPg.page = Math.max(1, p); loadFiles(); }
 function copyFno(no) {
   navigator.clipboard.writeText(no).then(() => toast('已复制 ' + no, 'ok'), () => toast('复制失败', 'err'));
 }
@@ -704,17 +959,60 @@ zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add(
 zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
 zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag'); uploadFile(e.dataTransfer.files[0]); });
 
-/* ---------- 商品管理 ---------- */
+/* ---------- 时间范围快捷查询（商品/订单/售后通用：今天/昨天/本周/本月 + 自定义区间） ---------- */
+function fmtDate(d) {
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function rangeDates(r) {
+  const now = new Date(), y = new Date(now); y.setDate(y.getDate() - 1);
+  if (r === 'today') return [fmtDate(now), fmtDate(now)];
+  if (r === 'yesterday') return [fmtDate(y), fmtDate(y)];
+  if (r === 'week') { // 周一为一周起点
+    const d = new Date(now); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return [fmtDate(d), fmtDate(now)];
+  }
+  if (r === 'month') return [fmtDate(new Date(now.getFullYear(), now.getMonth(), 1)), fmtDate(now)];
+  return ['', ''];
+}
+function pickRange(scope, r) {
+  const [b, e] = rangeDates(r);
+  $(scope + 'Begin').value = b; $(scope + 'End').value = e; // 日期输入框回显当前范围
+  applyRange(scope, b, e);
+  document.querySelectorAll(`#${scope}Range .rg-chip`).forEach(c => c.classList.toggle('on', c.dataset.r === r));
+}
+function customRange(scope) {
+  let b = $(scope + 'Begin').value || '', e = $(scope + 'End').value || '';
+  if (b && e && b > e) { // 起止颠倒自动交换
+    $(scope + 'Begin').value = e; $(scope + 'End').value = b;
+    [b, e] = [e, b];
+  }
+  applyRange(scope, b, e);
+  document.querySelectorAll(`#${scope}Range .rg-chip`).forEach(c => c.classList.remove('on'));
+}
+function applyRange(scope, b, e) {
+  const pg = state[scope + 'Pg'];
+  pg.begin = b; pg.end = e; pg.page = 1;
+  ({ prod: loadProducts, order: loadOrders, aft: loadAftersales })[scope]();
+}
+
+/* ---------- 商品管理（后端分页 + 搜索） ---------- */
 async function loadProducts() {
+  const pg = state.prodPg;
   try {
-    state.products = await api('/api/v1/product/page?page=1&size=100&all=true');
+    const kw = encodeURIComponent(($('prodSearch').value || '').trim());
+    const tm = (pg.begin ? `&beginTime=${pg.begin}` : '') + (pg.end ? `&endTime=${pg.end}` : '');
+    const r = await api(`/api/v1/product/page?page=${pg.page}&size=${pg.size}&all=true&keyword=${kw}${tm}`);
+    pg.total = await api(`/api/v1/product/page-total?all=true&keyword=${kw}${tm}`);
+    state.products = r || [];
     renderProducts();
+    renderPager('prodPager', pg, 'gotoProdPage');
   } catch (e) { $('prodTbody').innerHTML = `<tr><td colspan="9"><div class="empty"><p>${esc(e.message)}</p></div></td></tr>`; }
 }
+function gotoProdPage(p) { state.prodPg.page = Math.max(1, p); loadProducts(); }
 function renderProducts() {
-  const kw = ($('prodSearch').value || '').toLowerCase();
-  const list = state.products.filter(p => !kw || (p.productName || '').toLowerCase().includes(kw));
-  $('prodCount').textContent = `共 ${list.length} 个商品（含下架）`;
+  const list = state.products;
+  $('prodCount').textContent = `共 ${state.prodPg.total} 个商品（含下架）`;
   $('prodTbody').innerHTML = list.length ? list.map(p => {
     const m = DELIVERY_META[p.deliveryType] || {};
     const prices = (p.skus || []).map(s => s.price || 0);
@@ -817,8 +1115,10 @@ async function saveRefundConfig() {
 /* ---------- 创建商品（整页标准表单） ---------- */
 function newSku() { return { skuName:'', priceYuan:'', marketPriceYuan:'', stock:100, fileNo:'', fileManual:false }; }
 async function goCreate() {
-  // 电子书建品需下拉选择交付物文件：预载资产库；并按销售范围裁剪可建类型
-  if (!state.files.length) { await loadFiles().catch(() => {}); }
+  // 电子书建品需下拉选择交付物文件：预载资产库（建品下拉需全量可用文件，走大页一次性拉取）
+  if (!state.files.length) {
+    try { const r = await api('/api/v1/product/file/list?page=1&size=100'); state.files = r.list || []; } catch (_) {}
+  }
   if (!state.saleScope) { await loadSaleScope(); }
   const allowed = allowedDeliveryTypes();
   const c = state.create || { name:'', desc:'', outNo:'', apiUrl:'', appId:'', appToken:'', skus:[], refundable:true, refundDays:7, refundMode:'auto' };
@@ -1004,23 +1304,57 @@ async function createSubmit() {
   } catch (e) { toast(e.message, 'err'); btn.disabled = false; btn.textContent = '发布商品'; }
 }
 
-/* ---------- 订单管理 ---------- */
+/* ---------- 订单管理（后端分页 + 搜索 + 状态页签过滤 + 页签数量） ---------- */
+const TAB_STATUS_CODE = { CREATED:'10', PAID:'20', DELIVERED:'30', COMPLETED:'40', CANCELED:'50', CLOSED:'60', REFUNDED:'70' };
 function renderOrderTabs() {
   const tabs = [['all','全部'],['CREATED','待支付'],['PAID','已支付'],['DELIVERED','已发货'],['COMPLETED','已完成'],['CANCELED','已取消'],['CLOSED','已关闭'],['REFUNDED','已退款']];
-  $('orderTabs').innerHTML = tabs.map(([k, n]) =>
-    `<button class="tab${state.orderTab === k ? ' on' : ''}" onclick="state.orderTab='${k}';renderOrders()">${n}</button>`).join('');
+  const c = state.orderCounts || {};
+  $('orderTabs').innerHTML = tabs.map(([k, n]) => {
+    const cnt = c[k];
+    return `<button class="tab${state.orderTab === k ? ' on' : ''}" onclick="state.orderTab='${k}';state.orderPg.page=1;loadOrders()">${n}${cnt != null ? `<span class="tab-cnt">${cnt}</span>` : ''}</button>`;
+  }).join('');
+}
+/* 页签数量：status-counts 按当前时间范围过滤（与列表口径一致；并行拉取，失败静默不影响列表） */
+async function loadOrderCounts() {
+  const pg = state.orderPg;
+  try {
+    const tm = (pg.begin ? `&beginTime=${pg.begin}` : '') + (pg.end ? `&endTime=${pg.end}` : '');
+    const rows = await api(`/api/v1/trade/order/status-counts?1=1${tm}`);
+    const map = {};
+    let all = 0;
+    (rows || []).forEach(r => {
+      const n = Number(r.cnt) || 0;
+      all += n;
+      const key = Object.keys(TAB_STATUS_CODE).find(k => TAB_STATUS_CODE[k] === String(Number(r.status)));
+      if (key) map[key] = n;
+    });
+    map.all = all;
+    state.orderCounts = map;
+  } catch (_) { /* 数量徽章非关键数据 */ }
+  renderOrderTabs();
 }
 async function loadOrders() {
+  const pg = state.orderPg;
   $('orderTbody').innerHTML = `<tr><td colspan="7"><div class="empty"><p>加载中…</p></div></td></tr>`;
   try {
-    state.orders = await api('/api/v1/trade/order/page-all?page=1&size=50');
-    renderOrderTabs(); renderOrders();
+    const kw = encodeURIComponent(($('orderSearch').value || '').trim());
+    const st = state.orderTab === 'all' ? '' : state.orderTab;
+    const tm = (pg.begin ? `&beginTime=${pg.begin}` : '') + (pg.end ? `&endTime=${pg.end}` : '');
+    /* 状态页签走后端精确过滤（不再前端截取当前页），数量徽章并行刷新 */
+    const [r] = await Promise.all([
+      api(`/api/v1/trade/order/page-all?page=${pg.page}&size=${pg.size}&keyword=${kw}${st ? '&status=' + st : ''}${tm}`),
+      loadOrderCounts()
+    ]);
+    pg.total = r.total || 0;
+    state.orders = r.list || [];
+    $('orderCount').textContent = `共 ${pg.total} 单`;
+    renderOrders();
+    renderPager('orderPager', pg, 'gotoOrderPage');
   } catch (e) { $('orderTbody').innerHTML = `<tr><td colspan="7"><div class="empty"><p>${esc(e.message)}</p></div></td></tr>`; }
 }
+function gotoOrderPage(p) { state.orderPg.page = Math.max(1, p); loadOrders(); }
 function renderOrders() {
-  const kw = ($('orderSearch').value || '').toLowerCase();
-  const list = state.orders.filter(o => (state.orderTab === 'all' || o.status === state.orderTab)
-    && (!kw || (o.orderNo || '').toLowerCase().includes(kw) || (o.userId || '').toLowerCase().includes(kw)));
+  const list = state.orders;
   $('orderTbody').innerHTML = list.length ? list.map(o => {
     const st = ORDER_STATUS[o.status] || { text: o.status, cls: 'b-gray' };
     const items = o.items || [];
@@ -1028,12 +1362,14 @@ function renderOrders() {
     const acts = [`<button class="btn btn-line btn-sm" onclick='viewOrder(${JSON.stringify(JSON.stringify(o))})'>详情</button>`];
     if (['PAID','DELIVERED'].includes(o.status)) acts.push(`<button class="btn btn-line btn-sm" onclick="redeliver('${o.orderNo}')">补发</button>`);
     if (o.status === 'CREATED') acts.push(`<button class="btn btn-line btn-sm" onclick="queryPay('${o.orderNo}','${o.payChannelCode || 'ltzf'}')">查单补态</button>`);
+    const prods = [...new Set(items.map(i => i.productName).filter(Boolean))];
+    const skuNames = items.map(i => i.skuName).filter(Boolean);
     return `<tr>
       <td><div style="font-family:ui-monospace,monospace;font-size:.78rem">${esc(o.orderNo)}</div>
           <div style="font-size:.72rem;color:var(--ink-3);margin-top:2px">${fmtTime(o.createTime)}</div></td>
-      <td style="font-size:.78rem">${esc(o.userId || '-')}</td>
-      <td><div class="ellipsis">${esc(items.map(i => i.skuName).join(' / ') || '-')}</div>
-          <div style="font-size:.72rem;color:var(--ink-3)">×${items.reduce((a, i) => a + (i.count || 0), 0) || o.productCount || 1}</div></td>
+      <td style="font-size:.78rem"><span class="buyer-link" onclick="viewBuyerAddresses('${esc(o.userId)}')" title="点击查看该买家收货地址">${esc(o.userId || '-')}</span></td>
+      <td><div class="ellipsis" title="${esc(prods.join(' / '))}">${esc(prods.join(' / ') || skuNames.join(' / ') || '-')}</div>
+          <div style="font-size:.72rem;color:var(--ink-3);margin-top:2px">${esc(skuNames.join(' / '))}${skuNames.length ? ' · ' : ''}×${items.reduce((a, i) => a + (i.count || 0), 0) || o.productCount || 1}</div></td>
       <td><span class="badge b-teal">${m.icon || ''} ${esc(m.label || o.deliveryType || '-')}</span></td>
       <td style="color:var(--price);font-weight:600">¥${fen2yuan(o.payPrice)}</td>
       <td><span class="badge ${st.cls}">${st.text}</span></td>
@@ -1051,7 +1387,7 @@ function viewOrder(json) {
     <button class="modal-close" onclick="closeModal('orderDetailMask')">✕</button>
     <h3>订单详情 <span class="badge ${st.cls}">${st.text}</span></h3>
     ${kv('订单号', `<span style="font-family:ui-monospace,monospace">${esc(o.orderNo)}</span>`)}
-    ${kv('买家', esc(o.userId || '-'))}${kv('下单时间', fmtTime(o.createTime))}${kv('支付时间', fmtTime(o.payTime))}
+    ${kv('买家', `<span class="buyer-link" onclick="viewBuyerAddresses('${esc(o.userId)}')" title="点击查看该买家收货地址">${esc(o.userId || '-')}</span>`)}${kv('下单时间', fmtTime(o.createTime))}${kv('支付时间', fmtTime(o.payTime))}
     ${kv('支付渠道', esc(o.payChannelCode || '-'))}${kv('实付', '<b style="color:var(--price)">¥' + fen2yuan(o.payPrice) + '</b>')}
     ${o.couponAmount ? kv('券抵扣', '-¥' + fen2yuan(o.couponAmount)) : ''}
     ${kv('交付方式', esc((DELIVERY_META[o.deliveryType] || {}).label || o.deliveryType))}
@@ -1059,7 +1395,7 @@ function viewOrder(json) {
     ${o.receiverName ? kv('收货信息', esc(o.receiverName) + ' ' + esc(o.receiverPhone || '') + '<br>' + esc(o.receiverAddress || '')) : ''}
     <div style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px">
       <h4 style="font-size:.88rem;color:var(--ink-2);margin-bottom:6px">商品清单</h4>
-      ${(o.items || []).map(i => kv(esc(i.skuName) + ' × ' + i.count, '¥' + fen2yuan(i.payPrice))).join('')}
+      ${(o.items || []).map(i => `<div class="kv"><span class="k">${esc(i.productName || '商品')}</span><span class="v">${esc(i.skuName || '-')} × ${i.count} · <b style="color:var(--price)">¥${fen2yuan(i.payPrice)}</b></span></div>`).join('')}
     </div>
     <div style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px">
       <h4 style="font-size:.88rem;color:var(--ink-2);margin-bottom:6px">交付记录</h4>${deliveries}
@@ -1093,12 +1429,77 @@ async function trackOrder(orderNo) {
   } catch (e) { toast(e.message, 'err'); }
 }
 
-/* ---------- 售后 ---------- */
-async function loadAftersales() {
+/* ---------- 收货地址（管理端：全量分页 + 模糊搜索 + 按用户精确查询，只读） ---------- */
+function addrRowHtml(a) {
+  const region = [a.province, a.city, a.region].filter(Boolean).join(' ');
+  return `<tr>
+    <td style="font-size:.78rem"><span class="buyer-link" onclick="viewBuyerAddresses('${esc(a.userId)}')" title="仅看该买家的地址">${esc(a.userId || '-')}</span></td>
+    <td><b>${esc(a.receiver || '-')}</b></td>
+    <td style="font-size:.78rem">${esc(a.phone || '-')}</td>
+    <td style="font-size:.78rem">${esc(region || '-')}</td>
+    <td><div class="ellipsis" style="max-width:260px" title="${esc(a.detailAddress || '')}">${esc(a.detailAddress || '-')}</div></td>
+    <td style="font-size:.78rem">${esc(a.email || '-')}</td>
+    <td>${a.isDefault ? '<span class="badge b-blue">默认</span>' : ''}</td>
+    <td style="font-size:.72rem;color:var(--ink-3)">${fmtTime(a.createTime || a.updateTime)}</td></tr>`;
+}
+async function loadAdminAddresses() {
+  const pg = state.addrPg;
+  $('addrTbody').innerHTML = `<tr><td colspan="8"><div class="empty"><p>加载中…</p></div></td></tr>`;
   try {
-    state.aftersales = await api('/api/v1/trade/aftersale/list-all?limit=50');
+    const kw = encodeURIComponent(($('addrSearch').value || '').trim());
+    const r = await api(`/api/v1/trade/address/admin-list?page=${pg.page}&size=${pg.size}&keyword=${kw}`);
+    pg.total = r.total || 0;
+    const list = r.list || [];
+    $('addrCount').textContent = `共 ${pg.total} 条`;
+    $('addrTbody').innerHTML = list.length ? list.map(addrRowHtml).join('')
+      : `<tr><td colspan="8"><div class="empty"><p>没有匹配的收货地址</p></div></td></tr>`;
+    renderPager('addrPager', pg, 'gotoAddrPage');
+  } catch (e) {
+    $('addrTbody').innerHTML = `<tr><td colspan="8"><div class="empty"><p>${esc(e.message)}</p></div></td></tr>`;
+    $('addrPager').innerHTML = '';
+  }
+}
+function gotoAddrPage(p) { state.addrPg.page = Math.max(1, p); loadAdminAddresses(); }
+/* 订单/售后列表点击买家：弹窗展示该买家全部收货地址（userId 精确查询，默认地址置顶标注） */
+async function viewBuyerAddresses(userId) {
+  if (!userId) return;
+  openModal('orderDetailMask');
+  $('orderDetailModal').innerHTML = `
+    <button class="modal-close" onclick="closeModal('orderDetailMask')">✕</button>
+    <h3>买家收货地址</h3>
+    <div class="form-tip" style="margin-bottom:14px">用户 ID：<b style="font-family:ui-monospace,monospace;color:var(--ink)">${esc(userId)}</b> · 默认地址置顶</div>
+    <div id="buyerAddrBox"><div class="empty"><p>加载中…</p></div></div>`;
+  try {
+    const r = await api(`/api/v1/trade/address/admin-list?page=1&size=50&userId=${encodeURIComponent(userId)}`);
+    const list = r.list || [];
+    const sorted = [...list].sort((x, y) => (y.isDefault ? 1 : 0) - (x.isDefault ? 1 : 0));
+    $('buyerAddrBox').innerHTML = sorted.length ? sorted.map(a => {
+      const region = [a.province, a.city, a.region].filter(Boolean).join(' ');
+      return `<div class="addr-block">
+        <div class="a-top"><span class="a-name">${esc(a.receiver || '-')}</span>
+          <span style="font-family:ui-monospace,monospace;font-size:.78rem;color:var(--ink-2)">${esc(a.phone || '')}</span>
+          ${a.isDefault ? '<span class="badge b-blue">默认</span>' : ''}
+          ${a.email ? `<span class="badge b-teal" style="margin-left:auto">📧 ${esc(a.email)}</span>` : ''}</div>
+        <div class="a-detail">${esc([region, a.detailAddress].filter(Boolean).join(' ') || '-')}</div></div>`;
+    }).join('') : `<div class="empty"><div class="e-icon">📮</div><p>该买家暂无收货地址</p></div>`;
+  } catch (e) {
+    $('buyerAddrBox').innerHTML = `<div class="empty"><p>${esc(e.message)}</p></div>`;
+  }
+}
+
+/* ---------- 售后（后端分页 + 搜索 + 状态过滤） ---------- */
+async function loadAftersales() {
+  const pg = state.aftPg;
+  try {
+    const kw = encodeURIComponent(($('aftSearch').value || '').trim());
+    const st = $('aftStatusSel').value || '';
+    const tm = (pg.begin ? `&beginTime=${pg.begin}` : '') + (pg.end ? `&endTime=${pg.end}` : '');
+    const r = await api(`/api/v1/trade/aftersale/list-all?page=${pg.page}&size=${pg.size}&keyword=${kw}${st ? '&status=' + st : ''}${tm}`);
+    pg.total = r.total || 0;
+    state.aftersales = r.list || [];
     const auditCnt = state.aftersales.filter(a => Number(a.status) === 5).length;
-    $('aftAuditTip').textContent = auditCnt ? `（${auditCnt} 笔待审核）` : '';
+    $('aftAuditTip').textContent = (!st && auditCnt) ? `（本页 ${auditCnt} 笔待审核）` : '';
+    $('aftCount').textContent = `共 ${pg.total} 笔`;
     $('aftTbody').innerHTML = state.aftersales.length ? state.aftersales.map(a => {
       const st = AFT_STATUS[String(a.status)] || a.status;
       const acts = [`<button class="btn btn-line btn-sm" onclick='viewAftersale(${JSON.stringify(JSON.stringify(a))})'>详情</button>`];
@@ -1109,14 +1510,16 @@ async function loadAftersales() {
       return `<tr>
         <td style="font-family:ui-monospace,monospace;font-size:.78rem">${esc(a.afterSaleNo)}</td>
         <td style="font-family:ui-monospace,monospace;font-size:.78rem">${esc(a.orderNo)}</td>
-        <td style="font-size:.78rem">${esc(a.userId || '-')}</td>
+        <td style="font-size:.78rem"><span class="buyer-link" onclick="viewBuyerAddresses('${esc(a.userId)}')" title="点击查看该买家收货地址">${esc(a.userId || '-')}</span></td>
         <td style="color:var(--price);font-weight:600">¥${fen2yuan(a.refundAmount)}</td>
         <td><div class="ellipsis" title="${esc(a.reason || '')}">${esc(a.reason || '-')}</div></td>
         <td><span class="badge ${AFT_CLS[String(a.status)] || 'b-gray'}">${esc(st)}${a.failReason ? ' · ' + esc(a.failReason) : ''}</span></td>
         <td><div style="display:flex;gap:6px;flex-wrap:wrap">${acts.join('')}</div></td></tr>`;
     }).join('') : `<tr><td colspan="7"><div class="empty"><p>暂无售后单</p></div></td></tr>`;
+    renderPager('aftPager', pg, 'gotoAftPage');
   } catch (e) { $('aftTbody').innerHTML = `<tr><td colspan="7"><div class="empty"><p>${esc(e.message)}</p></div></td></tr>`; }
 }
+function gotoAftPage(p) { state.aftPg.page = Math.max(1, p); loadAftersales(); }
 /* 审批通过：待审核售后单发起渠道退款（原路退回） */
 async function approveAftersale(afterSaleNo) {
   if (!confirm('确认同意退款 ' + afterSaleNo + '？通过后将立即按原支付渠道发起退款。')) return;
@@ -1150,9 +1553,96 @@ function viewAftersale(json) {
   openModal('aftDetailMask');
 }
 
+/* ---------- 账号管理 ---------- */
+let admins = [];
+async function loadAdmins() {
+  try {
+    admins = await api('/api/v1/auth/admin-list');
+    const me = (JSON.parse(localStorage.getItem(USER_KEY) || '{}')).username;
+    const enabledCnt = admins.filter(a => a.status === 'ENABLE').length;
+    $('adminTbody').innerHTML = admins.length ? admins.map(a => {
+      const isMe = a.username === me;
+      const on = a.status === 'ENABLE';
+      return `<tr>
+        <td><b>${esc(a.username)}</b>${isMe ? ' <span class="badge b-blue">当前账号</span>' : ''}</td>
+        <td>${esc(a.nickname || '-')}</td>
+        <td><span class="badge ${on ? 'b-green' : 'b-gray'}">${on ? '启用' : '停用'}</span></td>
+        <td>${a.defaultPassword ? '<span class="badge b-red">默认密码（需修改）</span>' : '<span class="badge b-green">已自定义</span>'}</td>
+        <td style="font-size:.78rem;color:var(--ink-3)">${fmtTime(a.createTime)}</td>
+        <td><div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-line btn-sm" onclick="openPwdModal()">改我的密码</button>
+          <button class="btn btn-line btn-sm" onclick="resetAdminPwd('${esc(a.username)}')">重置此号密码</button>
+          ${!isMe ? `<button class="btn ${on ? 'btn-danger' : 'btn-line'} btn-sm" onclick="toggleAdmin('${esc(a.username)}', ${on ? "'DISABLE'" : "'ENABLE'"})">${on ? '停用' : '启用'}</button>` : ''}
+        </div></td></tr>`;
+    }).join('') : `<tr><td colspan="6"><div class="empty"><p>暂无账号</p></div></td></tr>`;
+  } catch (e) { $('adminTbody').innerHTML = `<tr><td colspan="6"><div class="empty"><p>${esc(e.message)}</p></div></td></tr>`; }
+}
+function openCreateAdmin() {
+  $('adminModal').innerHTML = `
+    <button class="modal-close" onclick="closeModal('adminMask')">✕</button>
+    <h3>新增管理账号</h3>
+    <div class="form-item"><label>登录名<span class="req">*</span></label>
+      <input type="text" id="adUsername" placeholder="3-32 位字母/数字/下划线/中划线"></div>
+    <div class="form-item"><label>昵称</label><input type="text" id="adNickname" placeholder="选填，默认同登录名"></div>
+    <div class="form-item"><label>初始密码<span class="req">*</span></label><input type="text" id="adPassword" placeholder="6-32 位">
+      <div class="form-tip">创建后请提醒该账号首次登录时自行修改密码</div></div>
+    <button class="btn btn-pri" style="width:100%" id="adBtn" onclick="createAdminDo()">创建账号</button>`;
+  openModal('adminMask');
+}
+async function createAdminDo() {
+  const username = $('adUsername').value.trim(), password = $('adPassword').value, nickname = $('adNickname').value.trim();
+  if (!username || !password) return toast('请填写登录名与初始密码', 'err');
+  const btn = $('adBtn');
+  btn.disabled = true; btn.textContent = '创建中…';
+  try {
+    await api('/api/v1/auth/admin-create', { method: 'POST', body: { username, password, nickname: nickname || null } });
+    toast('账号已创建：' + username, 'ok');
+    closeModal('adminMask');
+    loadAdmins();
+  } catch (e) { toast(e.message, 'err'); }
+  btn.disabled = false; btn.textContent = '创建账号';
+}
+async function toggleAdmin(username, status) {
+  if (status === 'DISABLE' && !confirm('确认停用账号 ' + username + '？其登录会话将在 2 小时内自然过期（无即时踢下线能力）。')) return;
+  try {
+    await api('/api/v1/auth/admin-status', { method: 'POST', body: { username, status } });
+    toast(status === 'ENABLE' ? '已启用' : '已停用', 'ok');
+    loadAdmins();
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function resetAdminPwd(username) {
+  if (!confirm('确认重置 ' + username + ' 的密码？系统将生成随机安全密码（展示一次，请立即转交该账号）。')) return;
+  try {
+    const newPwd = await api('/api/v1/auth/admin-reset', { method: 'POST', body: { username } });
+    alert('账号 ' + username + ' 密码已重置为：\n\n' + newPwd + '\n\n（仅展示一次，请立即转交并提醒其登录后修改）');
+    loadAdmins();
+  } catch (e) { toast(e.message, 'err'); }
+}
+/* 修改自己的密码（会话失效需重登） */
+function openPwdModal() {
+  if (!$('layout').classList.contains('on')) return;
+  $('pwdOld').value = ''; $('pwdNew').value = ''; $('pwdNew2').value = '';
+  openModal('pwdMask');
+}
+async function changePwdDo() {
+  const oldPassword = $('pwdOld').value, newPassword = $('pwdNew').value;
+  if (!oldPassword || !newPassword) return toast('请填写原密码与新密码', 'err');
+  if (newPassword.length < 6 || newPassword.length > 32) return toast('新密码需 6-32 位', 'err');
+  if (newPassword !== $('pwdNew2').value) return toast('两次输入的新密码不一致', 'err');
+  if (newPassword === oldPassword) return toast('新密码不能与原密码相同', 'err');
+  const btn = $('pwdBtn');
+  btn.disabled = true; btn.textContent = '提交中…';
+  try {
+    await api('/api/v1/auth/admin-password', { method: 'POST', body: { oldPassword, newPassword } });
+    closeModal('pwdMask');
+    alert('密码修改成功，请使用新密码重新登录。');
+    doLogout();
+  } catch (e) { toast(e.message, 'err'); }
+  btn.disabled = false; btn.textContent = '确认修改';
+}
+
 /* ---------- 支付补单 ---------- */
-async function doActiveNotify() {
-  const orderNo = $('payOrderNo').value.trim();
+async function doActiveNotify() {  const orderNo = $('payOrderNo').value.trim();
   if (!orderNo) return toast('请填写订单号', 'err');
   const btn = $('payQueryBtn');
   btn.disabled = true; btn.textContent = '查询中…';
@@ -1171,7 +1661,14 @@ async function doActiveNotify() {
 /* ---------- 启动 ---------- */
 (async function init() {
   if (localStorage.getItem(TOKEN_KEY) && localStorage.getItem(USER_KEY)) {
-    try { await api('/api/v1/auth/admin-me'); enterConsole(); } catch (_) { /* api 已回落登录页 */ }
+    try {
+      const me = await api('/api/v1/auth/admin-me');
+      /* 会话恢复时同步"默认密码"标记（改密后横幅消失） */
+      const u = JSON.parse(localStorage.getItem(USER_KEY) || '{}');
+      u.defaultPassword = !!me.defaultPassword;
+      localStorage.setItem(USER_KEY, JSON.stringify(u));
+      enterConsole();
+    } catch (_) { /* api 已回落登录页 */ }
   }
   renderOrderTabs();
 })();

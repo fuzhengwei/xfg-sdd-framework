@@ -50,6 +50,17 @@ public class TradeAddressRepository implements IAddressRepository {
     }
 
     @Override
+    public List<AddressEntity> queryPageAll(int page, int size, String keyword, String userId) {
+        return tradeAddressDao.queryPageAll((page - 1) * size, size, keyword, userId).stream()
+                .map(this::toEntity).toList();
+    }
+
+    @Override
+    public long countPageAll(String keyword, String userId) {
+        return tradeAddressDao.countPageAll(keyword, userId);
+    }
+
+    @Override
     public int countByUserId(String userId) {
         return tradeAddressDao.countByUserId(userId);
     }
@@ -81,6 +92,7 @@ public class TradeAddressRepository implements IAddressRepository {
                 .city(address.getCity())
                 .region(address.getRegion())
                 .detailAddress(address.getDetailAddress())
+                .email(address.getEmail())
                 .isDefault(address.getIsDefault() == null ? 0 : address.getIsDefault())
                 .build();
     }
@@ -99,6 +111,7 @@ public class TradeAddressRepository implements IAddressRepository {
                 .city(po.getCity())
                 .region(po.getRegion())
                 .detailAddress(po.getDetailAddress())
+                .email(po.getEmail())
                 .isDefault(po.getIsDefault())
                 .createTime(po.getCreateTime())
                 .updateTime(po.getUpdateTime())

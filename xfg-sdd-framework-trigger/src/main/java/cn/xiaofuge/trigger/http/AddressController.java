@@ -2,7 +2,9 @@ package cn.xiaofuge.trigger.http;
 
 import cn.xiaofuge.api.dto.AddressResponseDTO;
 import cn.xiaofuge.api.dto.AddressSaveRequestDTO;
+import cn.xiaofuge.api.response.PageResult;
 import cn.xiaofuge.api.response.Response;
+import cn.xiaofuge.domain.auth.service.IAuthService;
 import cn.xiaofuge.domain.trade.model.entity.AddressEntity;
 import cn.xiaofuge.domain.trade.service.IAddressService;
 import cn.xiaofuge.types.common.AuthContext;
@@ -10,6 +12,7 @@ import cn.xiaofuge.types.enums.ResponseCode;
 import cn.xiaofuge.types.exception.AppException;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,14 +38,39 @@ public class AddressController {
     @Resource
     private IAddressService addressService;
 
+    @Resource
+    private IAuthService authService;
+
     /**
      * 保存地址（addressNo 空新增 / 非空更新；首地址自动默认；上限 20）
+     * <p>
+     * 邮箱校验规则（trigger 层轻量编排，调 auth 域验码）：
+     * email 首次填写或与已存邮箱不同 → 必须携带 emailCode 且校验通过（一次性消费）；
+     * email 留空 → 按未填写处理；编辑时邮箱未变 → 免重复验证。
      * 调试：POST /api/v1/trade/address/save
      */
     @PostMapping("/save")
     public Response<AddressResponseDTO> save(@RequestBody AddressSaveRequestDTO requestDTO) {
         try {
-            AddressEntity saved = addressService.save(AuthContext.getUserId(), AddressEntity.builder()
+            String userId = AuthContext.getUserId();
+            String email = StringUtils.trimToNull(requestDTO.getEmail());
+
+            // 邮箱变更校验：新增带邮箱 / 编辑改邮箱 → 验证码必验
+            if (email != null) {
+                boolean needVerify = true;
+                if (requestDTO.getAddressNo() != null && !requestDTO.getAddressNo().isBlank()) {
+                    AddressEntity exists = addressService.queryByAddressNoAndUser(requestDTO.getAddressNo(), userId);
+                    if (exists == null) {
+                        throw new AppException(ResponseCode.ADDRESS_NOT_EXIST.getCode(), ResponseCode.ADDRESS_NOT_EXIST.getInfo());
+                    }
+                    needVerify = !email.equalsIgnoreCase(exists.getEmail());
+                }
+                if (needVerify) {
+                    authService.verifyEmailCode(email, requestDTO.getEmailCode());
+                }
+            }
+
+            AddressEntity saved = addressService.save(userId, AddressEntity.builder()
                     .addressNo(requestDTO.getAddressNo())
                     .receiver(requestDTO.getReceiver())
                     .phone(requestDTO.getPhone())
@@ -50,6 +78,7 @@ public class AddressController {
                     .city(requestDTO.getCity())
                     .region(requestDTO.getRegion())
                     .detailAddress(requestDTO.getDetailAddress())
+                    .email(email)
                     .isDefault(requestDTO.getIsDefault())
                     .build());
             return buildSuccess(toResponse(saved));
@@ -101,15 +130,47 @@ public class AddressController {
         }
     }
 
+    /**
+     * 管理端：收货地址分页查询（只读运营查看，不含增删改）。
+     * <p>
+     * 三种用法：
+     * ① 全量分页：不传 keyword/userId（地址管理面板默认视图，默认地址在前）；
+     * ② 模糊搜索：keyword 匹配用户ID/收件人/电话/邮箱；
+     * ③ 买家精确查询：userId 精确过滤（订单管理点击买家弹窗直达）。
+     * 走 ADMIN_ONLY_PATHS 由 AdminTokenInterceptor 鉴权。
+     * 调试：GET /api/v1/trade/address/admin-list?page=1&size=20&keyword=&userId=
+     */
+    @GetMapping("/admin-list")
+    public Response<PageResult<AddressResponseDTO>> adminList(@RequestParam(value = "page", defaultValue = "1") int page,
+                                                              @RequestParam(value = "size", defaultValue = "20") int size,
+                                                              @RequestParam(value = "keyword", required = false) String keyword,
+                                                              @RequestParam(value = "userId", required = false) String userId) {
+        try {
+            List<AddressResponseDTO> list = addressService.queryPageAll(page, size, keyword, userId)
+                    .stream().map(this::toResponse).toList();
+            PageResult<AddressResponseDTO> pageResult = PageResult.<AddressResponseDTO>builder()
+                    .list(list)
+                    .total(addressService.countPageAll(keyword, userId))
+                    .page(Math.max(page, 1))
+                    .size(size)
+                    .build();
+            return buildSuccess(pageResult);
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
     private AddressResponseDTO toResponse(AddressEntity address) {
         return AddressResponseDTO.builder()
                 .addressNo(address.getAddressNo())
+                .userId(address.getUserId())
                 .receiver(address.getReceiver())
                 .phone(address.getPhone())
                 .province(address.getProvince())
                 .city(address.getCity())
                 .region(address.getRegion())
                 .detailAddress(address.getDetailAddress())
+                .email(address.getEmail())
                 .isDefault(address.getIsDefault())
                 .createTime(address.getCreateTime())
                 .build();

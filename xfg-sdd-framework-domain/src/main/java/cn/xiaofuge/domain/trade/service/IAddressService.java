@@ -35,6 +35,16 @@ public interface IAddressService {
     List<AddressEntity> queryByUserId(String userId);
 
     /**
+     * 管理端全量地址分页（keyword 模糊匹配用户ID/收件人/电话/邮箱，可空；userId 精确过滤，可空）
+     */
+    List<AddressEntity> queryPageAll(int page, int size, String keyword, String userId);
+
+    /**
+     * 管理端全量地址总数（过滤口径与 queryPageAll 一致）
+     */
+    long countPageAll(String keyword, String userId);
+
+    /**
      * 按地址编号 + 归属查询；不存在/不属于该用户返回 null（下单快照用）
      */
     AddressEntity queryByAddressNoAndUser(String addressNo, String userId);

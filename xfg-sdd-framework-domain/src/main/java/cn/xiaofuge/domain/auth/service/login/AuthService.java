@@ -16,6 +16,10 @@ import cn.xiaofuge.domain.auth.model.valobj.UserStatusEnumVO;
 import cn.xiaofuge.domain.auth.service.IAuthService;
 import cn.xiaofuge.domain.auth.service.login.factory.LoginStrategyFactory;
 import cn.xiaofuge.domain.auth.service.token.TokenService;
+import cn.xiaofuge.domain.mail.adapter.port.IMailSendPort;
+import cn.xiaofuge.domain.mail.model.entity.MailMessageEntity;
+import cn.xiaofuge.domain.mail.model.vo.MailSceneEnumVO;
+import cn.xiaofuge.domain.mail.service.IMailTemplateService;
 import cn.xiaofuge.types.enums.ResponseCode;
 import cn.xiaofuge.types.exception.AppException;
 import jakarta.annotation.Resource;
@@ -41,6 +45,12 @@ public class AuthService implements IAuthService {
 
     /** 短信验证码有效期（秒） */
     private static final long SMS_CODE_EXPIRE_SECONDS = 300;
+
+    /** 邮箱验证码有效期（秒，与短信对齐） */
+    private static final long EMAIL_CODE_EXPIRE_SECONDS = 300;
+
+    /** 邮箱格式（宽松校验：本地段@域名） */
+    private static final String EMAIL_PATTERN = "^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$";
 
     /** 短信发送频控窗口（秒） */
     private static final long SMS_SEND_LIMIT_SECONDS = 60;
@@ -72,6 +82,12 @@ public class AuthService implements IAuthService {
 
     @Resource
     private TokenService tokenService;
+
+    @Resource
+    private IMailTemplateService mailTemplateService;
+
+    @Resource
+    private IMailSendPort mailSendPort;
 
     public AuthService(LoginStrategyFactory loginStrategyFactory) {
         this.loginStrategyFactory = loginStrategyFactory;
@@ -129,6 +145,46 @@ public class AuthService implements IAuthService {
         authTokenRepository.saveSmsCode(phone, code, SMS_CODE_EXPIRE_SECONDS);
         smsSendPort.sendSmsCode(phone, code);
         log.info("短信验证码发送完成. phone={}", phone);
+    }
+
+    @Override
+    public void sendEmailCode(String email) {
+        if (StringUtils.isBlank(email) || !email.trim().matches(EMAIL_PATTERN)) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "邮箱格式不正确");
+        }
+        String box = email.trim();
+        // 60 秒频控（与短信同构，Redis setNx 抢占）
+        if (!authTokenRepository.tryAcquireEmailSendLimit(box)) {
+            throw new AppException(ResponseCode.AUTH_EMAIL_SEND_LIMIT.getCode(), ResponseCode.AUTH_EMAIL_SEND_LIMIT.getInfo());
+        }
+        // 6 位数字验证码，Redis 5 分钟有效；发送经标准邮件模板（EMAIL_CODE 场景）+ 邮件网关
+        String code = String.format("%06d", secureRandom.nextInt(1_000_000));
+        authTokenRepository.saveEmailCode(box, code, EMAIL_CODE_EXPIRE_SECONDS);
+        MailMessageEntity message = mailTemplateService.render(
+                MailSceneEnumVO.EMAIL_CODE,
+                "邮箱验证码（5 分钟内有效）",
+                "邮箱验证码",
+                "您正在绑定/变更收件邮箱。请使用以下验证码完成校验：\n\n" + code
+                        + "\n\n验证码 5 分钟内有效，请勿泄露给他人。",
+                java.util.Map.of("有效期", "5 分钟", "用途", "收件邮箱绑定校验"),
+                null, null);
+        mailSendPort.send(box, message.getSubject(), message.getHtml());
+        log.info("邮箱验证码发送完成. email={}", box);
+    }
+
+    @Override
+    public void verifyEmailCode(String email, String code) {
+        if (StringUtils.isBlank(email) || StringUtils.isBlank(code)) {
+            throw new AppException(ResponseCode.AUTH_EMAIL_CODE_ERROR.getCode(), ResponseCode.AUTH_EMAIL_CODE_ERROR.getInfo());
+        }
+        String box = email.trim();
+        String saved = authTokenRepository.queryEmailCode(box);
+        // 一次性消费：无论比对成败都删除（防重放/防爆破重试同一码）
+        authTokenRepository.removeEmailCode(box);
+        if (saved == null || !saved.equals(code.trim())) {
+            throw new AppException(ResponseCode.AUTH_EMAIL_CODE_ERROR.getCode(), ResponseCode.AUTH_EMAIL_CODE_ERROR.getInfo());
+        }
+        log.info("邮箱验证码校验通过. email={}", box);
     }
 
     @Override

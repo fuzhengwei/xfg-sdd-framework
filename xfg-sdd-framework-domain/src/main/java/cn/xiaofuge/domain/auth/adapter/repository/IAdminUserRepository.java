@@ -2,6 +2,8 @@ package cn.xiaofuge.domain.auth.adapter.repository;
 
 import cn.xiaofuge.domain.auth.model.entity.AdminUserEntity;
 
+import java.util.List;
+
 /**
  * 管理后台账号仓储接口（domain 定义、infrastructure 实现）
  * <p>
@@ -15,6 +17,26 @@ public interface IAdminUserRepository {
      * @return 账号实体（含 BCrypt 密文）；不存在返回 null
      */
     AdminUserEntity queryByUsername(String username);
+
+    /**
+     * 全量账号列表（创建时间正序；不含密码密文）
+     */
+    List<AdminUserEntity> queryAll();
+
+    /**
+     * 新增管理账号（username 唯一约束兜底）
+     */
+    void insert(AdminUserEntity admin);
+
+    /**
+     * 更新账号密码密文（BCrypt）
+     */
+    void updatePassword(String username, String bcryptPassword);
+
+    /**
+     * 更新账号状态（ENABLE/DISABLE）
+     */
+    void updateStatus(String username, String status);
 
     /**
      * 保存管理会话令牌（登录成功后签发）

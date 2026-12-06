@@ -90,6 +90,30 @@ public interface IAuthTokenRepository {
     boolean tryAcquireSmsSendLimit(String phone);
 
     /**
+     * 邮箱验证码发送频控（60 秒窗口，setNx 抢占）
+     *
+     * @return true = 本次允许发送（占位成功）；false = 触发频控
+     */
+    boolean tryAcquireEmailSendLimit(String email);
+
+    /**
+     * 保存邮箱验证码（Redis TTL）
+     */
+    void saveEmailCode(String email, String code, long expireSeconds);
+
+    /**
+     * 查询邮箱验证码
+     *
+     * @return 验证码；已过期返回 null
+     */
+    String queryEmailCode(String email);
+
+    /**
+     * 删除邮箱验证码（一次性消费，防重放）
+     */
+    void removeEmailCode(String email);
+
+    /**
      * 保存扫码登录票据状态
      *
      * @param ticket  票据

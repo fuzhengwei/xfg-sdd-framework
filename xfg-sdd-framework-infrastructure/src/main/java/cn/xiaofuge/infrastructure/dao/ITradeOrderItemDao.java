@@ -18,4 +18,7 @@ public interface ITradeOrderItemDao {
     /** 新增订单子单 */
     void insert(TradeOrderItemPO itemPO);
 
+    /** 热销 SKU TOP N（已支付口径，按件数倒序，管理侧经营统计） */
+    List<java.util.Map<String, Object>> statsTopSku(@Param("limit") int limit);
+
 }

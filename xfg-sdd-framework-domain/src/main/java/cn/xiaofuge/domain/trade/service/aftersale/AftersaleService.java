@@ -199,8 +199,13 @@ public class AftersaleService implements IAftersaleService {
     }
 
     @Override
-    public List<AftersaleEntity> queryAll(int limit) {
-        return aftersaleRepository.queryAll(Math.min(limit <= 0 ? DEFAULT_QUERY_LIMIT : limit, queryLimit));
+    public List<AftersaleEntity> queryPageAll(int page, int size, String keyword, Integer status, String beginTime, String endTime) {
+        return aftersaleRepository.queryPageAll(Math.max(page, 1), Math.min(Math.max(size, 1), 100), keyword, status, beginTime, endTime);
+    }
+
+    @Override
+    public long countPageAll(String keyword, Integer status, String beginTime, String endTime) {
+        return aftersaleRepository.countPageAll(keyword, status, beginTime, endTime);
     }
 
 }

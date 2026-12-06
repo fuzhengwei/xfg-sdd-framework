@@ -32,9 +32,26 @@ public interface IOrderRepository {
     List<OrderAggregate> queryPageByUser(String userId, int page, int size);
 
     /**
-     * 全量订单分页（管理侧）
+     * 全量订单分页（管理侧；keyword 模糊匹配订单号/用户ID、status 精确过滤，均可空）
      */
-    List<OrderAggregate> queryPageAll(int page, int size);
+    List<OrderAggregate> queryPageAll(int page, int size, String keyword, String status, String beginTime, String endTime);
+
+    /**
+     * 全量订单总数（keyword/status/时间范围口径与 queryPageAll 一致，管理侧分页器）
+     */
+    long countPageAll(String keyword, String status, String beginTime, String endTime);
+
+    /**
+     * 经营统计原始聚合（管理侧仪表盘）：
+     * statsTotal/statsToday（Map）、dailyPay/dailyCreated/statusDist/topSku（List&lt;Map&gt;）、
+     * userCount/productCount——日期补零与展示格式由服务层处理。
+     */
+    java.util.Map<String, Object> statistics(String startDate, int topSkuLimit);
+
+    /**
+     * 按状态分组计数（管理侧订单页签徽章；beginTime/endTime 创建时间范围 yyyy-MM-dd，可空=全量）
+     */
+    java.util.List<java.util.Map<String, Object>> statusCounts(String beginTime, String endTime);
 
     /**
      * 状态流转更新（乐观幂等）：仅当当前状态等于 expectStatus 时生效

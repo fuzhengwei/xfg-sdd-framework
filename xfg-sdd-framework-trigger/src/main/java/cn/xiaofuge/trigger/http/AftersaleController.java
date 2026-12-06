@@ -2,6 +2,7 @@ package cn.xiaofuge.trigger.http;
 
 import cn.xiaofuge.api.dto.TradeAftersaleApplyRequestDTO;
 import cn.xiaofuge.api.dto.TradeAftersaleResponseDTO;
+import cn.xiaofuge.api.response.PageResult;
 import cn.xiaofuge.api.response.Response;
 import cn.xiaofuge.cases.IAftersaleCaseService;
 import cn.xiaofuge.domain.trade.model.entity.AftersaleEntity;
@@ -123,14 +124,27 @@ public class AftersaleController {
     }
 
     /**
-     * 全量售后单列表（管理侧，申请时间倒序）
+     * 全量售后单分页（管理侧：分页条 + 售后单号/订单号搜索 + 状态过滤 + 创建时间范围）
+     * <p>
+     * beginTime/endTime 为 yyyy-MM-dd（endTime 含当天）。
      */
     @GetMapping("/list-all")
-    public Response<List<TradeAftersaleResponseDTO>> listAll(@RequestParam(value = "limit", defaultValue = "50") int limit) {
+    public Response<PageResult<TradeAftersaleResponseDTO>> listAll(@RequestParam(value = "page", defaultValue = "1") int page,
+                                                                   @RequestParam(value = "size", defaultValue = "20") int size,
+                                                                   @RequestParam(value = "keyword", required = false) String keyword,
+                                                                   @RequestParam(value = "status", required = false) Integer status,
+                                                                   @RequestParam(value = "beginTime", required = false) String beginTime,
+                                                                   @RequestParam(value = "endTime", required = false) String endTime) {
         try {
-            List<TradeAftersaleResponseDTO> list = aftersaleService.queryAll(limit)
+            List<TradeAftersaleResponseDTO> list = aftersaleService.queryPageAll(page, size, keyword, status, beginTime, endTime)
                     .stream().map(this::toResponse).toList();
-            return buildSuccess(list);
+            PageResult<TradeAftersaleResponseDTO> pageResult = PageResult.<TradeAftersaleResponseDTO>builder()
+                    .list(list)
+                    .total(aftersaleService.countPageAll(keyword, status, beginTime, endTime))
+                    .page(Math.max(page, 1))
+                    .size(size)
+                    .build();
+            return buildSuccess(pageResult);
         } catch (Exception e) {
             return buildErrorResponse(e);
         }

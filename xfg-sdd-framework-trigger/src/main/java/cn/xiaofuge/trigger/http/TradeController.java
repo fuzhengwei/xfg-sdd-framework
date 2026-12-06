@@ -5,6 +5,7 @@ import cn.xiaofuge.api.dto.TradeOrderNoRequestDTO;
 import cn.xiaofuge.api.dto.TradeOrderCreateRequestDTO;
 import cn.xiaofuge.api.dto.TradeOrderCreatedResponseDTO;
 import cn.xiaofuge.api.dto.TradeOrderResponseDTO;
+import cn.xiaofuge.api.response.PageResult;
 import cn.xiaofuge.api.response.Response;
 import cn.xiaofuge.cases.IDeliveryCaseService;
 import cn.xiaofuge.cases.ITradeOrderCaseService;
@@ -35,6 +36,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 交易订单入站适配器
@@ -160,21 +162,70 @@ public class TradeController {
     }
 
     /**
-     * 全量订单分页（管理侧，登录态即可——工程无角色体系，与管理操作同权限级别）
+     * 全量订单分页（管理侧：分页条 + 订单号/用户ID 关键词搜索 + 订单状态精确过滤 + 创建时间范围）
      * <p>
-     * 调试：GET /api/v1/trade/order/page-all?page=1&size=20
+     * beginTime/endTime 为 yyyy-MM-dd（endTime 含当天）。
+     * 调试：GET /api/v1/trade/order/page-all?page=1&size=20&keyword=T2026&status=CREATED&beginTime=2026-12-01&endTime=2026-12-06
      */
     @GetMapping("/page-all")
-    public Response<List<TradeOrderResponseDTO>> pageAll(@RequestParam(value = "page", defaultValue = "1") int page,
-                                                         @RequestParam(value = "size", defaultValue = "20") int size) {
+    public Response<PageResult<TradeOrderResponseDTO>> pageAll(@RequestParam(value = "page", defaultValue = "1") int page,
+                                                               @RequestParam(value = "size", defaultValue = "20") int size,
+                                                               @RequestParam(value = "keyword", required = false) String keyword,
+                                                               @RequestParam(value = "status", required = false) String status,
+                                                               @RequestParam(value = "beginTime", required = false) String beginTime,
+                                                               @RequestParam(value = "endTime", required = false) String endTime) {
         try {
-            List<TradeOrderResponseDTO> orders = orderService.queryPageAll(page, size).stream()
+            List<TradeOrderResponseDTO> orders = orderService.queryPageAll(page, size, keyword, status, beginTime, endTime).stream()
                     .map(order -> toOrderResponse(order, null))
                     .toList();
-            return Response.<List<TradeOrderResponseDTO>>builder()
+            PageResult<TradeOrderResponseDTO> pageResult = PageResult.<TradeOrderResponseDTO>builder()
+                    .list(orders)
+                    .total(orderService.countPageAll(keyword, status, beginTime, endTime))
+                    .page(Math.max(page, 1))
+                    .size(size)
+                    .build();
+            return Response.<PageResult<TradeOrderResponseDTO>>builder()
                     .code(ResponseCode.SUCCESS.getCode())
                     .info(ResponseCode.SUCCESS.getInfo())
-                    .data(orders)
+                    .data(pageResult)
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 经营统计（管理侧仪表盘）：汇总卡 + 近 N 天日序列（补零）+ 状态分布 + 热销 TOP
+     * <p>
+     * 调试：GET /api/v1/trade/statistics/overview?days=30
+     */
+    @GetMapping("/statistics/overview")
+    public Response<Map<String, Object>> statistics(@RequestParam(value = "days", defaultValue = "30") int days) {
+        try {
+            return Response.<Map<String, Object>>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(orderService.statistics(days))
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 状态分组计数（管理侧订单页签徽章，跟随时间范围过滤）
+     * <p>
+     * beginTime/endTime 为 yyyy-MM-dd（endTime 含当天）。
+     * 调试：GET /api/v1/trade/order/status-counts?beginTime=2026-12-06&endTime=2026-12-06
+     */
+    @GetMapping("/status-counts")
+    public Response<List<Map<String, Object>>> statusCounts(@RequestParam(value = "beginTime", required = false) String beginTime,
+                                                            @RequestParam(value = "endTime", required = false) String endTime) {
+        try {
+            return Response.<List<Map<String, Object>>>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(orderService.statusCounts(beginTime, endTime))
                     .build();
         } catch (Exception e) {
             return buildErrorResponse(e);
@@ -287,6 +338,7 @@ public class TradeController {
                         .map(item -> TradeOrderResponseDTO.ItemDTO.builder()
                                 .skuId(item.getSkuId())
                                 .skuName(item.getSkuName())
+                                .productName(item.getProductName())
                                 .count(item.getCount())
                                 .unitPrice(item.getUnitPrice())
                                 .payPrice(item.getPayPrice())

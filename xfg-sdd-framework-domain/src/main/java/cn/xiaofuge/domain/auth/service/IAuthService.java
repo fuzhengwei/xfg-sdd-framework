@@ -35,6 +35,19 @@ public interface IAuthService {
     void sendSmsCode(String phone);
 
     /**
+     * 发送邮箱验证码（标准邮件模板 EMAIL_CODE 场景；60s 频控，验证码 Redis 5 分钟有效）
+     */
+    void sendEmailCode(String email);
+
+    /**
+     * 校验邮箱验证码（一次性消费：比对后即删，防重放）
+     *
+     * @param email 邮箱
+     * @param code  用户提交的验证码
+     */
+    void verifyEmailCode(String email, String code);
+
+    /**
      * 查询用户安全视图（剥离凭据）
      */
     UserEntity userInfo(String userId);

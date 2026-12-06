@@ -26,7 +26,15 @@ public interface IProductFileService {
     /**
      * 分页查询文件资产（管理侧资产库，上传时间倒序）
      */
-    List<ProductFileEntity> queryFilePage(int page, int size);
+    /**
+     * 分页查询（keyword 模糊匹配回显名/文件号，可空）
+     */
+    List<ProductFileEntity> queryFilePage(int page, int size, String keyword);
+
+    /**
+     * 文件资产总数（keyword 口径同 queryFilePage，管理侧分页器）
+     */
+    long countFiles(String keyword);
 
     /**
      * 重命名回显名（管理侧维护；磁盘存储名不变，历史下载与邮件模板快照不受影响）

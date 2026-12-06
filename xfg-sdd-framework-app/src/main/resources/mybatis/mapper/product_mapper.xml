@@ -79,8 +79,34 @@
     <select id="queryPageAll" resultMap="dataMap">
         SELECT <include refid="allColumns"/>
         FROM product
+        <where>
+            <if test="keyword != null and keyword != ''">
+                product_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="beginTime != null and beginTime != ''">
+                AND create_time &gt;= #{beginTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND create_time &lt; DATE_ADD(#{endTime}, INTERVAL 1 DAY)
+            </if>
+        </where>
         ORDER BY id DESC
         LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countAllProducts" resultType="long">
+        SELECT COUNT(*) FROM product
+        <where>
+            <if test="keyword != null and keyword != ''">
+                product_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="beginTime != null and beginTime != ''">
+                AND create_time &gt;= #{beginTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND create_time &lt; DATE_ADD(#{endTime}, INTERVAL 1 DAY)
+            </if>
+        </where>
     </select>
 
     <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.ProductPO"

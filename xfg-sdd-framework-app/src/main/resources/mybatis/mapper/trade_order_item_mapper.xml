@@ -26,4 +26,17 @@
         VALUES (#{orderId}, #{skuId}, #{skuName}, #{count}, #{unitPrice}, #{discountPrice}, #{payPrice}, #{extJson})
     </insert>
 
+    <!-- 热销 SKU TOP N（已支付订单口径：status IN 20,30,40；sku_name 为下单快照） -->
+    <select id="statsTopSku" resultType="map">
+        SELECT i.sku_name AS skuName,
+               COALESCE(SUM(i.count), 0) AS cnt,
+               COALESCE(SUM(i.pay_price), 0) AS gmv
+        FROM trade_order_item i
+        JOIN trade_order o ON o.id = i.order_id
+        WHERE o.status IN (20, 30, 40)
+        GROUP BY i.sku_name
+        ORDER BY cnt DESC
+        LIMIT #{limit}
+    </select>
+
 </mapper>

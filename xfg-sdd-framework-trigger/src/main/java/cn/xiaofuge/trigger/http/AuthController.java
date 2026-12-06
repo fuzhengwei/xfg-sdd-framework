@@ -245,6 +245,27 @@ public class AuthController {
     }
 
     /**
+     * 发送邮箱验证码（地址邮箱绑定/变更校验；登录态内操作）
+     * <p>
+     * 调试：{"email":"user@example.com"}；Mock 渠道验证码打日志
+     */
+    @PostMapping("/email/send-code")
+    public Response<Boolean> sendEmailCode(@RequestBody AuthLoginRequestDTO requestDTO) {
+        try {
+            log.info("发送邮箱验证码. email={}", requestDTO.getEmail());
+            authService.sendEmailCode(requestDTO.getEmail());
+
+            return Response.<Boolean>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(true)
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
      * 刷新令牌（旋转续期）
      */
     @PostMapping("/refresh-token")

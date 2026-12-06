@@ -27,6 +27,15 @@ public interface ITradeAftersaleDao {
     /** 全量售后单列表（管理侧，倒序，限时条数） */
     List<TradeAftersalePO> queryAll(@Param("limit") int limit);
 
+    /** 全量售后单分页（管理侧；keyword 模糊匹配售后单号/订单号，status/beginTime/endTime（yyyy-MM-dd，含边界）可空=不过滤） */
+    List<TradeAftersalePO> queryPageAll(@Param("offset") int offset, @Param("size") int size,
+                                        @Param("keyword") String keyword, @Param("status") Integer status,
+                                        @Param("beginTime") String beginTime, @Param("endTime") String endTime);
+
+    /** 全量售后单总数（keyword/status/时间范围口径与 queryPageAll 一致） */
+    long countPageAll(@Param("keyword") String keyword, @Param("status") Integer status,
+                      @Param("beginTime") String beginTime, @Param("endTime") String endTime);
+
     /** 标记退款成功（状态 20，回写渠道退款单号） */
     int markSuccess(@Param("afterSaleNo") String afterSaleNo, @Param("refundNo") String refundNo);
 

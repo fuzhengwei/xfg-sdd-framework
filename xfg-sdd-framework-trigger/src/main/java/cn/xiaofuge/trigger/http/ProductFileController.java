@@ -1,5 +1,6 @@
 package cn.xiaofuge.trigger.http;
 
+import cn.xiaofuge.api.response.PageResult;
 import cn.xiaofuge.api.response.Response;
 import cn.xiaofuge.domain.product.model.entity.ProductFileEntity;
 import cn.xiaofuge.domain.product.model.entity.ProductFileUploadCommandEntity;
@@ -69,14 +70,21 @@ public class ProductFileController {
      * 调试：curl -H "Authorization: Bearer $TOKEN" .../api/v1/product/file/list?page=1&size=20
      */
     @GetMapping("/list")
-    public Response<List<ProductFileEntity>> list(@RequestParam(value = "page", defaultValue = "1") int page,
-                                                  @RequestParam(value = "size", defaultValue = "20") int size) {
+    public Response<PageResult<ProductFileEntity>> list(@RequestParam(value = "page", defaultValue = "1") int page,
+                                                        @RequestParam(value = "size", defaultValue = "20") int size,
+                                                        @RequestParam(value = "keyword", required = false) String keyword) {
         try {
-            List<ProductFileEntity> files = productFileService.queryFilePage(page, size);
-            return Response.<List<ProductFileEntity>>builder()
+            List<ProductFileEntity> files = productFileService.queryFilePage(page, size, keyword);
+            PageResult<ProductFileEntity> pageResult = PageResult.<ProductFileEntity>builder()
+                    .list(files)
+                    .total(productFileService.countFiles(keyword))
+                    .page(Math.max(page, 1))
+                    .size(size)
+                    .build();
+            return Response.<PageResult<ProductFileEntity>>builder()
                     .code(ResponseCode.SUCCESS.getCode())
                     .info(ResponseCode.SUCCESS.getInfo())
-                    .data(files)
+                    .data(pageResult)
                     .build();
         } catch (Exception e) {
             return buildErrorResponse(e);

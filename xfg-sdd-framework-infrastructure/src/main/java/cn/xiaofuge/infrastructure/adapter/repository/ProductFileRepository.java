@@ -55,17 +55,19 @@ public class ProductFileRepository implements IProductFileRepository {
     }
 
     @Override
-    public List<ProductFileEntity> queryPage(int page, int size) {
+    public List<ProductFileEntity> queryPage(int page, int size, String keyword) {
         int safePage = Math.max(page, 1);
         int safeSize = Math.min(Math.max(size, 1), 100);
-        return productFileDao.queryPage((safePage - 1) * safeSize, safeSize).stream()
+        String kw = keyword == null || keyword.isBlank() ? null : keyword.trim();
+        return productFileDao.queryPage((safePage - 1) * safeSize, safeSize, kw).stream()
                 .map(this::toEntity)
                 .toList();
     }
 
     @Override
-    public long count() {
-        return productFileDao.countAll();
+    public long count(String keyword) {
+        String kw = keyword == null || keyword.isBlank() ? null : keyword.trim();
+        return productFileDao.countAll(kw);
     }
 
     @Override

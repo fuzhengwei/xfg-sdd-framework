@@ -9,6 +9,7 @@ import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -51,6 +52,39 @@ public class AdminUserRepository implements IAdminUserRepository {
     @Override
     public void saveSession(String token, String username, long expireSeconds) {
         redisService.setValue(sessionKey(token), username, TimeUnit.SECONDS.toMillis(expireSeconds));
+    }
+
+    @Override
+    public List<AdminUserEntity> queryAll() {
+        return adminUserDao.queryAll().stream()
+                .map(po -> AdminUserEntity.builder()
+                        .id(po.getId())
+                        .username(po.getUsername())
+                        .nickname(po.getNickname())
+                        .status(po.getStatus())
+                        .createTime(po.getCreateTime())
+                        .build())
+                .toList();
+    }
+
+    @Override
+    public void insert(AdminUserEntity admin) {
+        adminUserDao.insert(AdminUserPO.builder()
+                .username(admin.getUsername())
+                .password(admin.getPassword())
+                .nickname(admin.getNickname())
+                .status(admin.getStatus())
+                .build());
+    }
+
+    @Override
+    public void updatePassword(String username, String bcryptPassword) {
+        adminUserDao.updatePassword(username, bcryptPassword);
+    }
+
+    @Override
+    public void updateStatus(String username, String status) {
+        adminUserDao.updateStatus(username, status);
     }
 
     @Override

@@ -202,16 +202,33 @@ async function handleSocialCallbackParams() {
  * 页面状态容器 VS：curSku / curProduct / addresses / selAddrNo /
  *                myCoupons / selCouponId / ckPayIdx
  * ================================================================ */
-const VS = { curSku: null, curProduct: null, addresses: [], selAddrNo: '', myCoupons: [], selCouponId: null, ckPayIdx: 0 };
+const VS = { curSku: null, curProduct: null, addresses: [], selAddrNo: '', myCoupons: [], selCouponId: null, ckPayIdx: 0, reopenCheckout: false };
 
 async function startCheckout(sku, product) {
   if (!authed()) { sessionStorage.setItem('vshop_pending_sku', String(sku.skuId)); sessionStorage.setItem('vshop_pending_pid', String(product.productId)); goLogin(); return; }
   const m = DELIVERY_META[product.deliveryType] || {};
   let addrHtml = '', couponHtml = '', emailHtml = '';
   if (product.deliveryType === 'email') {
+    /* 收件邮箱：默认取地址簿默认地址的邮箱；支持地址 chips 快速切换；
+       地址簿无邮箱时引导添加（保存后自动回到本弹窗并回填） */
+    let emailPickHtml = '', defaultEmail = '';
+    try { VS.addresses = await api('/api/v1/trade/address/list'); } catch (_) { VS.addresses = []; }
+    const emailAddrs = (VS.addresses || []).filter(a => a.email);
+    if (emailAddrs.length) {
+      const def = emailAddrs.find(a => a.isDefault) || emailAddrs[0];
+      defaultEmail = def.email;
+      emailPickHtml = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">` +
+        emailAddrs.map(a => `<div class="pay-chip addr-email-chip${a.email === defaultEmail ? ' on' : ''}" data-no="${esc(a.addressNo)}" title="${esc(a.receiver)} ${esc(a.phone)}" onclick="pickEmailAddr('${esc(a.addressNo)}')">${esc(a.email)}${a.isDefault ? ' · 默认' : ''}</div>`).join('') +
+        `<div class="pay-chip" style="border-style:dashed" onclick="addAddrForCheckout()">＋ 地址簿</div></div>`;
+    } else {
+      emailPickHtml = `<div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap">
+        <span class="form-tip" style="margin:0">地址簿中暂无带邮箱的地址，可先添加（保存后自动回填）：</span>
+        <button type="button" class="btn btn-line" style="padding:6px 14px" onclick="addAddrForCheckout()">＋ 添加地址</button></div>`;
+    }
     emailHtml = `<div class="form-item"><label>收件邮箱<span class="req">*</span></label>
-      <input type="email" id="ckEmail" placeholder="电子书将发送至该邮箱">
-      <div class="form-tip">支付成功后系统自动发送交付邮件（含下载链接，7 天有效）</div>
+      <input type="email" id="ckEmail" value="${esc(defaultEmail)}" placeholder="电子书将发送至该邮箱">
+      ${emailPickHtml}
+      <div class="form-tip">支付成功后系统自动发送交付邮件（含下载链接，7 天有效）${emailAddrs.length ? ' · 点击下方地址可快速切换收件邮箱' : ''}</div>
       <div class="form-err" id="ckEmailErr"></div></div>`;
   }
   if (product.deliveryType === 'express') {
@@ -282,6 +299,55 @@ async function startCheckout(sku, product) {
 function pickAddr(no) {
   VS.selAddrNo = no;
   document.querySelectorAll('#checkoutModal .addr-pick').forEach(el => el.classList.toggle('on', el.dataset.no === no));
+}
+/* 虚拟商品：点击地址 chips 快速切换收件邮箱 */
+function pickEmailAddr(no) {
+  const a = (VS.addresses || []).find(x => x.addressNo === no);
+  if (!a || !a.email) return;
+  const input = $('ckEmail');
+  if (input) input.value = a.email;
+  const err = $('ckEmailErr'); if (err) err.style.display = 'none';
+  document.querySelectorAll('#checkoutModal .addr-email-chip').forEach(el => el.classList.toggle('on', el.dataset.no === no));
+}
+/* 虚拟商品下单缺邮箱地址：本页拉起地址表单（保存后自动重回下单）；
+   详情页无地址表单 → 挂起购买意图跳首页地址页，添加后自动续接下单 */
+function addAddrForCheckout() {
+  if (typeof openAddrForm === 'function' && $('addrMask')) {
+    closeModal('checkoutMask');
+    VS.reopenCheckout = true;
+    openAddrForm();
+  } else {
+    sessionStorage.setItem('vshop_pending_sku', String(VS.curSku.skuId));
+    sessionStorage.setItem('vshop_pending_pid', String(VS.curProduct.productId));
+    sessionStorage.setItem('vshop_pending_ctx', 'addform');
+    location.href = 'index.html?v=addr';
+  }
+}
+/* 跨页恢复：从详情页跳到首页地址页——
+   ctx=addform：直接打开地址表单（保存后自动续接下单，见 saveAddr）；
+   ctx=checkout：直接拉起挂起的下单弹窗。force=true 由保存地址后回调触发 */
+async function resumePendingCheckout(force) {
+  if (!authed()) return;
+  const ctx = sessionStorage.getItem('vshop_pending_ctx');
+  if (!force && !ctx) return;
+  if (ctx === 'addform' && !force) {
+    sessionStorage.removeItem('vshop_pending_ctx');
+    VS.reopenCheckout = true;
+    if (typeof openAddrForm === 'function') openAddrForm();
+    return;
+  }
+  sessionStorage.removeItem('vshop_pending_ctx');
+  const pid = Number(sessionStorage.getItem('vshop_pending_pid'));
+  const skuId = Number(sessionStorage.getItem('vshop_pending_sku'));
+  if (!pid || !skuId) return;
+  sessionStorage.removeItem('vshop_pending_sku');
+  sessionStorage.removeItem('vshop_pending_pid');
+  try {
+    const p = await api(`/api/v1/product/detail?id=${pid}`);
+    VS.curProduct = p;
+    const sku = (p.skus || []).find(s => s.skuId === skuId) || (p.skus || []).find(s => s.stock > 0) || (p.skus || [])[0];
+    if (sku) startCheckout(sku, p);
+  } catch (_) { /* 详情失效则忽略挂起意图 */ }
 }
 function pickCoupon(id) {
   VS.selCouponId = VS.selCouponId === id ? null : id;
@@ -511,4 +577,8 @@ function injectVshopCommonDom() {
   <div class="mask" id="cashierMask"><div class="modal" id="cashierModal"></div></div>
   <div class="toast-box" id="toastBox"></div>`;
   document.body.appendChild(wrap);
+  /* 点遮罩空白处关闭浮层（电商通用交互）；收银台关闭时同步停轮询 */
+  ['checkoutMask', 'cashierMask'].forEach(id => {
+    $(id).addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(id); });
+  });
 }

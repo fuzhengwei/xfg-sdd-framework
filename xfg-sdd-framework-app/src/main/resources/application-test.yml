@@ -15,7 +15,7 @@ spring:
 
 DB_USERNAME: root
 DB_PASSWORD: 12345678
-DB_URL: jdbc:mysql://127.0.0.1:3306/xfg_sdd_framework_test?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
+DB_URL: jdbc:mysql://127.0.0.1:3306/xfg_sdd_framework?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
 
 REDIS_HOST: 127.0.0.1
 REDIS_PORT: 6379

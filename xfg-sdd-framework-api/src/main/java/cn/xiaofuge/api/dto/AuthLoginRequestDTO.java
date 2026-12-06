@@ -39,6 +39,9 @@ public class AuthLoginRequestDTO implements Serializable {
     /** 短信验证码（sms 方式） */
     private String smsCode;
 
+    /** 收件邮箱（邮箱验证码发送） */
+    private String email;
+
     /** 社交平台授权码（social_wechat 方式） */
     private String socialCode;
 

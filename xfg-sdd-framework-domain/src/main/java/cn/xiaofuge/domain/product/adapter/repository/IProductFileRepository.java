@@ -16,10 +16,16 @@ public interface IProductFileRepository {
     ProductFileEntity queryByFileNo(String fileNo);
 
     /** 分页查询文件资产（管理侧资产库，上传时间倒序） */
-    List<ProductFileEntity> queryPage(int page, int size);
+    /**
+     * 分页查询（keyword 模糊匹配回显名/文件号，可空）
+     */
+    List<ProductFileEntity> queryPage(int page, int size, String keyword);
 
     /** 文件资产总数（管理侧分页器） */
-    long count();
+    /**
+     * 文件资产总数（keyword 口径同 queryPage，可空=全量）
+     */
+    long count(String keyword);
 
     /** 更新状态（ENABLE/DISABLE，管理侧停启用） */
     void updateStatus(String fileNo, String status);

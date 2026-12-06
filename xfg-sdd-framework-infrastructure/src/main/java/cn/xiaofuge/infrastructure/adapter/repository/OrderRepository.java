@@ -48,6 +48,12 @@ public class OrderRepository implements IOrderRepository {
     @Resource
     private IProductSkuDao productSkuDao;
 
+    @Resource
+    private cn.xiaofuge.infrastructure.dao.IUserDao userDao;
+
+    @Resource
+    private cn.xiaofuge.infrastructure.dao.IProductDao productDao;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long saveOrder(OrderAggregate order) {
@@ -117,10 +123,39 @@ public class OrderRepository implements IOrderRepository {
     }
 
     @Override
-    public List<OrderAggregate> queryPageAll(int page, int size) {
-        return tradeOrderDao.queryPageAll((page - 1) * size, size).stream()
+    public List<OrderAggregate> queryPageAll(int page, int size, String keyword, String status, String beginTime, String endTime) {
+        return tradeOrderDao.queryPageAll((page - 1) * size, size, keyword, status, beginTime, endTime).stream()
                 .map(this::toAggregate)
                 .toList();
+    }
+
+    @Override
+    public long countPageAll(String keyword, String status, String beginTime, String endTime) {
+        return tradeOrderDao.countPageAll(keyword, status, beginTime, endTime);
+    }
+
+    /**
+     * 经营统计原始聚合（跨域只读：订单/子单 + 用户数 + 商品数，均由各自 DAO 聚合 SQL 承载）
+     */
+    @Override
+    public java.util.Map<String, Object> statistics(String startDate, int topSkuLimit) {
+        java.util.Map<String, Object> result = new java.util.HashMap<>();
+        result.put("statsTotal", tradeOrderDao.statsTotal());
+        result.put("statsToday", tradeOrderDao.statsToday());
+        result.put("dailyPay", tradeOrderDao.statsDailyPay(startDate));
+        result.put("dailyCreated", tradeOrderDao.statsDailyCreated(startDate));
+        result.put("statusDist", tradeOrderDao.statsStatusDist());
+        result.put("topSku", tradeOrderItemDao.statsTopSku(topSkuLimit));
+        result.put("userCount", userDao.countUsers());
+        result.put("productCount", productDao.countAllProducts(null, null, null));
+        return result;
+    }
+
+    @Override
+    public java.util.List<java.util.Map<String, Object>> statusCounts(String beginTime, String endTime) {
+        return tradeOrderDao.statusCountByRange(
+                beginTime == null || beginTime.isBlank() ? null : beginTime.trim(),
+                endTime == null || endTime.isBlank() ? null : endTime.trim());
     }
 
     @Override
@@ -201,6 +236,7 @@ public class OrderRepository implements IOrderRepository {
                         .extJson(itemPO.getExtJson())
                         .build())
                 .toList();
+        fillProductNames(items);
 
         return OrderAggregate.builder()
                 .id(orderPO.getId())
@@ -230,6 +266,38 @@ public class OrderRepository implements IOrderRepository {
                 .remark(orderPO.getRemark())
                 .items(items)
                 .build();
+    }
+
+    /**
+     * 子单回填所属商品名称（订单列表/详情展示「PDF 版」等规格名对应的具体商品）。
+     * SKU 快照不含商品名，按 skuId → sku.productId → product.productName 链路补齐；
+     * 同订单多子单按 productId 去重查询，避免 N+1；查询失败静默降级（不影响订单主流程）。
+     */
+    private void fillProductNames(List<OrderItemEntity> items) {
+        if (items == null || items.isEmpty()) {
+            return;
+        }
+        try {
+            java.util.Map<Long, String> productNameCache = new java.util.HashMap<>();
+            for (OrderItemEntity item : items) {
+                if (item.getSkuId() == null) {
+                    continue;
+                }
+                String productName = productNameCache.computeIfAbsent(item.getSkuId(), skuId -> {
+                    cn.xiaofuge.infrastructure.dao.po.ProductSkuPO skuPO = productSkuDao.queryById(skuId);
+                    if (skuPO == null || skuPO.getProductId() == null) {
+                        return null;
+                    }
+                    cn.xiaofuge.infrastructure.dao.po.ProductPO productPO = productDao.queryById(skuPO.getProductId());
+                    return productPO == null ? null : productPO.getProductName();
+                });
+                if (productName != null) {
+                    item.setProductName(productName);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("订单子单回填商品名称失败（降级为仅 SKU 名）", e);
+        }
     }
 
 }

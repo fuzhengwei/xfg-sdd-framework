@@ -198,9 +198,12 @@ public class ProductController {
     @GetMapping("/page")
     public Response<List<ProductDetailResponseDTO>> page(@RequestParam(value = "page", defaultValue = "1") int page,
                                                          @RequestParam(value = "size", defaultValue = "10") int size,
-                                                         @RequestParam(value = "all", defaultValue = "false") boolean all) {
+                                                         @RequestParam(value = "all", defaultValue = "false") boolean all,
+                                                         @RequestParam(value = "keyword", required = false) String keyword,
+                                                         @RequestParam(value = "beginTime", required = false) String beginTime,
+                                                         @RequestParam(value = "endTime", required = false) String endTime) {
         try {
-            List<ProductDetailResponseDTO> products = (all ? productService.queryPageAll(page, size)
+            List<ProductDetailResponseDTO> products = (all ? productService.queryPageAll(page, size, keyword, beginTime, endTime)
                     : productService.queryOnShelfPage(page, size)).stream()
                     .map(this::toDetail)
                     .toList();
@@ -220,12 +223,16 @@ public class ProductController {
      * 调试：GET /api/v1/product/page-total
      */
     @GetMapping("/page-total")
-    public Response<Long> pageTotal() {
+    public Response<Long> pageTotal(@RequestParam(value = "all", defaultValue = "false") boolean all,
+                                    @RequestParam(value = "keyword", required = false) String keyword,
+                                    @RequestParam(value = "beginTime", required = false) String beginTime,
+                                    @RequestParam(value = "endTime", required = false) String endTime) {
         try {
+            long total = all ? productService.countAllProducts(keyword, beginTime, endTime) : productService.queryOnShelfCount();
             return Response.<Long>builder()
                     .code(ResponseCode.SUCCESS.getCode())
                     .info(ResponseCode.SUCCESS.getInfo())
-                    .data(productService.queryOnShelfCount())
+                    .data(total)
                     .build();
         } catch (Exception e) {
             return buildErrorResponse(e);
