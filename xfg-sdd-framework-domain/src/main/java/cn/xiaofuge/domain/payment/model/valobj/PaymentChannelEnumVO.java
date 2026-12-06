@@ -8,7 +8,8 @@ public enum PaymentChannelEnumVO {
     MOCK("mock", "模拟支付（联调兜底）"),
     WECHAT("wechat", "微信支付 V3"),
     ALIPAY("alipay", "支付宝开放平台"),
-    LTZF("ltzf", "蓝兔支付（聚合微信/支付宝收银）");
+    LTZF("ltzf", "蓝兔支付（聚合微信/支付宝收银）"),
+    XUNHUPAY("xunhupay", "虎皮椒（聚合微信/支付宝收银）");
 
     private final String code;
     private final String desc;

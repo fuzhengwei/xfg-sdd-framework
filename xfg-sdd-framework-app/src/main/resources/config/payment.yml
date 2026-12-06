@@ -1,6 +1,6 @@
 # ============================================================
 # 交易/支付场景配置（通用场景值，环境差异值在 application-{profile}.yml）
-# 收银渠道：mock（联调兜底）/ wechat / alipay / ltzf（真实渠道，激活对应策略+网关装配）
+# 收银渠道：mock（联调兜底）/ wechat / alipay / ltzf / xunhupay（真实渠道，激活对应策略+网关装配）
 # 真实渠道凭据经环境变量注入；未配置渠道回落 Mock 策略
 # 蓝兔支付（ltzf）商户号/商户密钥申请地址：https://www.ltzf.cn/?invite=sawsid
 # ============================================================
@@ -48,3 +48,17 @@ trade:
       notify-url: ${PAY_LTZF_NOTIFY_URL:}
       # 退款结果异步通知地址（蓝兔退款终态回推 /api/v1/payment/refund-notify/ltzf；空则渠道不回推）
       refund-notify-url: ${PAY_LTZF_REFUND_NOTIFY_URL:}
+    xunhupay:
+      # 虎皮椒（聚合微信/支付宝收银）凭据；申请地址 https://www.xunhupay.com/
+      # app-id/app-secret：商户登录 → 支付渠道管理 → 我的支付渠道 获取；
+      # app-secret 为下单/回调 MD5 签名共享密钥，泄露等同资金风险，务必环境变量注入
+      app-id: ${PAY_XUNHUPAY_APP_ID:}
+      app-secret: ${PAY_XUNHUPAY_APP_SECRET:}
+      # API 根地址（默认正式环境，备用平台 https://api.dpweixin.com 可覆盖）
+      api-host: ${PAY_XUNHUPAY_API_HOST:https://api.xunhupay.com}
+      # 支付异步通知地址（必须外网可达，指向 /api/v1/payment/notify/xunhupay；
+      # 渠道无查单 API，回调不可达时无主动补偿手段，务必配置）
+      notify-url: ${PAY_XUNHUPAY_NOTIFY_URL:}
+      # 支付成功跳转地址（可选，渠道支付完成后引导用户跳转）
+      return-url: ${PAY_XUNHUPAY_RETURN_URL:}
+

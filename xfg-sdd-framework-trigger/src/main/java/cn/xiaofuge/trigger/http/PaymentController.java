@@ -6,6 +6,7 @@ import cn.xiaofuge.cases.IPayNotifyCaseService;
 import cn.xiaofuge.domain.payment.model.aggregate.PaymentOrderAggregate;
 import cn.xiaofuge.domain.payment.model.entity.NotifyResultEntity;
 import cn.xiaofuge.domain.payment.model.entity.PayNotifyCommandEntity;
+import cn.xiaofuge.domain.payment.model.valobj.PaymentChannelEnumVO;
 import cn.xiaofuge.types.common.AuthContext;
 import cn.xiaofuge.types.enums.ResponseCode;
 import cn.xiaofuge.types.exception.AppException;
@@ -111,12 +112,14 @@ public class PaymentController {
     /**
      * 渠道异步回调统一入口（真实渠道验签 + 幂等保障；Mock 渠道经 /trade/order/mock-pay 复用同一回调树）
      * <p>
+     * 渠道协议应答差异：虎皮椒要求应答体固定为 success（否则渠道重试 6 次），
+     * 其余渠道沿用统一 Response 报文。
      * 调试：POST /api/v1/payment/notify/mock，body 为渠道原始报文（Mock 渠道即 mockPayNo）
      */
     @PostMapping("/notify/{channel}")
-    public Response<Boolean> notify(@PathVariable("channel") String channel,
-                                    @RequestBody String payload,
-                                    HttpServletRequest request) {
+    public Object notify(@PathVariable("channel") String channel,
+                         @RequestBody String payload,
+                         HttpServletRequest request) {
         try {
             Map<String, String> headers = collectHeaders(request);
             log.info("支付渠道回调. channel={} payloadLen={} headers={}", channel,
@@ -128,6 +131,10 @@ public class PaymentController {
                     .headers(headers)
                     .build());
 
+            // 虎皮椒渠道协议应答：处理成功回固定文本 success
+            if (PaymentChannelEnumVO.XUNHUPAY.getCode().equals(channel) && result.isSuccess()) {
+                return "success";
+            }
             return Response.<Boolean>builder()
                     .code(ResponseCode.SUCCESS.getCode())
                     .info(ResponseCode.SUCCESS.getInfo())

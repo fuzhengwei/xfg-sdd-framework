@@ -32,7 +32,8 @@ public class PayChannelController {
             "mock", "余额模拟支付",
             "alipay", "支付宝",
             "wechat", "微信支付",
-            "ltzf", "蓝兔支付"
+            "ltzf", "蓝兔支付",
+            "xunhupay", "虎皮椒支付"
     );
 
     @Value("${trade.pay.visible-channels:mock,alipay,wechat}")
