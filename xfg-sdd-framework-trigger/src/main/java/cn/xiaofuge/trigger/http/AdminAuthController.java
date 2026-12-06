@@ -3,7 +3,7 @@ package cn.xiaofuge.trigger.http;
 import cn.xiaofuge.api.dto.AuthLoginRequestDTO;
 import cn.xiaofuge.api.response.Response;
 import cn.xiaofuge.domain.auth.model.entity.AdminUserEntity;
-import cn.xiaofuge.domain.auth.service.AdminAuthService;
+import cn.xiaofuge.domain.auth.service.IAdminAuthService;
 import cn.xiaofuge.types.enums.ResponseCode;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,7 +30,7 @@ import java.util.Map;
 public class AdminAuthController {
 
     @Resource
-    private AdminAuthService adminAuthService;
+    private IAdminAuthService adminAuthService;
 
     /**
      * 管理员登录（账号密码，数据库 admin_user 配置）

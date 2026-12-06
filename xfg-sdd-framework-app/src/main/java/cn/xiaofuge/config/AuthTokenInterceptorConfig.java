@@ -70,6 +70,10 @@ public class AuthTokenInterceptorConfig implements WebMvcConfigurer {
             "/api/v1/product/refund-config",
             "/api/v1/trade/order/page-all",
             "/api/v1/trade/aftersale/list-all",
+            "/api/v1/trade/coupon/page",
+            "/api/v1/trade/coupon/create",
+            "/api/v1/trade/coupon/update",
+            "/api/v1/trade/coupon/status",
             "/api/v1/trade/aftersale/approve",
             "/api/v1/trade/aftersale/reject",
             // 管理端收货地址查询（运营查看买家地址，只读）

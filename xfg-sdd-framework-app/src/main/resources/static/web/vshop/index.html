@@ -746,10 +746,70 @@ function initChat() {
   chatStarted = true;
   pushMsg('bot', '您好，我是小傅商城的 AI 客服。\n可以帮您：推荐商品、查订单进度、解答发货与退款问题。');
 }
+/* 轻量 Markdown 渲染（零依赖）：表格 / 代码块 / 标题 / 列表 / 加粗 / 斜体 / 行内代码 / 链接
+ * 先整体 HTML 转义再解析，保证 LLM 输出中的任意字符不会被当作 HTML 执行 */
+function mdInline(s) {
+  return s
+    .replace(/`([^`]+)`/g, '<code class="md-code">$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+function renderMd(src) {
+  if (!src) return '';
+  const lines = esc(src).split('\n');
+  const flushP = buf => buf.length ? '<p class="md-p">' + buf.map(mdInline).join('<br>') + '</p>' : '';
+  const parseRow = r => r.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map(c => c.trim());
+  let html = '', pBuf = [], i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    /* 围栏代码块 ``` */
+    if (/^\s*```/.test(line)) {
+      html += flushP(pBuf); pBuf = [];
+      const code = [];
+      i++;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) { code.push(lines[i]); i++; }
+      i++;
+      html += '<pre class="md-pre"><code>' + code.join('\n') + '</code></pre>';
+      continue;
+    }
+    /* 表格：当前行含 | 且下一行是分隔行 |---|---| */
+    if (line.includes('|') && /^\s*\|?[\s:|-]*-[\s:|-]*\|[\s:|-]*$/.test(lines[i + 1] || '') && line.includes('|')) {
+      html += flushP(pBuf); pBuf = [];
+      const header = parseRow(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim() && lines[i].includes('|')) { rows.push(parseRow(lines[i])); i++; }
+      html += '<table class="md-table"><thead><tr>' + header.map(c => '<th>' + mdInline(c) + '</th>').join('') + '</tr></thead><tbody>'
+        + rows.map(r => '<tr>' + header.map((_, ci) => '<td>' + mdInline(r[ci] || '') + '</td>').join('') + '</tr>').join('')
+        + '</tbody></table>';
+      continue;
+    }
+    /* 标题 #~#### */
+    const h = line.match(/^\s*(#{1,4})\s+(.+)$/);
+    if (h) { html += flushP(pBuf); pBuf = []; html += '<div class="md-h md-h' + h[1].length + '">' + mdInline(h[2]) + '</div>'; i++; continue; }
+    /* 列表 - / * / 1. */
+    if (/^\s*([-*]|\d+\.)\s+/.test(line)) {
+      html += flushP(pBuf); pBuf = [];
+      const ordered = /^\s*\d+\./.test(line);
+      const items = [];
+      while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) { items.push(lines[i].replace(/^\s*([-*]|\d+\.)\s+/, '')); i++; }
+      html += '<' + (ordered ? 'ol' : 'ul') + ' class="md-list">' + items.map(t => '<li>' + mdInline(t) + '</li>').join('') + '</' + (ordered ? 'ol' : 'ul') + '>';
+      continue;
+    }
+    /* 空行：结束当前段落 */
+    if (!line.trim()) { html += flushP(pBuf); pBuf = []; i++; continue; }
+    pBuf.push(line);
+    i++;
+  }
+  html += flushP(pBuf);
+  return html;
+}
 function pushMsg(role, text) {
   const el = document.createElement('div');
   el.className = 'msg ' + role;
-  el.innerHTML = esc(text).replace(/\n/g, '<br>');
+  /* 用户消息保持纯文本；机器人消息按 Markdown 渲染（表格/加粗/代码等） */
+  el.innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : renderMd(text);
   $('chatBody').appendChild(el);
   $('chatBody').scrollTop = $('chatBody').scrollHeight;
   return el;
@@ -809,15 +869,22 @@ async function sendChat() {
   chatAbort = new AbortController();
   let full = '';
   try {
-    const headers = { 'Content-Type': 'application/json' };
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (token) headers['Authorization'] = 'Bearer ' + token;
-    const res = await fetch(API + '/api/v1/agent/chat/stream', {
-      method: 'POST', headers,
+    const buildChatFetch = () => {
+      const headers = { 'Content-Type': 'application/json' };
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (token) headers['Authorization'] = 'Bearer ' + token;
       /* 首聊 sessionId 传空：由后端建会话，避免前端自造会话 ID 触发「会话不存在」 */
-      body: JSON.stringify({ sessionId: chatSessionId, input, scenario: 'customer_service' }),
-      signal: chatAbort.signal
-    });
+      return fetch(API + '/api/v1/agent/chat/stream', {
+        method: 'POST', headers,
+        body: JSON.stringify({ sessionId: chatSessionId, input, scenario: 'customer_service' }),
+        signal: chatAbort.signal
+      });
+    };
+    let res = await buildChatFetch();
+    /* 401：先静默续签（refreshToken 换新令牌），成功则重试一次 */
+    if (res.status === 401 && localStorage.getItem(REFRESH_KEY) && await refreshAccessToken()) {
+      res = await buildChatFetch();
+    }
     if (res.status === 401) { handleAuthInvalid(); return; }
     if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
     const reader = res.body.getReader();
@@ -838,7 +905,7 @@ async function sendChat() {
           else if (line.startsWith('data:')) dataLines.push(line.slice(5).replace(/^ /, ''));
         }
         const data = dataLines.join('\n');
-        if (name === 'message') { full += data; bot.innerHTML = esc(full).replace(/\n/g, '<br>') + '<span class="cursor"></span>'; $('chatBody').scrollTop = $('chatBody').scrollHeight; }
+        if (name === 'message') { full += data; bot.innerHTML = renderMd(full) + '<span class="cursor"></span>'; $('chatBody').scrollTop = $('chatBody').scrollHeight; }
         else if (name === 'card') { try { pendingCards.push(JSON.parse(data)); } catch (_) {} }
         else if (name === 'done') {
           /* 从完成事件取回后端生成的真实会话 ID，供后续多轮续聊 */
@@ -849,7 +916,7 @@ async function sendChat() {
       }
     }
     flushCards();
-    bot.innerHTML = esc(full || '（未返回内容）').replace(/\n/g, '<br>');
+    bot.innerHTML = full ? renderMd(full) : '（未返回内容）';
   } catch (e) {
     if (e.name === 'AbortError') return;
     /* error 事件为 JSON：{code, info}；登录失效跳登录页，其余原样展示 */

@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import java.util.Date;
 
 /**
- * 优惠券响应 DTO（可领列表）
+ * 优惠券响应 DTO（可领列表 / 管理端列表）
  */
 @Data
 @Builder
@@ -33,5 +33,14 @@ public class CouponResponseDTO {
     private Date validStart;
 
     private Date validEnd;
+
+    /** 已核销数量（管理端统计列） */
+    private Integer usedCount;
+
+    /** ENABLE 发放中 / DISABLE 停发（管理端列表） */
+    private String status;
+
+    /** 创建时间（管理端列表） */
+    private Date createTime;
 
 }

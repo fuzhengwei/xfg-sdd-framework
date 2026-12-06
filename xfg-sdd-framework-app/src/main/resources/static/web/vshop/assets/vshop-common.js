@@ -90,18 +90,54 @@ function openModal(id) { $(id).classList.add('on'); }
 function closeModal(id) { $(id).classList.remove('on'); if (id === 'cashierMask') stopCashierPoll(); }
 
 /* ---------- API（401/1008 统一跳登录页） ---------- */
+/* 静默续签：accessToken 30 分钟过期，用 refreshToken 换新令牌对（后端旋转续期：旧 refreshToken 用后即删）
+ * 单飞 Promise 防并发：多个请求同时 401 时只发一次刷新，其余等待复用 */
+let refreshingPromise = null;
+async function refreshAccessToken() {
+  const rt = localStorage.getItem(REFRESH_KEY);
+  if (!rt) return false;
+  if (!refreshingPromise) {
+    refreshingPromise = (async () => {
+      try {
+        const res = await fetch(API + '/api/v1/auth/refresh-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken: rt })
+        });
+        if (!res.ok) return false;
+        const j = await res.json().catch(() => null);
+        if (!j || j.code !== '0000' || !j.data || !j.data.accessToken) return false;
+        localStorage.setItem(TOKEN_KEY, j.data.accessToken);
+        if (j.data.refreshToken) localStorage.setItem(REFRESH_KEY, j.data.refreshToken);
+        return true;
+      } catch (_) { return false; }
+      finally { setTimeout(() => { refreshingPromise = null; }, 0); }
+    })();
+  }
+  return refreshingPromise;
+}
 async function api(path, opt) {
   opt = opt || {};
-  const headers = { 'Content-Type': 'application/json' };
-  const token = localStorage.getItem(TOKEN_KEY);
-  if (token) headers['Authorization'] = 'Bearer ' + token;
-  const res = await fetch(API + path, {
-    method: opt.method || 'GET',
-    headers,
-    body: opt.body !== undefined ? JSON.stringify(opt.body) : undefined
-  });
-  if (res.status === 401) { handleAuthInvalid(); throw new Error('请先登录'); }
+  const doFetch = () => {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    return fetch(API + path, {
+      method: opt.method || 'GET',
+      headers,
+      body: opt.body !== undefined ? JSON.stringify(opt.body) : undefined
+    });
+  };
+  let res = await doFetch();
   let j = null; try { j = await res.json(); } catch (_) {}
+  /* 登录态失效（401 / 1008 / 过期提示）：先用 refreshToken 静默续签，成功则重试原请求一次 */
+  if ((res.status === 401 || (j && isAuthCode(j.code, j.info)))
+      && !opt.__retried && localStorage.getItem(REFRESH_KEY)) {
+    if (await refreshAccessToken()) return api(path, { ...opt, __retried: true });
+    handleAuthInvalid();
+    throw new Error('请先登录');
+  }
+  if (res.status === 401) { handleAuthInvalid(); throw new Error('请先登录'); }
   if (!res.ok) throw new Error((j && j.info) || ('HTTP ' + res.status));
   if (j.code === '0000') return j.data;
   if (isAuthCode(j.code, j.info)) { handleAuthInvalid(); throw new Error('请先登录'); }

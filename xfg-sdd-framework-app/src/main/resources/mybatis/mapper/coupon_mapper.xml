@@ -14,6 +14,7 @@
         <result column="status" property="status"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
+        <result column="used_count" property="usedCount"/>
     </resultMap>
 
     <resultMap id="userCouponMap" type="cn.xiaofuge.infrastructure.dao.po.UserCouponPO">
@@ -96,6 +97,63 @@
         SET status = 1, use_time = NOW(), used_order_no = #{orderNo}
         WHERE id = #{userCouponId}
           AND status = 0
+    </update>
+
+    <!-- ==================== 管理端（优惠券管理面板） ==================== -->
+
+    <select id="queryPageAll" resultMap="couponMap">
+        SELECT c.id, c.coupon_name, c.deduct_amount, c.min_spend, c.total_count, c.issued_count,
+               c.valid_start, c.valid_end, c.status, c.create_time, c.update_time,
+               (SELECT COUNT(*) FROM user_coupon uc WHERE uc.coupon_id = c.id AND uc.status = 1) AS used_count
+        FROM coupon c
+        <where>
+            <if test="keyword != null and keyword != ''">
+                c.coupon_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND c.status = #{status}
+            </if>
+        </where>
+        ORDER BY c.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPageAll" resultType="long">
+        SELECT COUNT(*)
+        FROM coupon c
+        <where>
+            <if test="keyword != null and keyword != ''">
+                c.coupon_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND c.status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <!-- 券 ID 由仓储层生成（9 位：yyMMddHH + 1 位随机），显式主键插入 -->
+    <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.CouponPO">
+        INSERT INTO coupon (id, coupon_name, deduct_amount, min_spend, total_count, valid_start, valid_end, status)
+        VALUES (#{id}, #{couponName}, #{deductAmount}, #{minSpend}, #{totalCount}, #{validStart}, #{validEnd}, 'ENABLE')
+    </insert>
+
+    <update id="updateCoupon" parameterType="cn.xiaofuge.infrastructure.dao.po.CouponPO">
+        UPDATE coupon
+        <set>
+            <if test="couponName != null">coupon_name = #{couponName},</if>
+            <if test="deductAmount != null">deduct_amount = #{deductAmount},</if>
+            <if test="minSpend != null">min_spend = #{minSpend},</if>
+            <if test="totalCount != null">total_count = #{totalCount},</if>
+            <if test="validStart != null">valid_start = #{validStart},</if>
+            <if test="validEnd != null">valid_end = #{validEnd},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE coupon
+        SET status = #{status}
+        WHERE id = #{couponId}
     </update>
 
 </mapper>

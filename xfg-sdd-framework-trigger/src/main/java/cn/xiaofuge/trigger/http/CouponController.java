@@ -1,7 +1,9 @@
 package cn.xiaofuge.trigger.http;
 
+import cn.xiaofuge.api.dto.CouponCreateRequestDTO;
 import cn.xiaofuge.api.dto.CouponResponseDTO;
 import cn.xiaofuge.api.dto.UserCouponResponseDTO;
+import cn.xiaofuge.api.response.PageResult;
 import cn.xiaofuge.api.response.Response;
 import cn.xiaofuge.domain.trade.model.entity.CouponEntity;
 import cn.xiaofuge.domain.trade.model.entity.UserCouponEntity;
@@ -15,10 +17,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -84,6 +90,94 @@ public class CouponController {
         }
     }
 
+    /* ==================== 管理端（优惠券管理面板，ADMIN_ONLY） ==================== */
+
+    /**
+     * 全量券分页（管理侧：分页条 + 券名搜索 + 状态过滤，含已领/已核销统计）
+     * <p>
+     * 调试：GET /api/v1/trade/coupon/page?page=1&size=10&keyword=新人&status=ENABLE
+     */
+    @GetMapping("/page")
+    public Response<PageResult<CouponResponseDTO>> page(@RequestParam(value = "page", defaultValue = "1") int page,
+                                                        @RequestParam(value = "size", defaultValue = "10") int size,
+                                                        @RequestParam(value = "keyword", required = false) String keyword,
+                                                        @RequestParam(value = "status", required = false) String status) {
+        try {
+            List<CouponResponseDTO> list = couponService.queryPageAll(page, size, keyword, status)
+                    .stream().map(this::toCouponResponse).toList();
+            PageResult<CouponResponseDTO> pageResult = PageResult.<CouponResponseDTO>builder()
+                    .list(list)
+                    .total(couponService.countPageAll(keyword, status))
+                    .page(Math.max(page, 1))
+                    .size(size)
+                    .build();
+            return buildSuccess(pageResult);
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 新增券（管理侧：名称/抵扣金额/门槛/总量/有效期，issued_count 从 0 起发）
+     * <p>
+     * 调试：POST /api/v1/trade/coupon/create {"couponName":"新人立减券","deductAmount":1000,"minSpend":0,"totalCount":100,"validStart":"2026-12-01 00:00:00","validEnd":"2027-12-31 23:59:59"}
+     */
+    @PostMapping("/create")
+    public Response<CouponResponseDTO> create(@RequestBody CouponCreateRequestDTO requestDTO) {
+        try {
+            CouponEntity coupon = couponService.create(CouponEntity.builder()
+                    .couponName(requestDTO.getCouponName())
+                    .deductAmount(requestDTO.getDeductAmount())
+                    .minSpend(requestDTO.getMinSpend())
+                    .totalCount(requestDTO.getTotalCount())
+                    .validStart(parseTime(requestDTO.getValidStart(), "生效时间"))
+                    .validEnd(parseTime(requestDTO.getValidEnd(), "失效时间"))
+                    .build());
+            return buildSuccess(toCouponResponse(coupon));
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 编辑券（管理侧：按 ID 更新券面信息；总量不可低于已发放数，发放状态用 /status 调整）
+     * <p>
+     * 调试：POST /api/v1/trade/coupon/update?couponId=3 {"couponName":"新人立减券","deductAmount":1000,"minSpend":0,"totalCount":200,"validStart":"2026-12-01 00:00:00","validEnd":"2027-12-31 23:59:59"}
+     */
+    @PostMapping("/update")
+    public Response<CouponResponseDTO> update(@RequestParam("couponId") Long couponId,
+                                              @RequestBody CouponCreateRequestDTO requestDTO) {
+        try {
+            CouponEntity coupon = couponService.update(CouponEntity.builder()
+                    .id(couponId)
+                    .couponName(requestDTO.getCouponName())
+                    .deductAmount(requestDTO.getDeductAmount())
+                    .minSpend(requestDTO.getMinSpend())
+                    .totalCount(requestDTO.getTotalCount())
+                    .validStart(parseTime(requestDTO.getValidStart(), "生效时间"))
+                    .validEnd(parseTime(requestDTO.getValidEnd(), "失效时间"))
+                    .build());
+            return buildSuccess(toCouponResponse(coupon));
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 启停券（管理侧：改发放状态；已领出的券不受影响，核销以券自身有效期约束）
+     * <p>
+     * 调试：POST /api/v1/trade/coupon/status?couponId=3&status=DISABLE
+     */
+    @PostMapping("/status")
+    public Response<Boolean> changeStatus(@RequestParam("couponId") Long couponId,
+                                          @RequestParam("status") String status) {
+        try {
+            return buildSuccess(couponService.updateStatus(couponId, status));
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
     private CouponResponseDTO toCouponResponse(CouponEntity coupon) {
         return CouponResponseDTO.builder()
                 .couponId(coupon.getId())
@@ -94,6 +188,9 @@ public class CouponController {
                 .issuedCount(coupon.getIssuedCount())
                 .validStart(coupon.getValidStart())
                 .validEnd(coupon.getValidEnd())
+                .status(coupon.getStatus())
+                .usedCount(coupon.getUsedCount())
+                .createTime(coupon.getCreateTime())
                 .build();
     }
 
@@ -132,6 +229,18 @@ public class CouponController {
                 .code(ResponseCode.UN_ERROR.getCode())
                 .info(ResponseCode.UN_ERROR.getInfo())
                 .build();
+    }
+
+    /** 时间字符串解析（yyyy-MM-dd HH:mm:ss），非法抛参数异常 */
+    private Date parseTime(String time, String field) {
+        if (time == null || time.isBlank()) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), field + "不能为空");
+        }
+        try {
+            return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").parse(time.trim());
+        } catch (ParseException e) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), field + "格式应为 yyyy-MM-dd HH:mm:ss");
+        }
     }
 
 }

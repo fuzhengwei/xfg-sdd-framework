@@ -42,4 +42,10 @@ public class CouponEntity {
     /** ENABLE 发放中 / DISABLE 停发 */
     private String status;
 
+    /** 已核销数量（管理端统计列，非 coupon 表字段） */
+    private Integer usedCount;
+
+    /** 创建时间（管理端列表） */
+    private Date createTime;
+
 }

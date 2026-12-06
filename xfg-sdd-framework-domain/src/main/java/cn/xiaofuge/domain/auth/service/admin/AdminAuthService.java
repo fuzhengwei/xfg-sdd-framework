@@ -1,7 +1,8 @@
-package cn.xiaofuge.domain.auth.service;
+package cn.xiaofuge.domain.auth.service.admin;
 
 import cn.xiaofuge.domain.auth.adapter.repository.IAdminUserRepository;
 import cn.xiaofuge.domain.auth.model.entity.AdminUserEntity;
+import cn.xiaofuge.domain.auth.service.IAdminAuthService;
 import cn.xiaofuge.types.enums.ResponseCode;
 import cn.xiaofuge.types.exception.AppException;
 import jakarta.annotation.Resource;
@@ -15,14 +16,14 @@ import java.security.SecureRandom;
 import java.util.List;
 
 /**
- * 管理后台登录领域服务（admin_user 表账号 + Redis 会话）
+ * 管理后台账号领域服务实现（admin_user 表账号 + Redis 会话）
  * <p>
  * 与商城用户登录（AuthService 策略家族）隔离：仅账号密码，
  * 不透明会话令牌（Redis 承载，支持登出即时失效），无注册入口——账号由运维在数据库配置。
  */
 @Slf4j
 @Service
-public class AdminAuthService {
+public class AdminAuthService implements IAdminAuthService {
 
     private static final String AUTH_HEADER_PREFIX = "Bearer ";
     private static final int SESSION_TOKEN_BYTES = 32;

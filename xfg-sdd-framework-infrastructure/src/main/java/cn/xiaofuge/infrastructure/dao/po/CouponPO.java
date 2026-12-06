@@ -16,7 +16,7 @@ import java.util.Date;
 @NoArgsConstructor
 public class CouponPO {
 
-    /** 券 ID */
+    /** 券 ID（9 位数字：yyMMddHH + 1 位随机，创建时仓储层生成，不暴露发券量） */
     private Long id;
 
     /** 券名称 */
@@ -48,5 +48,8 @@ public class CouponPO {
 
     /** 更新时间 */
     private Date updateTime;
+
+    /** 已核销数量（管理端统计列，SELECT 子查询填充，非 coupon 表字段） */
+    private Integer usedCount;
 
 }

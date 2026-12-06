@@ -16,6 +16,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 
 /**
  * 优惠券仓储实现（适配 coupon/user_coupon 表）
@@ -79,6 +82,72 @@ public class CouponRepository implements ICouponRepository {
         return couponDao.markUsed(userCouponId, orderNo) == 1;
     }
 
+    /* ==================== 管理端（优惠券管理面板） ==================== */
+
+    @Override
+    public List<CouponEntity> queryPageAll(int page, int size, String keyword, String status) {
+        return couponDao.queryPageAll((Math.max(page, 1) - 1) * Math.max(size, 1), Math.max(size, 1),
+                        keyword == null || keyword.isBlank() ? null : keyword.trim(),
+                        status == null || status.isBlank() ? null : status.trim())
+                .stream().map(this::toEntity).toList();
+    }
+
+    @Override
+    public long countPageAll(String keyword, String status) {
+        return couponDao.countPageAll(keyword == null || keyword.isBlank() ? null : keyword.trim(),
+                status == null || status.isBlank() ? null : status.trim());
+    }
+
+    @Override
+    public CouponEntity create(CouponEntity coupon) {
+        CouponPO po = CouponPO.builder()
+                .couponName(coupon.getCouponName())
+                .deductAmount(coupon.getDeductAmount())
+                .minSpend(coupon.getMinSpend() == null ? 0 : coupon.getMinSpend())
+                .totalCount(coupon.getTotalCount())
+                .validStart(coupon.getValidStart())
+                .validEnd(coupon.getValidEnd())
+                .build();
+        // 9 位券 ID：yyMMddHH(8 位日期+小时) + 1 位随机；运营可从 ID 直接读出创建时间，
+        // 同时避免自增 ID 向用户暴露发券量。PK 冲突（同小时随机撞号）自动换号重试。
+        for (int attempt = 0; attempt < 10; attempt++) {
+            po.setId(nextCouponId());
+            try {
+                couponDao.insert(po);
+                return queryCouponById(po.getId());
+            } catch (DuplicateKeyException e) {
+                log.warn("券 ID 撞号重试. id={} attempt={}", po.getId(), attempt + 1);
+            }
+        }
+        throw new AppException(ResponseCode.UN_ERROR.getCode(), "券 ID 生成冲突，请稍后重试");
+    }
+
+    /** 下一券 ID：yyMMddHH(8 位) + 1 位随机 → 9 位数字（同小时 10 个号位，撞号由调用方重试消化） */
+    private Long nextCouponId() {
+        String base = new SimpleDateFormat("yyMMddHH").format(new Date());
+        return Long.parseLong(base + ThreadLocalRandom.current().nextInt(10));
+    }
+
+    @Override
+    public CouponEntity update(CouponEntity coupon) {
+        CouponPO po = CouponPO.builder()
+                .id(coupon.getId())
+                .couponName(coupon.getCouponName())
+                .deductAmount(coupon.getDeductAmount())
+                .minSpend(coupon.getMinSpend())
+                .totalCount(coupon.getTotalCount())
+                .validStart(coupon.getValidStart())
+                .validEnd(coupon.getValidEnd())
+                .build();
+        couponDao.updateCoupon(po);
+        return queryCouponById(coupon.getId());
+    }
+
+    @Override
+    public boolean updateStatus(Long couponId, String status) {
+        return couponDao.updateStatus(couponId, status) == 1;
+    }
+
     private CouponEntity toEntity(CouponPO po) {
         if (po == null) {
             return null;
@@ -93,6 +162,8 @@ public class CouponRepository implements ICouponRepository {
                 .validStart(po.getValidStart())
                 .validEnd(po.getValidEnd())
                 .status(po.getStatus())
+                .usedCount(po.getUsedCount())
+                .createTime(po.getCreateTime())
                 .build();
     }
 

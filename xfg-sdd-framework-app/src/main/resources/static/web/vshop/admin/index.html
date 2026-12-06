@@ -139,6 +139,47 @@ tbody tr:hover td{background:#f8f9ff}
 .form-row{display:flex;gap:12px}
 .form-row .form-item{flex:1}
 .form-tip{font-size:.74rem;color:var(--ink-3);margin-top:5px;line-height:1.6}
+/* 优惠券创建/编辑弹窗（券面实时预览 + 分组表单） */
+.cpn-wrap{display:flex;gap:20px;align-items:flex-start}
+.cpn-form{flex:1.15;min-width:0}
+.cpn-side{flex:1;min-width:0}
+/* 统一控件：38px 高 + 10px 圆角 + 聚焦环（覆盖文本/数值/日期三类） */
+.cpn-form input[type=text],.cpn-form input[type=number],.cpn-form input[type=datetime-local]{
+  width:100%;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px;
+  background:#fff;font:inherit;font-size:.88rem;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.cpn-form input[type=text]:focus,.cpn-form input[type=number]:focus,.cpn-form input[type=datetime-local]:focus{
+  border-color:var(--primary);box-shadow:var(--ring);outline:none}
+.cpn-form input.bad{border-color:var(--danger,#e34d4d)!important;box-shadow:0 0 0 3px rgba(227,77,77,.12)!important}
+.cpn-form input[type=number]::-webkit-inner-spin-button,.cpn-form input[type=number]::-webkit-outer-spin-button{display:none}
+/* 券名称：略高的呼吸感输入框，常规字重（粗体大字挤在窄框里反而难看） */
+.cpn-form #cpnName{height:42px;font-size:.9rem;font-weight:500;padding:0 14px;letter-spacing:.2px}
+/* 时间选择：整框可点唤起选择器，图标 hover 加深 */
+.cpn-form input[type=datetime-local]{cursor:pointer;padding-right:8px}
+.cpn-form input[type=datetime-local]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.45;transition:.15s}
+.cpn-form input[type=datetime-local]:hover::-webkit-calendar-picker-indicator{opacity:1}
+.cpn-name-tip{display:flex;justify-content:space-between;margin-top:5px;font-size:.74rem;color:var(--ink-3)}
+.cpn-name-tip b{color:var(--ink-2);font-weight:600}
+.cpn-sec{font-size:.72rem;font-weight:700;color:var(--ink-3);letter-spacing:.5px;margin:14px 0 10px;display:flex;align-items:center;gap:8px}
+.cpn-sec:first-child{margin-top:0}
+.cpn-sec::after{content:'';flex:1;height:1px;background:var(--line)}
+.ipt-unit{position:relative}
+.ipt-unit input{width:100%;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 40px 0 12px;background:#fff;font:inherit;font-size:.88rem;transition:border-color .15s,box-shadow .15s}
+.ipt-unit input:focus{border-color:var(--primary);box-shadow:var(--ring);outline:none}
+.ipt-unit .u{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--ink-3);font-size:.78rem;pointer-events:none}
+.cpn-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.cpn-chip{font-size:.72rem;padding:4px 12px;border:1px solid var(--line);border-radius:999px;color:var(--ink-2);cursor:pointer;background:#fff;transition:.15s;user-select:none}
+.cpn-chip:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-bg,rgba(91,77,255,.06))}
+.cpn-ticket{position:relative;border-radius:14px;color:#fff;background:linear-gradient(135deg,#ff8a5c,#e34d4d 55%,#c9336e);padding:20px 20px 14px;overflow:hidden;box-shadow:0 10px 26px rgba(227,77,77,.28)}
+.cpn-ticket::before,.cpn-ticket::after{content:'';position:absolute;top:calc(100% - 74px);width:18px;height:18px;border-radius:50%;background:#fff}
+.cpn-ticket::before{left:-9px}
+.cpn-ticket::after{right:-9px}
+.cpn-ticket .tk-top{padding-bottom:14px;text-align:center}
+.cpn-ticket .tk-amt{font-size:2rem;font-weight:800;letter-spacing:-.5px;line-height:1.1}
+.cpn-ticket .tk-amt .rmb{font-size:1rem;font-weight:700;margin-right:2px}
+.cpn-ticket .tk-cond{margin-top:6px;font-size:.74rem;opacity:.88}
+.cpn-ticket .tk-bottom{border-top:1px dashed rgba(255,255,255,.55);padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cpn-ticket .tk-name{font-size:.9rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cpn-ticket .tk-valid{font-size:.66rem;opacity:.85;text-align:right;white-space:nowrap;line-height:1.5}
 
 /* 浮层 */
 .mask{position:fixed;inset:0;background:rgba(15,18,34,.45);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
@@ -318,6 +359,7 @@ tbody tr:hover td{background:#f8f9ff}
       <div class="nav-item on" data-p="dashboard" onclick="switchPanel('dashboard')"><span class="n-ico">📊</span>经营概览</div>
       <div class="nav-item" data-p="files" onclick="switchPanel('files')"><span class="n-ico">🗂️</span>文件资产库</div>
       <div class="nav-item" data-p="product" onclick="switchPanel('product')"><span class="n-ico">🛍️</span>商品管理</div>
+      <div class="nav-item" data-p="coupon" onclick="switchPanel('coupon')"><span class="n-ico">🎟️</span>优惠券</div>
       <div class="nav-item" data-p="order" onclick="switchPanel('order')"><span class="n-ico">🧾</span>订单管理</div>
       <div class="nav-item" data-p="address" onclick="switchPanel('address')"><span class="n-ico">📮</span>收货地址</div>
       <div class="nav-item" data-p="aftersale" onclick="switchPanel('aftersale')"><span class="n-ico">↩️</span>售后退款</div>
@@ -473,6 +515,27 @@ tbody tr:hover td{background:#f8f9ff}
     </section>
 
     <!-- address（管理端收货地址：全量分页 + 模糊搜索 + 按用户精确查询，只读） -->
+    <!-- coupon（管理端优惠券：满减券创建/发放/启停；用户商城领取，下单自动抵扣核销） -->
+    <section class="panel panel-list" id="panel-coupon">
+      <div class="panel-head"><div><h2>优惠券</h2><div class="sub">满减券创建与发放管理 · 用户在商城领取，下单满足门槛自动抵扣核销</div></div>
+        <button class="btn btn-pri" onclick="openCpnCreate()">＋ 创建优惠券</button></div>
+      <div class="toolbar">
+        <input class="search-input" id="cpnSearch" placeholder="搜索券名称，回车检索…" onkeydown="if(event.key==='Enter')state.cpnPg.page=1,loadCoupons()">
+        <button class="btn btn-line btn-sm" onclick="state.cpnPg.page=1;loadCoupons()">🔍 搜索</button>
+        <select class="search-input" id="cpnStatusSel" style="width:130px" onchange="state.cpnPg.page=1;loadCoupons()">
+          <option value="">全部状态</option>
+          <option value="ENABLE">发放中</option>
+          <option value="DISABLE">已停发</option>
+        </select>
+        <span style="font-size:.8rem;color:var(--ink-3)" id="cpnCount"></span>
+      </div>
+      <div class="list-body"><div class="table-wrap"><table>
+        <thead><tr><th>券名称</th><th>抵扣 / 门槛</th><th>发放（已发/总量）</th><th>已核销</th><th>有效期</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+        <tbody id="cpnTbody"></tbody>
+      </table></div></div>
+      <div class="list-foot" id="cpnPager"></div>
+    </section>
+
     <section class="panel panel-list" id="panel-address">
       <div class="panel-head"><div><h2>收货地址</h2><div class="sub">全量地址分页（默认地址在前）· 支持按用户 ID / 收件人 / 电话 / 邮箱搜索 · 订单管理点击买家可直达</div></div>
         <button class="btn btn-line" onclick="loadAdminAddresses()">↻ 刷新</button></div>
@@ -615,6 +678,10 @@ tbody tr:hover td{background:#f8f9ff}
   <div class="modal" style="max-width:440px" id="adminModal"></div>
 </div>
 
+<div class="mask" id="couponMask">
+  <div class="modal" style="max-width:760px" id="couponModal"></div>
+</div>
+
 <div class="toast-box" id="toastBox"></div>
 
 <script src="../../lib/chart.umd.js"></script>
@@ -650,6 +717,7 @@ let state = {
   products:[], orders:[], orderTab:'all', files:[], aftersales:[], create:null, saleScope:null,
   filesPg:{page:1,size:10,total:0}, prodPg:{page:1,size:10,total:0,begin:'',end:''},
   orderPg:{page:1,size:15,total:0,begin:'',end:''}, aftPg:{page:1,size:10,total:0,begin:'',end:''}, addrPg:{page:1,size:10,total:0},
+  cpnPg:{page:1,size:10,total:0}, coupons:[], cpnEdit:null,
   orderCounts:{}
 };
 
@@ -770,6 +838,7 @@ function switchPanel(p) {
   if (p === 'dashboard') loadDashboard();
   if (p === 'files') loadFiles();
   if (p === 'product') loadProducts();
+  if (p === 'coupon') loadCoupons();
   if (p === 'order') loadOrders();
   if (p === 'address') loadAdminAddresses();
   if (p === 'aftersale') loadAftersales();
@@ -1485,6 +1554,190 @@ async function viewBuyerAddresses(userId) {
   } catch (e) {
     $('buyerAddrBox').innerHTML = `<div class="empty"><p>${esc(e.message)}</p></div>`;
   }
+}
+
+/* ---------- 优惠券（管理端：满减券创建 / 发放统计 / 启停） ---------- */
+const COUPON_STATUS = { ENABLE:{text:'发放中',cls:'b-teal'}, DISABLE:{text:'已停发',cls:'b-gray'} };
+async function loadCoupons() {
+  const pg = state.cpnPg;
+  $('cpnTbody').innerHTML = `<tr><td colspan="8"><div class="empty"><p>加载中…</p></div></td></tr>`;
+  try {
+    const kw = encodeURIComponent(($('cpnSearch').value || '').trim());
+    const st = $('cpnStatusSel').value || '';
+    const r = await api(`/api/v1/trade/coupon/page?page=${pg.page}&size=${pg.size}&keyword=${kw}${st ? '&status=' + st : ''}`);
+    pg.total = r.total || 0;
+    $('cpnCount').textContent = `共 ${pg.total} 张`;
+    renderCoupons(r.list || []);
+    renderPager('cpnPager', pg, 'gotoCpnPage');
+  } catch (e) { $('cpnTbody').innerHTML = `<tr><td colspan="8"><div class="empty"><p>${esc(e.message)}</p></div></td></tr>`; }
+}
+function gotoCpnPage(p) { state.cpnPg.page = Math.max(1, p); loadCoupons(); }
+function renderCoupons(list) {
+  state.coupons = list;
+  $('cpnTbody').innerHTML = list.length ? list.map((c, i) => {
+    const st = COUPON_STATUS[c.status] || { text: c.status, cls: 'b-gray' };
+    const threshold = c.minSpend > 0 ? `满 ¥${fen2yuan(c.minSpend)}` : '无门槛';
+    const left = Math.max(0, (c.totalCount || 0) - (c.issuedCount || 0));
+    return `<tr>
+      <td><b>${esc(c.couponName)}</b><div style="font-size:.72rem;color:var(--ink-3)">ID ${c.couponId}</div></td>
+      <td><b style="color:var(--price,#e34d4d)">-¥${fen2yuan(c.deductAmount)}</b>
+          <div style="font-size:.72rem;color:var(--ink-3)">${threshold}</div></td>
+      <td style="font-size:.78rem">${c.issuedCount || 0} / ${c.totalCount || 0}
+          <div style="font-size:.72rem;color:var(--ink-3)">剩 ${left} 张</div></td>
+      <td style="font-size:.78rem">${c.usedCount || 0}</td>
+      <td style="font-size:.72rem;color:var(--ink-2)">${fmtTime(c.validStart)}<br>~ ${fmtTime(c.validEnd)}</td>
+      <td><span class="badge ${st.cls}">${st.text}</span></td>
+      <td style="font-size:.72rem;color:var(--ink-3)">${fmtTime(c.createTime)}</td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-line btn-sm" onclick="openCpnModal(state.coupons[${i}])">编辑</button>
+        <button class="btn btn-line btn-sm" onclick="toggleCpnStatus(${c.couponId}, '${c.status === 'ENABLE' ? 'DISABLE' : 'ENABLE'}')">${c.status === 'ENABLE' ? '停发' : '恢复发放'}</button>
+      </td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="8"><div class="empty"><div class="e-icon">🎟️</div><p>暂无优惠券，点右上角「创建优惠券」开始</p></div></td></tr>`;
+}
+function openCpnCreate() { openCpnModal(null); }
+/** 创建/编辑弹窗（券面实时预览 + 分组表单）；coupon 为空 = 创建模式 */
+function openCpnModal(coupon) {
+  const edit = coupon || null;
+  state.cpnEdit = edit;
+  openModal('couponMask');
+  const issued = edit ? (edit.issuedCount || 0) : 0;
+  $('couponModal').innerHTML = `
+    <button class="modal-close" onclick="closeModal('couponMask')">✕</button>
+    <h3>${edit ? `编辑优惠券 <span class="badge b-gray" style="vertical-align:2px">ID ${edit.couponId}</span>` : '创建优惠券'}</h3>
+    <div class="cpn-wrap">
+      <div class="cpn-form">
+        <div class="cpn-sec">券面信息</div>
+        <div class="form-item"><label>券名称 <span class="req">*</span></label>
+          <input id="cpnName" placeholder="如：新人立减券" maxlength="64" value="${edit ? esc(edit.couponName) : ''}" oninput="syncCpnPreview()">
+          <div class="cpn-name-tip"><span>展示给商城用户，建议简短明确</span><b><span id="cpnNameCnt">0</span> / 64</b></div></div>
+        <div class="form-row">
+          <div class="form-item"><label>抵扣金额 <span class="req">*</span></label>
+            <div class="ipt-unit"><input id="cpnDeduct" type="number" min="0.01" step="0.01" placeholder="10" value="${edit ? fen2yuan(edit.deductAmount) : ''}" oninput="syncCpnPreview()"><span class="u">元</span></div></div>
+          <div class="form-item"><label>使用门槛</label>
+            <div class="ipt-unit"><input id="cpnMin" type="number" min="0" step="0.01" placeholder="0" value="${edit && edit.minSpend > 0 ? fen2yuan(edit.minSpend) : ''}" oninput="syncCpnPreview()"><span class="u">元</span></div>
+            <div class="form-tip">留空或 0 = 无门槛券</div></div>
+        </div>
+        <div class="cpn-sec">发放设置</div>
+        <div class="form-item"><label>发放总量 <span class="req">*</span></label>
+          <div class="ipt-unit"><input id="cpnTotal" type="number" min="${Math.max(1, issued)}" step="1" placeholder="100" value="${edit ? edit.totalCount || '' : ''}" oninput="syncCpnPreview()"><span class="u">张</span></div>
+          ${edit && issued > 0 ? `<div class="form-tip">⚠️ 已发放 ${issued} 张，总量不可低于该数（只能增发）</div>` : ''}</div>
+        <div class="cpn-sec">有效期</div>
+        <div class="cpn-chips">
+          <span class="cpn-chip" onclick="quickCpnRange(7)">7 天</span>
+          <span class="cpn-chip" onclick="quickCpnRange(30)">30 天</span>
+          <span class="cpn-chip" onclick="quickCpnRange(90)">90 天</span>
+          <span class="cpn-chip" onclick="quickCpnRange(365)">一年</span>
+        </div>
+        <div class="form-row">
+          <div class="form-item"><label>生效时间 <span class="req">*</span></label><input id="cpnStart" type="datetime-local" value="${edit ? fmtDTLocal(edit.validStart) : dtLocalNow()}" oninput="syncCpnPreview()" onchange="syncCpnPreview()"></div>
+          <div class="form-item"><label>失效时间 <span class="req">*</span></label><input id="cpnEnd" type="datetime-local" value="${edit ? fmtDTLocal(edit.validEnd) : dtLocalPlus(30)}" oninput="syncCpnPreview()" onchange="syncCpnPreview()"></div>
+        </div>
+        <div class="form-tip" id="cpnTimeTip">点击时间框任意位置即可唤起日历选择；也可先用上方快捷档位再微调。</div>
+        <div class="form-tip">满减规则：订单满足门槛即可抵扣，下单成功自动核销；领完或停发后不可再领取${edit ? '。发放状态请在列表中「停发 / 恢复发放」' : ''}。</div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">
+          <button class="btn btn-line" onclick="closeModal('couponMask')">取消</button>
+          <button class="btn btn-pri" onclick="submitCpn()">${edit ? '保存修改' : '创建'}</button>
+        </div>
+      </div>
+      <div class="cpn-side">
+        <div class="cpn-sec">券面预览</div>
+        <div class="cpn-ticket">
+          <div class="tk-top">
+            <div class="tk-amt"><span class="rmb">¥</span><b id="tkAmt">--</b></div>
+            <div class="tk-cond" id="tkCond">无门槛 · 下单自动抵扣</div>
+          </div>
+          <div class="tk-bottom">
+            <div class="tk-name" id="tkName">优惠券名称</div>
+            <div class="tk-valid" id="tkValid"></div>
+          </div>
+        </div>
+        <div class="form-tip" id="tkLeft" style="margin-top:10px"></div>
+      </div>
+    </div>`;
+  // 时间框整框可点：点击任意位置唤起日历/时间选择器
+  ['cpnStart', 'cpnEnd'].forEach(id => {
+    $(id).addEventListener('click', function () { try { this.showPicker && this.showPicker(); } catch (_) {} });
+  });
+  syncCpnPreview();
+}
+/* datetime-local 工具：本地时区 yyyy-MM-ddTHH:mm */
+const pad2 = n => String(n).padStart(2, '0');
+const dtLocalNow = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const dtLocalPlus = days => { const d = new Date(Date.now() + days * 86400000); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+function fmtDTLocal(t) { const d = new Date(t); return isNaN(d) ? '' : `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
+/** 快捷有效期：今天起 N 天，回填起止时间并同步预览 */
+function quickCpnRange(days) {
+  $('cpnStart').value = dtLocalNow();
+  $('cpnEnd').value = dtLocalPlus(days);
+  syncCpnPreview();
+  toast(`已设置：今天起 ${days} 天内有效`);
+}
+/** 券面预览随表单实时联动 */
+function syncCpnPreview() {
+  const amt = parseFloat($('cpnDeduct').value);
+  $('tkAmt').textContent = !isNaN(amt) && amt > 0 ? amt.toFixed(2) : '--';
+  const minv = parseFloat($('cpnMin').value);
+  $('tkCond').textContent = (!isNaN(minv) && minv > 0) ? `满 ¥${minv.toFixed(2)} 可用 · 下单自动抵扣` : '无门槛 · 下单自动抵扣';
+  const name = ($('cpnName').value || '').trim();
+  $('tkName').textContent = name || '优惠券名称';
+  const cnt = ($('cpnName').value || '').length;
+  const cntEl = $('cpnNameCnt');
+  if (cntEl) { cntEl.textContent = cnt; cntEl.parentElement.style.color = cnt >= 64 ? 'var(--danger,#e34d4d)' : ''; }
+  // 起止校验：失效早于生效红框警示
+  const s = $('cpnStart').value, e = $('cpnEnd').value;
+  const badEnd = !!s && !!e && new Date(e) <= new Date(s);
+  $('cpnEnd').classList.toggle('bad', badEnd);
+  const timeTip = $('cpnTimeTip');
+  if (timeTip) {
+    timeTip.textContent = badEnd ? '⚠️ 失效时间必须晚于生效时间' : '点击时间框任意位置即可唤起日历选择；也可先用上方快捷档位再微调。';
+    timeTip.style.color = badEnd ? 'var(--danger,#e34d4d)' : '';
+  }
+  const fmt = v => v ? v.replace('T', ' ').replace(/-/g, '.') : '';
+  $('tkValid').innerHTML = (s || e) ? `${esc(fmt(s) || '—')}<br>~ ${esc(fmt(e) || '—')}` : '';
+  const total = parseInt($('cpnTotal').value, 10);
+  const issued = state.cpnEdit ? (state.cpnEdit.issuedCount || 0) : 0;
+  $('tkLeft').textContent = !isNaN(total) && total > 0
+    ? `发放总量 ${total} 张${issued ? ` · 已发 ${issued} 张 · 剩余可领 ${Math.max(0, total - issued)} 张` : ' · 领完自动下架'}`
+    : '';
+}
+function dtLocal2str(v) { // datetime-local → yyyy-MM-dd HH:mm:ss
+  return v ? v.replace('T', ' ') + (v.length === 16 ? ':00' : '') : '';
+}
+/** 创建 / 编辑统一提交 */
+async function submitCpn() {
+  try {
+    const edit = state.cpnEdit;
+    const name = ($('cpnName').value || '').trim();
+    const deduct = yuan2fen($('cpnDeduct').value);
+    const minSpend = ($('cpnMin').value === '' ? 0 : yuan2fen($('cpnMin').value));
+    const total = parseInt($('cpnTotal').value, 10);
+    if (!name) return toast('请填写券名称');
+    if (!deduct || deduct <= 0) return toast('抵扣金额必须大于 0');
+    if (!total || total <= 0) return toast('发放总量必须大于 0');
+    if (edit && total < (edit.issuedCount || 0)) return toast(`发放总量不可低于已发放的 ${edit.issuedCount} 张`);
+    const validStart = dtLocal2str($('cpnStart').value), validEnd = dtLocal2str($('cpnEnd').value);
+    if (!validStart || !validEnd) return toast('请选择有效期起止时间');
+    if (new Date(validEnd) <= new Date(validStart)) return toast('失效时间必须晚于生效时间');
+    const body = { couponName: name, deductAmount: deduct, minSpend, totalCount: total, validStart, validEnd };
+    if (edit) {
+      await api(`/api/v1/trade/coupon/update?couponId=${edit.couponId}`, { method: 'POST', body });
+      toast('✅ 优惠券已保存');
+    } else {
+      await api('/api/v1/trade/coupon/create', { method: 'POST', body });
+      toast('✅ 优惠券创建成功');
+    }
+    closeModal('couponMask');
+    state.cpnEdit = null;
+    loadCoupons();
+  } catch (e) { toast(e.message); }
+}
+async function toggleCpnStatus(id, to) {
+  try {
+    await api(`/api/v1/trade/coupon/status?couponId=${id}&status=${to}`, { method: 'POST' });
+    toast(to === 'ENABLE' ? '✅ 已恢复发放' : '⛔ 已停发（已领出的券仍可正常使用）');
+    loadCoupons();
+  } catch (e) { toast(e.message); }
 }
 
 /* ---------- 售后（后端分页 + 搜索 + 状态过滤） ---------- */

@@ -1,6 +1,6 @@
 package cn.xiaofuge.trigger.http;
 
-import cn.xiaofuge.domain.auth.service.AdminAuthService;
+import cn.xiaofuge.domain.auth.service.IAdminAuthService;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -24,7 +24,7 @@ public class AdminTokenInterceptor implements HandlerInterceptor {
     public static final String ATTR_ADMIN_USERNAME = "adminUsername";
 
     @Resource
-    private AdminAuthService adminAuthService;
+    private IAdminAuthService adminAuthService;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
