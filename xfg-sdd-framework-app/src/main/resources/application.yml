@@ -13,6 +13,7 @@ spring:
       - classpath:config/mq.yml
       - classpath:config/taskjob.yml
       - classpath:config/sale.yml
+      - classpath:config/im.yml
   profiles:
     # 默认激活 dev；部署时通过 --spring.profiles.active=prod 或环境变量 SPRING_PROFILES_ACTIVE 切换
     active: test

@@ -45,6 +45,8 @@ public class AuthTokenInterceptorConfig implements WebMvcConfigurer {
             "/api/v1/auth/callback/**",
             // 扫码登录取二维码（手机扫码确认经公众号事件推送接口，无需登录态）
             "/api/v1/auth/qrcode",
+            // 开放平台联合登录票据换发（X-App-Token 应用凭证鉴权，Controller 内校验）
+            "/api/v1/auth/open/login-ticket",
             "/api/v1/weixin/portal/**",
             // 商品浏览（游客逛店：商城首页/详情页公开，领券/下单仍需登录）
             "/api/v1/product/page",

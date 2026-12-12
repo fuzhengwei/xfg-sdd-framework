@@ -30,4 +30,10 @@ public class AuthRegisterRequestDTO implements Serializable {
     /** 手机号（可选，注册即绑定，支持后续短信登录） */
     private String phone;
 
+    /** 邮箱（可选但推荐；提供则必须携带邮箱验证码，注册即绑定，支持后续邮箱登录） */
+    private String email;
+
+    /** 邮箱验证码（email 非空时必填；先调 /auth/email/send-code 获取） */
+    private String emailCode;
+
 }

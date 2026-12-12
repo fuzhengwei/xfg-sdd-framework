@@ -23,11 +23,17 @@ auth:
       template-code: ${ALIYUN_SMS_TEMPLATE_CODE}
 
   # 登录方式开关（逗号分隔的 loginType 清单，前端按此动态展示可用的登录 Tab）
-  # 可选值：password（账号密码）/ sms（短信验证码）/ qrcode（微信扫码）/ social_github（GitHub OAuth）
-  #         social_wechat_mp（公众号网页授权 H5）/ social_wechat_open（开放平台扫码）
+  # 可选值：password（账号密码）/ sms（短信验证码）/ email_code（邮箱验证码）/ qrcode（微信扫码）/ social_github（GitHub OAuth）
+  #         social_wechat_mp（公众号网页授权 H5）/ social_wechat_open（开放平台扫码）/ ticket（开放平台票据登录）
   # 各环境经 AUTH_LOGIN_METHODS 覆盖（如生产只开 password,sms）；接口 GET /api/v1/auth/methods 查询
   login:
-    enabled-methods: ${AUTH_LOGIN_METHODS:password,sms,qrcode,social_github}
+    enabled-methods: ${AUTH_LOGIN_METHODS:password,sms,email_code,qrcode,social_github}
+
+  # 开放平台联合登录（外部应用如 dsh-java 项目空间：持应用凭证预置成员并换发一次性登录票据，
+  # 前端凭 ticket 以 loginType=ticket 调统一登录接口静默换取令牌）
+  # app-token 为空时开放接口拒绝调用（安全默认关闭）；各环境经 AUTH_OPEN_APP_TOKEN 注入
+  open:
+    app-token: ${AUTH_OPEN_APP_TOKEN:}
 
   # 社交授权回调统一承接（GitHub 等跳转平台回调 /auth/callback/{platform} 后 302 至前端页并携带 platform/socialCode）
   # 生产环境将 AUTH_CALLBACK_FRONTEND_URL 指向外网前端页地址

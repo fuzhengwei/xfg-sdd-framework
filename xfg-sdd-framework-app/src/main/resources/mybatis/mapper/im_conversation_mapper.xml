@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.xiaofuge.infrastructure.dao.IImConversationDao">
+
+    <resultMap id="dataMap" type="cn.xiaofuge.infrastructure.dao.po.ImConversationPO">
+        <id column="conversation_id" property="conversationId"/>
+        <result column="type" property="type"/>
+        <result column="name" property="name"/>
+        <result column="owner_id" property="ownerId"/>
+        <result column="pair_key" property="pairKey"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.ImConversationPO">
+        INSERT INTO im_conversation (conversation_id, type, name, owner_id, pair_key)
+        VALUES (#{conversationId}, #{type}, #{name}, #{ownerId}, #{pairKey})
+    </insert>
+
+    <select id="queryByConversationId" parameterType="java.lang.String" resultMap="dataMap">
+        SELECT conversation_id, type, name, owner_id, pair_key, create_time
+        FROM im_conversation
+        WHERE conversation_id = #{conversationId}
+    </select>
+
+    <select id="queryByPairKey" parameterType="java.lang.String" resultMap="dataMap">
+        SELECT conversation_id, type, name, owner_id, pair_key, create_time
+        FROM im_conversation
+        WHERE pair_key = #{pairKey}
+    </select>
+
+    <update id="updateName" parameterType="cn.xiaofuge.infrastructure.dao.po.ImConversationPO">
+        UPDATE im_conversation
+        SET name = #{name}
+        WHERE conversation_id = #{conversationId}
+    </update>
+
+    <select id="queryConversationsOfUser" parameterType="java.lang.String" resultMap="dataMap">
+        SELECT c.conversation_id, c.type, c.name, c.owner_id, c.pair_key, c.create_time
+        FROM im_conversation c
+        INNER JOIN im_conversation_member m ON m.conversation_id = c.conversation_id
+        WHERE m.member_id = #{userId} AND m.member_type = 'USER'
+        ORDER BY c.create_time DESC
+    </select>
+
+</mapper>

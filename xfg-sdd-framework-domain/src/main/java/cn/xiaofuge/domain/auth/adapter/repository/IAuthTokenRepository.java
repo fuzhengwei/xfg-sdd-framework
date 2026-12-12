@@ -134,4 +134,20 @@ public interface IAuthTokenRepository {
      */
     void confirmQrTicket(String ticket, String userId);
 
+    /**
+     * 保存开放平台一次性登录票据（外部应用预置账号后换发，供 loginType=ticket 消费）
+     *
+     * @param ticket        票据
+     * @param userId        票据绑定的业务用户ID
+     * @param expireSeconds 有效期（秒，建议短时效）
+     */
+    void saveLoginTicket(String ticket, String userId, long expireSeconds);
+
+    /**
+     * 一次性消费登录票据（读取即删除，防重放）
+     *
+     * @return 绑定的业务用户ID；不存在/已过期/已消费返回 null
+     */
+    String consumeLoginTicket(String ticket);
+
 }

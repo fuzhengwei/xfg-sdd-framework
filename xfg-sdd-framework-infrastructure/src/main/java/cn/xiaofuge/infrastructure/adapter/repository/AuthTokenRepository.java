@@ -4,6 +4,7 @@ import cn.xiaofuge.domain.auth.adapter.repository.IAuthTokenRepository;
 import cn.xiaofuge.infrastructure.redis.IRedisService;
 import jakarta.annotation.Resource;
 import org.apache.commons.codec.digest.DigestUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Repository;
 
 import java.util.concurrent.TimeUnit;
@@ -34,6 +35,9 @@ public class AuthTokenRepository implements IAuthTokenRepository {
 
     /** 扫码登录票据 */
     private static final String KEY_QR_TICKET = "auth:qr:%s";
+
+    /** 开放平台一次性登录票据 */
+    private static final String KEY_LOGIN_TICKET = "auth:login-ticket:%s";
 
     @Resource
     private IRedisService redisService;
@@ -158,6 +162,24 @@ public class AuthTokenRepository implements IAuthTokenRepository {
         } else {
             redisService.setValue(key, userId);
         }
+    }
+
+    // ---------------- 开放平台登录票据 ----------------
+
+    @Override
+    public void saveLoginTicket(String ticket, String userId, long expireSeconds) {
+        redisService.setValue(String.format(KEY_LOGIN_TICKET, ticket), userId, TimeUnit.SECONDS.toMillis(expireSeconds));
+    }
+
+    @Override
+    public String consumeLoginTicket(String ticket) {
+        String key = String.format(KEY_LOGIN_TICKET, ticket);
+        String userId = redisService.getValue(key);
+        if (StringUtils.isNotBlank(userId)) {
+            // 一次性消费：读取即删除（防重放；极小概率并发双读由业务幂等兜底）
+            redisService.remove(key);
+        }
+        return userId;
     }
 
     // ---------------- 内部支撑 ----------------

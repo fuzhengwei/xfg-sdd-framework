@@ -4,6 +4,7 @@ import cn.xiaofuge.domain.auth.model.aggregate.UserAggregate;
 import cn.xiaofuge.domain.auth.model.entity.AuthTokenEntity;
 import cn.xiaofuge.domain.auth.model.entity.LoginCommandEntity;
 import cn.xiaofuge.domain.auth.model.entity.QrLoginTicketEntity;
+import cn.xiaofuge.domain.auth.model.entity.LoginTicketEntity;
 import cn.xiaofuge.domain.auth.model.entity.RegisterCommandEntity;
 import cn.xiaofuge.domain.auth.model.entity.UserEntity;
 
@@ -53,6 +54,21 @@ public interface IAuthService {
     UserEntity userInfo(String userId);
 
     /**
+     * 更新用户资料（昵称 + 个人简介，均支持表情）
+     */
+    UserEntity updateProfile(String userId, String nickname, String bio);
+
+    /**
+     * 更新个人资料（含可选头像：前端压缩后的 base64 dataURL，或社交平台 URL）
+     */
+    UserEntity updateProfile(String userId, String nickname, String bio, String avatar);
+
+    /**
+     * 查询用户已绑定的社交平台列表（如 social_github）
+     */
+    java.util.List<String> socialPlatforms(String userId);
+
+    /**
      * 签发双令牌（校验凭据通过后调用）
      */
     AuthTokenEntity issueToken(UserAggregate user);
@@ -77,12 +93,35 @@ public interface IAuthService {
     void bindSocial(String userId, String platform, String socialCode);
 
     /**
+     * 绑定/换绑邮箱（登录态）：先校验邮箱验证码，再落库。
+     * 已有邮箱则为换绑（同样需验证码），邮箱被其他账号占用则拒绝。
+     *
+     * @param userId 当前登录用户（AuthContext 下发）
+     * @param email  邮箱
+     * @param code   邮箱验证码
+     */
+    void bindEmail(String userId, String email, String code);
+
+    /**
      * 创建扫码登录二维码（票据写入 Redis 状态机 WAITING，5 分钟有效；
      * 经公众号带参二维码能力生成 scene=ticket 的临时二维码）
      *
      * @return 票据 + 二维码链接（PC 前端渲染二维码，凭 ticket 轮询登录）
      */
     QrLoginTicketEntity createQrLoginTicket();
+
+    /**
+     * 开放平台联合登录：为外部应用（如 dsh-java 项目空间）预置成员账号并换发一次性登录票据
+     * <p>
+     * 用户名已存在则复用（幂等）；不存在则自动注册（密码随机，票据登录无密码凭据）。
+     * 票据短期有效、一次性消费，前端凭 ticket 以 loginType=ticket 调统一登录接口换取令牌。
+     *
+     * @param username 登录名（外部应用的成员唯一标识，预置账号键）
+     * @param nickname 昵称（可空，缺省用登录名）
+     * @param avatar   头像 URL（可空）
+     * @return 票据 + 用户信息（created 标记本次是否新建账号）
+     */
+    LoginTicketEntity provisionLoginTicket(String username, String nickname, String avatar);
 
     /**
      * 扫码确认（微信门户事件回调）：scene 票据 → 确认用户写入票据状态机

@@ -47,6 +47,23 @@ public class SocialAuthGatewayRouter {
     }
 
     /**
+     * 授权码换完整社交身份（含头像/昵称），按渠道路由，未配置回落 Mock（仅 openId）
+     */
+    public cn.xiaofuge.domain.auth.model.valobj.SocialIdentityVO exchangeIdentity(String platform, String socialCode) {
+        SocialChannelGateway gateway = channelMap.get(platform);
+        if (gateway != null) {
+            cn.xiaofuge.domain.auth.model.valobj.SocialIdentityVO identity = gateway.exchangeIdentity(socialCode);
+            if (null != identity) {
+                return identity;
+            }
+            return cn.xiaofuge.domain.auth.model.valobj.SocialIdentityVO.builder().build();
+        }
+        return cn.xiaofuge.domain.auth.model.valobj.SocialIdentityVO.builder()
+                .openId(mockGateway.exchangeOpenId(platform, socialCode))
+                .build();
+    }
+
+    /**
      * 构建授权跳转地址，按渠道路由，未配置回落 Mock
      */
     public String buildAuthorizeUrl(String platform, String redirectUri) {

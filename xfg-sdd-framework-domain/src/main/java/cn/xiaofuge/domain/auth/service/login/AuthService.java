@@ -8,6 +8,7 @@ import cn.xiaofuge.domain.auth.adapter.repository.IUserRepository;
 import cn.xiaofuge.domain.auth.model.aggregate.UserAggregate;
 import cn.xiaofuge.domain.auth.model.entity.AuthTokenEntity;
 import cn.xiaofuge.domain.auth.model.entity.LoginCommandEntity;
+import cn.xiaofuge.domain.auth.model.entity.LoginTicketEntity;
 import cn.xiaofuge.domain.auth.model.entity.QrLoginTicketEntity;
 import cn.xiaofuge.domain.auth.model.entity.RegisterCommandEntity;
 import cn.xiaofuge.domain.auth.model.entity.UserEntity;
@@ -57,6 +58,9 @@ public class AuthService implements IAuthService {
 
     /** 扫码登录票据有效期（秒，与带参二维码有效期对齐） */
     private static final long QR_TICKET_EXPIRE_SECONDS = 300;
+
+    /** 开放平台登录票据有效期（秒；一次性消费，短时效防泄露重放） */
+    private static final long LOGIN_TICKET_EXPIRE_SECONDS = 120;
 
     /** 公众号社交平台标识（扫码确认绑定的 user_social_binding 平台键） */
     private static final String SOCIAL_PLATFORM_WECHAT_MP = "social_wechat_mp";
@@ -111,23 +115,41 @@ public class AuthService implements IAuthService {
         if (command.getPassword().length() < 6) {
             throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "密码长度不足 6 位");
         }
+        // 账号格式校验：仅限字母/数字/下划线/点/连字符（3-32 位），避免中文等作账号与昵称混淆
+        if (!command.getUsername().matches("^[A-Za-z0-9_.-]{3,32}$")) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "账号仅限字母、数字、下划线、点、连字符（3-32 位）");
+        }
 
         // 2. 用户名唯一校验
         if (userRepository.queryByUsername(command.getUsername()) != null) {
             throw new AppException(ResponseCode.AUTH_USER_EXIST.getCode(), ResponseCode.AUTH_USER_EXIST.getInfo());
         }
 
-        // 3. BCrypt 加密 + 创建
+        // 3. 邮箱绑定（可选但成对：提供邮箱则必须携带验证码并通过校验）
+        String email = null;
+        if (StringUtils.isNotBlank(command.getEmail())) {
+            email = command.getEmail().trim();
+            if (StringUtils.isBlank(command.getEmailCode())) {
+                throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "已填写邮箱，请同时提供邮箱验证码");
+            }
+            if (userRepository.queryByEmail(email) != null) {
+                throw new AppException(ResponseCode.AUTH_EMAIL_EXIST.getCode(), ResponseCode.AUTH_EMAIL_EXIST.getInfo());
+            }
+            verifyEmailCode(email, command.getEmailCode());
+        }
+
+        // 4. BCrypt 加密 + 创建
         UserAggregate user = UserAggregate.builder()
                 .userId(generateUserId())
                 .username(command.getUsername())
                 .password(passwordEncoder.encode(command.getPassword()))
                 .nickname(StringUtils.defaultIfBlank(command.getNickname(), command.getUsername()))
                 .phone(StringUtils.trimToNull(command.getPhone()))
+                .email(email)
                 .status(UserStatusEnumVO.NORMAL)
                 .build();
         String userId = userRepository.createUser(user);
-        log.info("用户注册完成. userId={} username={}", userId, command.getUsername());
+        log.info("用户注册完成. userId={} username={} email={}", userId, command.getUsername(), email);
         return userId;
     }
 
@@ -216,6 +238,34 @@ public class AuthService implements IAuthService {
     }
 
     @Override
+    public void bindEmail(String userId, String email, String code) {
+        // 1. 参数完备性（userId 由登录态 AuthContext 下发，不可伪造）
+        if (StringUtils.isBlank(userId) || StringUtils.isBlank(email) || StringUtils.isBlank(code)) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "邮箱绑定参数为空");
+        }
+        String box = email.trim();
+        if (!box.matches(EMAIL_PATTERN)) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "邮箱格式不正确");
+        }
+
+        // 2. 邮箱占用校验（被其他账号绑定则拒绝；本人已绑同邮箱则幂等放行）
+        UserAggregate exist = userRepository.queryByEmail(box);
+        UserAggregate self = userRepository.queryByUserId(userId);
+        if (exist != null && !exist.getUserId().equals(userId)) {
+            throw new AppException(ResponseCode.AUTH_EMAIL_EXIST.getCode(), ResponseCode.AUTH_EMAIL_EXIST.getInfo());
+        }
+        if (self != null && box.equals(self.getEmail())) {
+            log.info("邮箱绑定幂等放行. userId={} email={}", userId, box);
+            return;
+        }
+
+        // 3. 验证码校验（一次性消费）+ 落库
+        verifyEmailCode(box, code);
+        userRepository.updateEmail(userId, box);
+        log.info("邮箱绑定完成. userId={} email={}", userId, box);
+    }
+
+    @Override
     public QrLoginTicketEntity createQrLoginTicket() {
         // 1. 票据生成 + 状态机初始化（WAITING 待确认，与二维码有效期对齐）
         String ticket = java.util.UUID.randomUUID().toString().replace("-", "");
@@ -225,6 +275,43 @@ public class AuthService implements IAuthService {
         String qrUrl = wechatPortalPort.createTempQrCode(ticket, (int) QR_TICKET_EXPIRE_SECONDS);
         log.info("扫码登录二维码创建. ticket={} qrUrl={}", ticket, qrUrl);
         return QrLoginTicketEntity.builder().ticket(ticket).qrUrl(qrUrl).build();
+    }
+
+    @Override
+    public LoginTicketEntity provisionLoginTicket(String username, String nickname, String avatar) {
+        // 1. 参数完备性
+        if (StringUtils.isBlank(username)) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "登录名为空");
+        }
+
+        // 2. 预置成员账号：已存在则复用（幂等），不存在自动注册（票据登录无密码凭据，密码随机）
+        UserAggregate user = userRepository.queryByUsername(username);
+        boolean created = false;
+        if (user == null) {
+            user = UserAggregate.builder()
+                    .userId(generateUserId())
+                    .username(username)
+                    .password(passwordEncoder.encode(java.util.UUID.randomUUID().toString()))
+                    .nickname(StringUtils.defaultIfBlank(nickname, username))
+                    .avatar(StringUtils.trimToNull(avatar))
+                    .status(UserStatusEnumVO.NORMAL)
+                    .build();
+            userRepository.createUser(user);
+            created = true;
+            log.info("开放平台预置成员注册完成. username={} userId={}", username, user.getUserId());
+        }
+
+        // 3. 换发一次性登录票据（短期有效，读取即删除）
+        String ticket = java.util.UUID.randomUUID().toString().replace("-", "");
+        authTokenRepository.saveLoginTicket(ticket, user.getUserId(), LOGIN_TICKET_EXPIRE_SECONDS);
+        log.info("开放平台登录票据签发. username={} userId={} ticket={}", username, user.getUserId(), ticket);
+        return LoginTicketEntity.builder()
+                .ticket(ticket)
+                .userId(user.getUserId())
+                .username(user.getUsername())
+                .nickname(user.getNickname())
+                .created(created)
+                .build();
     }
 
     @Override
@@ -295,9 +382,52 @@ public class AuthService implements IAuthService {
                 .userId(user.getUserId())
                 .username(user.getUsername())
                 .nickname(user.getNickname())
+                .avatar(user.getAvatar())
+                .bio(user.getBio())
                 .phone(maskPhone(user.getPhone()))
+                .email(maskEmail(user.getEmail()))
+                .platformLogin(user.getPlatformLogin())
                 .status(user.getStatus())
                 .build();
+    }
+
+    @Override
+    public UserEntity updateProfile(String userId, String nickname, String bio) {
+        return updateProfile(userId, nickname, bio, null);
+    }
+
+    @Override
+    public UserEntity updateProfile(String userId, String nickname, String bio, String avatar) {
+        String trimmedName = null == nickname ? null : nickname.trim();
+        String trimmedBio = null == bio ? null : bio.trim();
+        if (null == trimmedName || trimmedName.isEmpty()) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "昵称不能为空");
+        }
+        if (trimmedName.length() > 32) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "昵称最长 32 字");
+        }
+        if (null != trimmedBio && trimmedBio.length() > 255) {
+            throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "简介最长 255 字");
+        }
+        userRepository.updateProfile(userId, trimmedName, trimmedBio);
+        // 可选头像：前端压缩后的 base64 dataURL（约 ≤110KB 图片）或社交平台 URL
+        if (null != avatar && !avatar.isBlank()) {
+            String trimmedAvatar = avatar.trim();
+            if (!trimmedAvatar.matches("^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$")
+                    && !trimmedAvatar.matches("^https?://.+$")) {
+                throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "头像格式不正确");
+            }
+            if (trimmedAvatar.length() > 150_000) {
+                throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "头像过大，请压缩后上传");
+            }
+            userRepository.updateAvatar(userId, trimmedAvatar);
+        }
+        return userInfo(userId);
+    }
+
+    @Override
+    public java.util.List<String> socialPlatforms(String userId) {
+        return userRepository.querySocialPlatforms(userId);
     }
 
     @Override
@@ -342,6 +472,21 @@ public class AuthService implements IAuthService {
             return phone;
         }
         return phone.substring(0, 3) + "****" + phone.substring(phone.length() - 4);
+    }
+
+    /**
+     * 邮箱脱敏：ab****@gmail.com（本地段保留前 2 字符，域名可见）
+     */
+    private String maskEmail(String email) {
+        if (StringUtils.isBlank(email) || !email.contains("@")) {
+            return email;
+        }
+        int at = email.indexOf('@');
+        String local = email.substring(0, at);
+        if (local.length() <= 2) {
+            return "**" + email.substring(at);
+        }
+        return local.substring(0, 2) + "****" + email.substring(at);
     }
 
 }

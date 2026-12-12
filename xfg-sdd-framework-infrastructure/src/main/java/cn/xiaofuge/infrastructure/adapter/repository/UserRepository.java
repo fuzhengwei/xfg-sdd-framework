@@ -37,8 +37,18 @@ public class UserRepository implements IUserRepository {
     }
 
     @Override
+    public UserAggregate queryByEmail(String email) {
+        return toAggregate(userDao.queryByEmail(email));
+    }
+
+    @Override
     public UserAggregate queryByUserId(String userId) {
         return toAggregate(userDao.queryByUserId(userId));
+    }
+
+    @Override
+    public java.util.List<UserAggregate> searchByUsernameLike(String keyword, int limit) {
+        return userDao.searchByUsernameLike(keyword, limit).stream().map(this::toAggregate).toList();
     }
 
     @Override
@@ -58,7 +68,10 @@ public class UserRepository implements IUserRepository {
                 .username(user.getUsername())
                 .password(user.getPassword())
                 .phone(user.getPhone())
+                .email(user.getEmail())
                 .nickname(user.getNickname())
+                .avatar(user.getAvatar())
+                .platformLogin(user.getPlatformLogin())
                 .status(user.getStatus().getCode())
                 .build();
         userDao.insert(userPO);
@@ -80,6 +93,36 @@ public class UserRepository implements IUserRepository {
         }
     }
 
+    @Override
+    public void updateAvatar(String userId, String avatar) {
+        userDao.updateAvatar(userId, avatar);
+        log.info("用户头像已更新. userId={}", userId);
+    }
+
+    @Override
+    public java.util.List<String> querySocialPlatforms(String userId) {
+        return userSocialBindingDao.queryPlatformsByUserId(userId);
+    }
+
+    @Override
+    public void updateProfile(String userId, String nickname, String bio) {
+        userDao.updateProfile(userId, nickname, bio);
+        log.info("用户资料已更新. userId={}", userId);
+    }
+
+    @Override
+    public void updateEmail(String userId, String email) {
+        userDao.updateEmail(userId, email);
+        log.info("用户邮箱已更新. userId={} email={}", userId, email);
+    }
+
+    @Override
+    public void updatePlatformLogin(String userId, String platformLogin) {
+        if (null == platformLogin || platformLogin.isBlank()) return;
+        userDao.updatePlatformLogin(userId, platformLogin);
+        log.info("平台 login 名已同步. userId={} platformLogin={}", userId, platformLogin);
+    }
+
     // ---------------- 内部转换 ----------------
 
     private UserAggregate toAggregate(UserPO userPO) {
@@ -92,7 +135,11 @@ public class UserRepository implements IUserRepository {
                 .username(userPO.getUsername())
                 .password(userPO.getPassword())
                 .phone(userPO.getPhone())
+                .email(userPO.getEmail())
                 .nickname(userPO.getNickname())
+                .avatar(userPO.getAvatar())
+                .bio(userPO.getBio())
+                .platformLogin(userPO.getPlatformLogin())
                 .status(UserStatusEnumVO.valueOfCode(userPO.getStatus()))
                 .build();
     }

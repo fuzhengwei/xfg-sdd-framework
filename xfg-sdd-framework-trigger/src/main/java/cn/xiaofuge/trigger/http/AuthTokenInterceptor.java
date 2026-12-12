@@ -1,6 +1,8 @@
 package cn.xiaofuge.trigger.http;
 
 import cn.xiaofuge.domain.auth.service.IAuthService;
+import cn.xiaofuge.domain.im.adapter.repository.IImBotRepository;
+import cn.xiaofuge.domain.im.model.entity.BotEntity;
 import cn.xiaofuge.types.common.AuthContext;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
@@ -10,11 +12,19 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+
 /**
  * 认证令牌拦截器（入站鉴权适配）
  * <p>
- * 双保险：JWT 验签/过期（TokenService）→ Redis 登录态（登出/踢下线立即失效）。
- * 校验通过后 userId 写入 AuthContext（ThreadLocal），供 case/domain 层做用户隔离；
+ * 双通道身份：
+ * ① 人类用户 —— Authorization: Bearer JWT；双保险：JWT 验签/过期（TokenService）→
+ *    Redis 登录态（登出/踢下线立即失效），通过后 userId 写入 AuthContext；
+ * ② 外部 Agent/Bot —— X-Bot-Token 请求头（IM Bot 注册签发的机器凭证）；
+ *    SHA-256 摘要比对 im_bot 表，ACTIVE 且有效则 botId 写入 AuthContext。
+ * 两者互斥，Bot 通道优先（供 harness 在 WS 断线时走 HTTP 兜底）。
  * 请求结束 afterCompletion 强制清理，防止线程池复用导致的上下文泄漏。
  */
 @Slf4j
@@ -23,12 +33,30 @@ public class AuthTokenInterceptor implements HandlerInterceptor {
 
     private static final String AUTH_HEADER = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
+    private static final String BOT_TOKEN_HEADER = "X-Bot-Token";
 
     @Resource
     private IAuthService authService;
 
+    @Resource
+    private IImBotRepository imBotRepository;
+
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        // ① Bot 通道：X-Bot-Token 机器凭证（无人类登录态）
+        String botToken = request.getHeader(BOT_TOKEN_HEADER);
+        if (StringUtils.isNotBlank(botToken)) {
+            BotEntity bot = imBotRepository.queryByTokenHash(sha256(botToken));
+            if (null == bot || !"ACTIVE".equals(bot.getStatus())) {
+                writeUnauthorized(response, "Bot Token 无效");
+                return false;
+            }
+            AuthContext.setBotId(bot.getBotId());
+            log.debug("Bot 鉴权通过. botId={} uri={}", bot.getBotId(), request.getRequestURI());
+            return true;
+        }
+
+        // ② 用户通道：Bearer JWT
         String authorization = request.getHeader(AUTH_HEADER);
         if (StringUtils.isBlank(authorization) || !authorization.startsWith(BEARER_PREFIX)) {
             writeUnauthorized(response, "缺少认证令牌");
@@ -61,6 +89,15 @@ public class AuthTokenInterceptor implements HandlerInterceptor {
             response.getWriter().write("{\"code\":\"1008\",\"info\":\"" + (message == null ? "登录状态无效" : message) + "\",\"data\":null}");
         } catch (Exception e) {
             log.error("写 401 响应失败", e);
+        }
+    }
+
+    private String sha256(String value) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception e) {
+            throw new IllegalStateException("SHA-256 不可用", e);
         }
     }
 

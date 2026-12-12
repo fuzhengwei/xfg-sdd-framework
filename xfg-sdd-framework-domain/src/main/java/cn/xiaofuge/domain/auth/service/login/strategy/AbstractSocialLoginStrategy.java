@@ -40,22 +40,43 @@ public abstract class AbstractSocialLoginStrategy extends AbstractLoginStrategy 
             throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "社交授权码为空");
         }
 
-        // 2. 授权码换平台唯一标识（防腐层隔离 OAuth 细节）
-        String openId = socialAuthPort.exchangeOpenId(platform(), command.getSocialCode());
-        if (StringUtils.isBlank(openId)) {
+        // 2. 授权码换平台身份（防腐层隔离 OAuth 细节；含头像/昵称等平台资料）
+        cn.xiaofuge.domain.auth.model.valobj.SocialIdentityVO identity =
+                socialAuthPort.exchangeIdentity(platform(), command.getSocialCode());
+        if (null == identity || StringUtils.isBlank(identity.getOpenId())) {
             recordFail(command, null, "社交授权失败");
             throw new AppException(ResponseCode.AUTH_SOCIAL_AUTH_FAIL.getCode(), ResponseCode.AUTH_SOCIAL_AUTH_FAIL.getInfo());
         }
 
         // 3. 查绑定用户；未绑定自动注册并绑定（社交授权即登录）
-        UserAggregate user = userRepository.queryBySocialOpenId(platform(), openId);
+        UserAggregate user = userRepository.queryBySocialOpenId(platform(), identity.getOpenId());
         if (user == null) {
-            log.info("社交用户首次登录，自动注册. platform={} openId={}", platform(), openId);
-            user = autoRegisterAndBind(openId);
+            log.info("社交用户首次登录，自动注册. platform={} openId={}", platform(), identity.getOpenId());
+            user = autoRegisterAndBind(identity);
+        } else {
+            syncPlatformProfile(user, identity);
         }
 
         recordSuccess(command, user);
         return user;
+    }
+
+    /**
+     * 已绑定用户每次登录同步平台资料（头像 + login 名，GitHub 头像/login 可变更；
+     * login 名落库供加好友搜索）。头像未返回时不覆盖，保留用户自定义头像。
+     */
+    private void syncPlatformProfile(UserAggregate user, cn.xiaofuge.domain.auth.model.valobj.SocialIdentityVO identity) {
+        if (StringUtils.isNotBlank(identity.getAvatar())
+                && !identity.getAvatar().equals(user.getAvatar())) {
+            userRepository.updateAvatar(user.getUserId(), identity.getAvatar());
+            user.setAvatar(identity.getAvatar());
+            log.info("同步平台头像. platform={} userId={}", platform(), user.getUserId());
+        }
+        if (StringUtils.isNotBlank(identity.getUsername())
+                && !identity.getUsername().equals(user.getPlatformLogin())) {
+            userRepository.updatePlatformLogin(user.getUserId(), identity.getUsername());
+            user.setPlatformLogin(identity.getUsername());
+        }
     }
 
     @Override
@@ -67,16 +88,21 @@ public abstract class AbstractSocialLoginStrategy extends AbstractLoginStrategy 
      * 首次社交登录自动开通账号并绑定（授权即登录）
      * <p>
      * 用户名取 openId 摘要保证唯一（platform 前缀隔离）；密码随机
-     * （社交登录无密码凭据，可后续改密）；昵称「平台名_标识尾号」。
-     * 与扫码登录 confirmQrScan 的自动注册模式保持一致。
+     * （社交登录无密码凭据，可后续改密）；昵称优先用平台资料
+     * （如 GitHub login），缺省「平台名_标识尾号」；头像取平台资料。
      */
-    private UserAggregate autoRegisterAndBind(String openId) {
+    private UserAggregate autoRegisterAndBind(cn.xiaofuge.domain.auth.model.valobj.SocialIdentityVO identity) {
+        String openId = identity.getOpenId();
         String username = usernamePrefix() + sha1Hex(openId).substring(0, 12);
+        String nickname = StringUtils.defaultIfBlank(identity.getNickname(),
+                platformLabel() + "用户_" + StringUtils.right(openId, 4));
         UserAggregate created = UserAggregate.builder()
                 .userId(generateUserId())
                 .username(username)
                 .password(passwordEncoder.encode(java.util.UUID.randomUUID().toString()))
-                .nickname(platformLabel() + "用户_" + StringUtils.right(openId, 4))
+                .nickname(nickname)
+                .avatar(identity.getAvatar())
+                .platformLogin(identity.getUsername())
                 .status(UserStatusEnumVO.NORMAL)
                 .build();
         userRepository.createUser(created);

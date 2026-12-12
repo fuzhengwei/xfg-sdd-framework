@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.xiaofuge.infrastructure.dao.IImFriendDao">
+
+    <resultMap id="dataMap" type="cn.xiaofuge.infrastructure.dao.po.ImFriendPO">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="friend_id" property="friendId"/>
+        <result column="status" property="status"/>
+        <result column="apply_note" property="applyNote"/>
+        <result column="remark" property="remark"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="all_columns">
+        id, user_id, friend_id, status, apply_note, remark, create_time, update_time
+    </sql>
+
+    <select id="queryFriend" parameterType="cn.xiaofuge.infrastructure.dao.po.ImFriendPO" resultMap="dataMap">
+        SELECT <include refid="all_columns"/>
+        FROM im_friend
+        WHERE user_id = #{userId} AND friend_id = #{friendId}
+    </select>
+
+    <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.ImFriendPO">
+        INSERT INTO im_friend (user_id, friend_id, status, apply_note, remark)
+        VALUES (#{userId}, #{friendId}, #{status}, #{applyNote}, #{remark})
+    </insert>
+
+    <update id="updateStatus" parameterType="cn.xiaofuge.infrastructure.dao.po.ImFriendPO">
+        UPDATE im_friend
+        SET status = #{status}
+        WHERE user_id = #{userId} AND friend_id = #{friendId}
+    </update>
+
+    <update id="updateRemark" parameterType="cn.xiaofuge.infrastructure.dao.po.ImFriendPO">
+        UPDATE im_friend
+        SET remark = #{remark}
+        WHERE user_id = #{userId} AND friend_id = #{friendId}
+    </update>
+
+    <select id="queryAcceptedByUser" parameterType="java.lang.String" resultMap="dataMap">
+        SELECT <include refid="all_columns"/>
+        FROM im_friend
+        WHERE user_id = #{userId} AND status = 'ACCEPTED'
+    </select>
+
+    <select id="queryAcceptedOfFriend" parameterType="java.lang.String" resultMap="dataMap">
+        SELECT <include refid="all_columns"/>
+        FROM im_friend
+        WHERE friend_id = #{userId} AND status = 'ACCEPTED'
+    </select>
+
+    <select id="queryPendingReceived" parameterType="java.lang.String" resultMap="dataMap">
+        SELECT <include refid="all_columns"/>
+        FROM im_friend
+        WHERE friend_id = #{userId} AND status = 'PENDING'
+        ORDER BY create_time DESC
+    </select>
+
+</mapper>

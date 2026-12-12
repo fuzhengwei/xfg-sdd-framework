@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.xiaofuge.infrastructure.dao.IImMessageDao">
+
+    <resultMap id="dataMap" type="cn.xiaofuge.infrastructure.dao.po.ImMessagePO">
+        <id column="id" property="id"/>
+        <result column="conversation_id" property="conversationId"/>
+        <result column="seq" property="seq"/>
+        <result column="sender_id" property="senderId"/>
+        <result column="sender_type" property="senderType"/>
+        <result column="msg_type" property="msgType"/>
+        <result column="content" property="content"/>
+        <result column="reply_to_seq" property="replyToSeq"/>
+        <result column="req_id" property="reqId"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.ImMessagePO">
+        INSERT INTO im_message (conversation_id, seq, sender_id, sender_type, msg_type, content, reply_to_seq, req_id)
+        VALUES (#{conversationId}, #{seq}, #{senderId}, #{senderType}, #{msgType}, #{content}, #{replyToSeq}, #{reqId})
+    </insert>
+
+    <select id="queryMaxSeq" parameterType="java.lang.String" resultType="java.lang.Long">
+        SELECT MAX(seq)
+        FROM im_message
+        WHERE conversation_id = #{conversationId}
+    </select>
+
+    <select id="queryBySeqGt" resultMap="dataMap">
+        SELECT id, conversation_id, seq, sender_id, sender_type, msg_type, content, reply_to_seq, req_id, create_time
+        FROM im_message
+        WHERE conversation_id = #{conversationId} AND seq &gt; #{seq}
+        ORDER BY seq ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="queryBySeqLt" resultMap="dataMap">
+        SELECT id, conversation_id, seq, sender_id, sender_type, msg_type, content, reply_to_seq, req_id, create_time
+        FROM im_message
+        WHERE conversation_id = #{conversationId} AND seq &lt; #{seq}
+        ORDER BY seq DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="queryByReqId" resultMap="dataMap">
+        SELECT id, conversation_id, seq, sender_id, sender_type, msg_type, content, reply_to_seq, req_id, create_time
+        FROM im_message
+        WHERE conversation_id = #{conversationId} AND req_id = #{reqId}
+    </select>
+
+</mapper>

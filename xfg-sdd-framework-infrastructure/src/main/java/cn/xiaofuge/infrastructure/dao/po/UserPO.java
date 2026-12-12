@@ -36,8 +36,20 @@ public class UserPO implements Serializable {
     /** 手机号（唯一，可空） */
     private String phone;
 
+    /** 邮箱（唯一，可空；邮箱验证码注册/登录/绑定） */
+    private String email;
+
     /** 昵称 */
     private String nickname;
+
+    /** 头像地址（社交登录取平台头像；可空） */
+    private String avatar;
+
+    /** 个人简介（支持表情；可空） */
+    private String bio;
+
+    /** 社交平台 login 名（GitHub login，加好友可搜；可空） */
+    private String platformLogin;
 
     /** 状态：NORMAL/DISABLED/LOCKED */
     private String status;

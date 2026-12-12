@@ -6,78 +6,288 @@
 <title>XFG SDD 场景广场</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6f4ef;color:#252a22}
+  :root{
+    --bg:#f7f5f0;
+    --card:#ffffff;
+    --line:#e8e4da;
+    --ink:#20261f;
+    --ink-2:#61675c;
+    --ink-3:#989b8e;
+    --green:#1e6b4f;
+    --green-deep:#124c37;
+    --green-weak:#e6f0ea;
+    --amber:#a86a14; --amber-weak:#f7edda;
+    --red:#d93a3f;  --red-weak:#fdecec;
+    --teal:#0d8f8e; --teal-weak:#e0f2f2;
+    --blue:#2f57a8; --blue-weak:#e8edf8;
+    --shadow-sm:0 1px 2px rgba(50,48,38,.05);
+    --shadow-md:0 2px 6px rgba(50,48,38,.06),0 10px 28px rgba(50,48,38,.08);
+  }
+  html{scroll-behavior:smooth}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
   .serif{font-family:"Songti SC","STSong","Noto Serif SC","SimSun",serif}
-  .wrap{text-align:center}
-  h1{font-size:28px;font-weight:700;margin-bottom:10px;letter-spacing:1px}
-  p.sub{color:#6e7264;font-size:14px;margin-bottom:28px}
-  /* 场景分类：模板工程持续迭代新场景，每类一个分组 */
-  .group{margin-bottom:30px}
-  .group-title{display:inline-block;font-size:12px;color:#8a8d7e;background:#eceade;border-radius:999px;padding:4px 14px;margin-bottom:14px;letter-spacing:2px}
-  .entries{display:flex;gap:20px;justify-content:center;flex-wrap:wrap}
-  .entry{display:block;width:280px;padding:28px 24px;background:#fff;border:1px solid #e7e3d9;border-radius:14px;text-decoration:none;color:#252a22;transition:all .15s;text-align:left}
-  .entry:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(70,64,50,.12)}
-  .entry .icon{font-size:34px;margin-bottom:12px}
-  .entry h2{font-size:17px;margin-bottom:8px}
-  .entry.user h2{color:#1e6b4f}
-  .entry.admin h2{color:#b3731c}
-  .entry.scene h2{color:#2a5298}
-  .entry.vshop h2{color:#4353ff}
-  .entry.vadmin h2{color:#0ea5a4}
-  .entry p{font-size:13px;color:#6e7264;line-height:1.8}
-  .badge{display:inline-block;font-size:10px;color:#fff;background:#1e6b4f;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+
+  /* ===== 背景装饰：柔光 + 网格 ===== */
+  .bg-deco{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  .bg-deco .glow{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5}
+  .bg-deco .g1{width:560px;height:560px;left:-160px;top:-180px;background:radial-gradient(circle,#cfe6d8,transparent 65%)}
+  .bg-deco .g2{width:620px;height:620px;right:-200px;top:-120px;background:radial-gradient(circle,#f3e4c8,transparent 65%)}
+  .bg-deco .g3{width:700px;height:700px;left:32%;bottom:-360px;background:radial-gradient(circle,#dcead9,transparent 65%)}
+  .bg-deco .grid{
+    position:absolute;inset:0;
+    background-image:linear-gradient(rgba(32,38,31,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(32,38,31,.035) 1px,transparent 1px);
+    background-size:44px 44px;
+    -webkit-mask-image:radial-gradient(ellipse 75% 60% at 50% 0%,#000 45%,transparent 100%);
+            mask-image:radial-gradient(ellipse 75% 60% at 50% 0%,#000 45%,transparent 100%);
+  }
+
+  /* ===== 顶栏 ===== */
+  .topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);background:rgba(247,245,240,.82);border-bottom:1px solid rgba(232,228,218,.8)}
+  .topbar-in{max-width:1120px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:.5px}
+  .brand .logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--green),var(--green-deep));display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:800;box-shadow:0 3px 8px rgba(18,76,55,.28)}
+  .brand small{font-weight:500;color:var(--ink-3);font-size:11.5px;letter-spacing:1px;margin-left:2px}
+  .topbar nav{display:flex;gap:4px}
+  .topbar nav a{font-size:13px;color:var(--ink-2);text-decoration:none;padding:7px 13px;border-radius:9px;transition:all .15s}
+  .topbar nav a:hover{color:var(--green-deep);background:var(--green-weak)}
+
+  /* ===== Hero ===== */
+  .hero{max-width:1120px;margin:0 auto;padding:78px 24px 50px;text-align:center;position:relative}
+  .hero .kicker{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;letter-spacing:3px;color:var(--green-deep);background:rgba(255,255,255,.75);border:1px solid #d8e5dc;border-radius:999px;padding:7px 20px;margin-bottom:26px;box-shadow:var(--shadow-sm)}
+  .hero .kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2.4s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(30,107,79,.35)}55%{box-shadow:0 0 0 7px rgba(30,107,79,0)}}
+  .hero h1{font-size:46px;font-weight:700;letter-spacing:3px;line-height:1.28;margin-bottom:18px}
+  .hero h1 .hl{color:var(--green);position:relative;white-space:nowrap}
+  .hero h1 .hl svg{position:absolute;left:0;bottom:-4px;width:100%;height:12px}
+  .hero .sub{color:var(--ink-2);font-size:15.5px;line-height:2;max-width:620px;margin:0 auto}
+  .hero-stats{margin-top:34px;display:inline-flex;background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:var(--shadow-sm)}
+  .hero-stats .st{padding:10px 30px;display:flex;flex-direction:column;gap:3px;position:relative}
+  .hero-stats .st + .st::before{content:"";position:absolute;left:0;top:20%;height:60%;width:1px;background:var(--line)}
+  .hero-stats b{font-size:21px;font-weight:800;color:var(--ink)}
+  .hero-stats b i{font-style:normal;color:var(--green)}
+  .hero-stats span{font-size:11.5px;color:var(--ink-3);letter-spacing:1px}
+
+  /* ===== 分组 ===== */
+  .stage{max-width:1120px;margin:0 auto;padding:8px 24px 80px}
+  .group{margin-top:58px}
+  .group-head{display:flex;align-items:flex-end;gap:16px;margin-bottom:8px}
+  .group-no{font-size:13px;font-weight:800;color:var(--green);letter-spacing:1px;padding-bottom:3px}
+  .group-head h2{font-size:24px;font-weight:700;letter-spacing:1.5px}
+  .group-head .line{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent);margin-bottom:9px}
+  .group-desc{font-size:13.5px;color:var(--ink-2);margin-bottom:22px;padding-left:47px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:20px}
+
+  /* ===== 卡片 ===== */
+  .entry{
+    position:relative;display:flex;flex-direction:column;text-decoration:none;color:var(--ink);
+    background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;
+    transition:transform .22s cubic-bezier(.2,.7,.3,1.2),box-shadow .22s,border-color .22s;
+    overflow:hidden;box-shadow:var(--shadow-sm);
+  }
+  .entry:hover{transform:translateY(-5px);box-shadow:var(--shadow-md);border-color:transparent}
+  .entry::after{
+    content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;transition:opacity .25s;pointer-events:none;
+    background:radial-gradient(420px 180px at 85% -10%,var(--weak),transparent 70%);
+  }
+  .entry:hover::after{opacity:.55}
+  .e-top{display:flex;align-items:center;gap:15px;margin-bottom:16px;position:relative}
+  .e-icon{
+    width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+    background:var(--weak);color:var(--tone);flex-shrink:0;
+    transition:transform .22s;
+  }
+  .entry:hover .e-icon{transform:scale(1.07) rotate(-3deg)}
+  .e-icon svg{width:26px;height:26px}
+  .e-title{font-size:17px;font-weight:800;letter-spacing:.3px;line-height:1.3}
+  .badge{display:inline-block;font-size:10px;font-weight:700;color:#fff;background:var(--tone);border-radius:5px;padding:1.5px 7px;margin-left:8px;vertical-align:2px;letter-spacing:1px}
+  .e-kind{font-size:12px;color:var(--ink-3);margin-top:3px}
+  .e-list{list-style:none;font-size:13px;color:var(--ink-2);line-height:1.6;display:flex;flex-direction:column;gap:9px;flex:1;position:relative}
+  .e-list li{display:flex;gap:9px;align-items:flex-start}
+  .e-list .tick{
+    width:16px;height:16px;border-radius:50%;background:var(--weak);color:var(--tone);
+    display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1.5px;
+  }
+  .e-list .tick svg{width:9px;height:9px}
+  .e-foot{margin-top:18px;padding-top:14px;border-top:1px dashed var(--line);display:flex;align-items:center;justify-content:space-between;position:relative}
+  .e-hint{font-size:12px;color:var(--ink-3)}
+  .e-go{
+    font-size:13px;font-weight:700;color:var(--tone);display:inline-flex;align-items:center;gap:5px;
+  }
+  .e-go .arr{transition:transform .2s}
+  .entry:hover .e-go .arr{transform:translateX(4px)}
+
+  .t-green{--tone:var(--green);--weak:var(--green-weak)}
+  .t-amber{--tone:var(--amber);--weak:var(--amber-weak)}
+  .t-red{--tone:var(--red);--weak:var(--red-weak)}
+  .t-teal{--tone:var(--teal);--weak:var(--teal-weak)}
+  .t-blue{--tone:var(--blue);--weak:var(--blue-weak)}
+
+  /* ===== Footer ===== */
+  .foot{border-top:1px solid var(--line);background:rgba(255,255,255,.6)}
+  .foot-in{max-width:1120px;margin:0 auto;padding:26px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2)}
+  .foot-in .brand{font-size:13.5px}
+  .foot-in .brand .logo{width:24px;height:24px;border-radius:7px;font-size:11px}
+
+  @media (max-width:680px){
+    .hero{padding:52px 18px 34px}
+    .hero h1{font-size:31px;letter-spacing:1px}
+    .hero-stats .st{padding:9px 16px}
+    .stage{padding:0 18px 60px}
+    .group-desc{padding-left:0}
+    .group-head .line{display:none}
+  }
 </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1 class="serif">XFG SDD 场景广场</h1>
-    <p class="sub">基于 xfg-sdd-framework 的模板工程 · 按场景分类，持续迭代新场景</p>
+<div class="bg-deco"><div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div><div class="grid"></div></div>
 
-    <!-- 分类：完整业务场景 -->
-    <div class="group">
-      <span class="group-title">完整业务</span>
-      <div class="entries">
-        <a class="entry user" href="/web/index.html">
-          <div class="icon">🛒</div>
-          <h2>用户商城</h2>
-          <p>注册登录 · 商品浏览下单<br>优惠券 · 订单管理 · 售后退款<br>在线智能客服（SSE 流式）</p>
-        </a>
-        <a class="entry admin" href="/web/admin/index.html">
-          <div class="icon">⚙️</div>
-          <h2>管理端</h2>
-          <p>商品管理 · 订单运维 · 售后管理<br>支付补偿查询 · mock 支付联调<br>Agent 客服工作台</p>
-        </a>
-      </div>
-    </div>
-
-    <!-- 分类：虚拟商品售卖平台 -->
-    <div class="group">
-      <span class="group-title">虚拟商品售卖平台</span>
-      <div class="entries">
-        <a class="entry vshop" href="/web/vshop/index.html">
-          <div class="icon">⚡</div>
-          <h2>小傅商城 · 用户端<span class="badge">NEW</span></h2>
-          <p>电子书即买即得 · 邮件秒发交付<br>兑换码/API 商品自动开通<br>多方式登录 · 优惠券 · 收银闭环</p>
-        </a>
-        <a class="entry vadmin" href="/web/vshop/admin/index.html">
-          <div class="icon">🧰</div>
-          <h2>小傅商城 · 运营端<span class="badge">NEW</span></h2>
-          <p>文件资产库上传电子书<br>三步建品定价向导 · 上下架<br>订单补发 · 售后 · 支付补单</p>
-        </a>
-      </div>
-    </div>
-
-    <!-- 分类：轻量场景（单一主线，突出一个能力闭环） -->
-    <div class="group">
-      <span class="group-title">轻量场景</span>
-      <div class="entries">
-        <a class="entry scene" href="/web/qrshop/index.html">
-          <div class="icon">📲</div>
-          <h2>扫码购<span class="badge">NEW</span></h2>
-          <p>微信扫码登录（免密注册）<br>商品下单 · 蓝兔支付收款<br>极简单页，突出扫码 + 支付闭环</p>
-        </a>
-      </div>
-    </div>
+<header class="topbar">
+  <div class="topbar-in">
+    <span class="brand"><span class="logo">X</span>XFG SDD<small>场景广场</small></span>
+    <nav>
+      <a href="#g-full">完整业务</a>
+      <a href="#g-virtual">虚拟商品</a>
+      <a href="#g-light">轻量场景</a>
+    </nav>
   </div>
+</header>
+
+<header class="hero">
+  <span class="kicker"><span class="dot"></span>场景驱动开发 · SCENARIO DRIVEN</span>
+  <h1 class="serif">一套框架，孵化<span class="hl">真实可跑<svg viewBox="0 0 200 12" preserveAspectRatio="none" fill="none"><path d="M3 9C60 3 140 3 197 8" stroke="#1e6b4f" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/></svg></span>的产品</h1>
+  <p class="sub">基于 xfg-sdd-framework 模板工程的场景广场：注册登录、下单支付、售后履约、实时通讯，每个场景都是端到端闭环的独立产品，开箱即用。</p>
+  <div class="hero-stats">
+    <div class="st"><b><i>6</i> 个</b><span>在线场景</span></div>
+    <div class="st"><b><i>3</i> 类</b><span>业务形态</span></div>
+    <div class="st"><b>全链路</b><span>支付 · Agent · IM</span></div>
+  </div>
+</header>
+
+<main class="stage">
+  <!-- 完整业务 -->
+  <section class="group" id="g-full">
+    <div class="group-head"><span class="group-no">01</span><h2 class="serif">完整业务</h2><div class="line"></div></div>
+    <p class="group-desc">实物商城闭环：逛商品、领券下单、支付、售后与运营管理，买家卖家双端齐备。</p>
+    <div class="grid">
+      <a class="entry t-green" href="/web/index.html">
+        <div class="e-top">
+          <span class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+          <div>
+            <div class="e-title">用户商城</div>
+            <div class="e-kind">买家视角 · C 端</div>
+          </div>
+        </div>
+        <ul class="e-list">
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>注册登录，浏览商品下单</li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>优惠券 · 订单管理 · 售后退款</li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>在线智能客服（SSE 流式回复）</li>
+        </ul>
+        <div class="e-foot"><span class="e-hint">适合体验完整购物流程</span><span class="e-go">进入商城<span class="arr">→</span></span></div>
+      </a>
+      <a class="entry t-amber" href="/web/admin/index.html">
+        <div class="e-top">
+          <span class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          <div>
+            <div class="e-title">商城管理端</div>
+            <div class="e-kind">卖家视角 · B 端</div>
+          </div>
+        </div>
+        <ul class="e-list">
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>商品管理 · 订单运维 · 售后处理</li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>支付补偿查询 · mock 支付联调</li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Agent 客服工作台</li>
+        </ul>
+        <div class="e-foot"><span class="e-hint">与用户商城数据互通</span><span class="e-go">进入管理端<span class="arr">→</span></span></div>
+      </a>
+    </div>
+  </section>
+
+  <!-- 虚拟商品 -->
+  <section class="group" id="g-virtual">
+    <div class="group-head"><span class="group-no">02</span><h2 class="serif">虚拟商品售卖平台</h2><div class="line"></div></div>
+    <p class="group-desc">电子书、兑换码等虚拟商品：买完即交付，邮件秒发，没有物流等待。</p>
+    <div class="grid">
+      <a class="entry t-red" href="/web/vshop/index.html">
+        <div class="e-top">
+          <span class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+          <div>
+            <div class="e-title">小傅商城 · 用户端<span class="badge">NEW</span></div>
+            <div class="e-kind">买家视角 · C 端</div>
+          </div>
+        </div>
+        <ul class="e-list">
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>电子书即买即得，邮件秒发交付</li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>兑换码 / API 商品自动开通</li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>多方式登录 · 优惠券 · 收银闭环</li>
+        </ul>
+        <div class="e-foot"><span class="e-hint">买本电子书，30 秒到邮箱</span><span class="e-go">去逛逛<span class="arr">→</span></span></div>
+      </a>
+      <a class="entry t-teal" href="/web/vshop/admin/index.html">
+        <div class="e-top">
+          <span class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+          <div>
+            <div class="e-title">小傅商城 · 运营端<span class="badge">NEW</span></div>
+            <div class="e-kind">卖家视角 · B 端</div>
+          </div>
+        </div>
+        <ul class="e-list">
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>文件资产库上传电子书</li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>三步建品定价向导 · 一键上下架</li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>订单补发 · 售后 · 支付补单</li>
+        </ul>
+        <div class="e-foot"><span class="e-hint">上架商品、处理订单</span><span class="e-go">进入运营端<span class="arr">→</span></span></div>
+      </a>
+    </div>
+  </section>
+
+  <!-- 轻量场景 -->
+  <section class="group" id="g-light">
+    <div class="group-head"><span class="group-no">03</span><h2 class="serif">轻量场景</h2><div class="line"></div></div>
+    <p class="group-desc">单一主线、突出一个能力闭环的小而完整的产品。</p>
+    <div class="grid">
+      <a class="entry t-blue" href="/web/qrshop/index.html">
+        <div class="e-top">
+          <span class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M17.5 17.5v.01M21 21v.01"/></svg></span>
+          <div>
+            <div class="e-title">扫码购<span class="badge">NEW</span></div>
+            <div class="e-kind">扫码 + 支付闭环</div>
+          </div>
+        </div>
+        <ul class="e-list">
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>微信扫码登录，免密注册</li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>商品下单 · 蓝兔支付收款</li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>极简单页，一部手机走完全流程</li>
+        </ul>
+        <div class="e-foot"><span class="e-hint">突出扫码 + 支付闭环</span><span class="e-go">扫码体验<span class="arr">→</span></span></div>
+      </a>
+      <a class="entry t-green" href="/web/im/index.html">
+        <div class="e-top">
+          <span class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
+          <div>
+            <div class="e-title">IM 即时通讯<span class="badge">NEW</span></div>
+            <div class="e-kind">微信式实时聊天</div>
+          </div>
+        </div>
+        <ul class="e-list">
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>好友申请 · 单聊群聊 · 消息引用回复</li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>WebSocket 实时推送 · 离线自动补拉</li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>AI Agent 入群，@提及即触发回复</li>
+        </ul>
+        <div class="e-foot"><span class="e-hint">支持 GitHub 授权登录</span><span class="e-go">开始聊天<span class="arr">→</span></span></div>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <span class="brand"><span class="logo">X</span>XFG SDD Framework</span>
+    <span>场景驱动开发模板工程 · 持续迭代新场景</span>
+  </div>
+</footer>
 </body>
 </html>

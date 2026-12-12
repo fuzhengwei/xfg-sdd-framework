@@ -11,8 +11,8 @@
   --brand:#e4393c;            /* 京东红 */
   --brand-deep:#c81623;
   --brand-weak:#fdeef0;
-  --grad-brand:linear-gradient(90deg,#ff5000,#e4393c); /* 淘宝橙 → 京东红 */
-  --grad-banner:linear-gradient(115deg,#e4393c 0%,#ff5000 60%,#ff7a1a 100%);
+  --grad-brand:#e4393c;            /* 京东红（纯色，电商主按钮规范） */
+  --grad-banner:#e4393c;
   --gold:#ffb800;
   --accent:#0e9f8f; --accent-weak:#e6f6f3;
   --price:#e4393c;
@@ -98,7 +98,7 @@ a{color:var(--brand);text-decoration:none}
 .side-card .sc-links{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto;padding-top:14px}
 .side-card .sc-links button{font-size:.8rem;color:var(--ink-2);background:var(--bg);border-radius:8px;padding:10px 4px;display:flex;align-items:center;justify-content:center;gap:6px;transition:.15s}
 .side-card .sc-links button:hover{color:var(--brand);background:var(--brand-weak)}
-.side-promo{background:linear-gradient(135deg,#7a161b,#b03035);color:#fff;border:none}
+.side-promo{background:#a02a2e;color:#fff;border:none}
 .side-promo .sp-title{font-weight:700;font-size:.9rem}
 .side-promo .sp-desc{color:rgba(255,235,232,.85);font-size:.74rem;line-height:1.7;margin-top:8px}
 .side-promo .sp-tags{display:flex;gap:6px;margin-top:auto;padding-top:10px;flex-wrap:wrap}
@@ -187,7 +187,7 @@ a{color:var(--brand);text-decoration:none}
 .btn-danger:hover{background:#fce4ee}
 .btn-sm{padding:5px 12px;font-size:.79rem}
 .btn-block{width:100%}
-.btn-gold{background:linear-gradient(90deg,#ffb800,#ff8c00);color:#fff}
+.btn-gold{background:#ff8c00;color:#fff}
 
 /* ============ 浮层与弹窗 ============ */
 .mask{position:fixed;inset:0;background:rgba(15,18,34,.5);backdrop-filter:blur(3px);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
@@ -229,7 +229,7 @@ a{color:var(--brand);text-decoration:none}
 .detail-subtitle{color:var(--brand);font-size:.82rem;margin-top:8px;display:flex;gap:8px;align-items:center}
 .detail-subtitle .ds-tag{background:var(--brand-weak);padding:2px 9px;border-radius:4px;font-weight:600}
 /* 促销价块：红底白字（京东风） */
-.price-block{background:linear-gradient(90deg,#e4393c,#ff5000);border-radius:10px;color:#fff;padding:16px 20px;margin:16px 0;display:flex;align-items:flex-end;gap:14px}
+.price-block{background:#e4393c;border-radius:10px;color:#fff;padding:16px 20px;margin:16px 0;display:flex;align-items:flex-end;gap:14px}
 .price-block .pb-label{font-size:.78rem;opacity:.9}
 .price-block .pb-price{font-weight:800;line-height:1}
 .price-block .pb-price::before{content:"¥";font-size:1rem;margin-right:2px}

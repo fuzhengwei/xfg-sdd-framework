@@ -27,6 +27,7 @@ public enum ResponseCode {
     AUTH_SOCIAL_AUTH_FAIL("1011", "社交授权失败"),
     AUTH_EMAIL_CODE_ERROR("1012", "邮箱验证码错误或已过期"),
     AUTH_EMAIL_SEND_LIMIT("1013", "邮箱验证码发送过于频繁，请稍后再试"),
+    AUTH_EMAIL_EXIST("1014", "邮箱已被其他账号绑定"),
 
     // 商品域错误码（2000 段）
     PRODUCT_NOT_EXIST("2001", "商品不存在"),
@@ -71,6 +72,24 @@ public enum ResponseCode {
     ADMIN_OLD_PASSWORD_ERROR("2301", "原密码错误"),
     ADMIN_NEW_PASSWORD_ILLEGAL("2302", "新密码需 6-32 位且不能与原密码相同"),
     ADMIN_LAST_ACCOUNT("2303", "至少保留一个启用状态的管理账号，不允许停用"),
+
+    // IM 域错误码（2400 段）：会话与成员校验统一文案，不泄露存在性
+    IM_CONVERSATION_NOT_EXIST("2401", "会话不存在"),
+    IM_NOT_MEMBER("2402", "会话不存在"),
+    IM_FORBIDDEN("2403", "没有执行该操作的权限"),
+    IM_FRIEND_SELF("2404", "不能添加自己为好友"),
+    IM_FRIEND_EXISTS("2405", "好友关系已存在或申请处理中"),
+    IM_FRIEND_NOT_EXIST("2406", "好友申请不存在或已处理"),
+    IM_USER_NOT_EXIST("2407", "用户不存在"),
+    IM_BOT_NOT_EXIST("2408", "Bot 不存在"),
+    IM_BOT_TOKEN_INVALID("2409", "Bot 凭证无效"),
+    IM_WS_TICKET_INVALID("2410", "连接凭证无效或已过期"),
+    IM_SERVER_BUSY("2413", "服务繁忙，请稍后重试"),
+    IM_CONNECTION_LIMIT("2414", "连接数已达上限"),
+    IM_MESSAGE_EMPTY("2411", "消息内容不能为空"),
+    IM_MESSAGE_TOO_LONG("2412", "消息内容过长"),
+    IM_BINDING_EXISTS("2413", "该会话已绑定此 Bot"),
+    IM_MEMBER_EXISTS("2414", "成员已在会话中"),
     ;
 
     private String code;

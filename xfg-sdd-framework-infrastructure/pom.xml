@@ -93,6 +93,19 @@
             <artifactId>openai-java-client-okhttp</artifactId>
         </dependency>
 
+        <!-- Netty：IM 实时通道（WebSocket 长连 / 心跳 / 编解码，socket 封装，版本由根 pom BOM 管理） -->
+        <dependency>
+            <groupId>io.netty</groupId>
+            <artifactId>netty-all</artifactId>
+        </dependency>
+
+        <!-- fastjson2：IM socket 协议 JSON 编解码（版本由根 pom 依赖管理） -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>fastjson</artifactId>
+        </dependency>
+
+
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>

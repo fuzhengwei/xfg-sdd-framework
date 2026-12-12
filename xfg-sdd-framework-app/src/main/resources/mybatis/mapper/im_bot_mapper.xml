@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.xiaofuge.infrastructure.dao.IImBotDao">
+
+    <resultMap id="dataMap" type="cn.xiaofuge.infrastructure.dao.po.ImBotPO">
+        <id column="id" property="id"/>
+        <result column="bot_id" property="botId"/>
+        <result column="owner_user_id" property="ownerUserId"/>
+        <result column="name" property="name"/>
+        <result column="endpoint_desc" property="endpointDesc"/>
+        <result column="token_hash" property="tokenHash"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.ImBotPO">
+        INSERT INTO im_bot (bot_id, owner_user_id, name, endpoint_desc, token_hash, status)
+        VALUES (#{botId}, #{ownerUserId}, #{name}, #{endpointDesc}, #{tokenHash}, #{status})
+    </insert>
+
+    <select id="queryByBotId" parameterType="java.lang.String" resultMap="dataMap">
+        SELECT id, bot_id, owner_user_id, name, endpoint_desc, token_hash, status, create_time
+        FROM im_bot
+        WHERE bot_id = #{botId}
+    </select>
+
+    <select id="queryByTokenHash" parameterType="java.lang.String" resultMap="dataMap">
+        SELECT id, bot_id, owner_user_id, name, endpoint_desc, token_hash, status, create_time
+        FROM im_bot
+        WHERE token_hash = #{tokenHash} AND status = 'ACTIVE'
+    </select>
+
+</mapper>

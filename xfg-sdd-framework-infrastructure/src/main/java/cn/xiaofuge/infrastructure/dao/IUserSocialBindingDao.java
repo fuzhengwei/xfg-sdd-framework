@@ -16,6 +16,11 @@ public interface IUserSocialBindingDao {
     UserSocialBindingPO queryByPlatformAndOpenId(@Param("platform") String platform, @Param("openId") String openId);
 
     /**
+     * 查询用户已绑定的平台列表（去重）
+     */
+    java.util.List<String> queryPlatformsByUserId(@Param("userId") String userId);
+
+    /**
      * 新增绑定关系（platform + open_id 唯一约束，重复插入抛 DuplicateKeyException）
      */
     int insert(UserSocialBindingPO po);

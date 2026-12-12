@@ -55,6 +55,11 @@ public class GithubChannelGateway implements SocialChannelGateway {
 
     @Override
     public String exchangeOpenId(String socialCode) {
+        return exchangeIdentity(socialCode).getOpenId();
+    }
+
+    @Override
+    public cn.xiaofuge.domain.auth.model.valobj.SocialIdentityVO exchangeIdentity(String socialCode) {
         try {
             AuthResponse<AuthUser> response = buildRequest().login(AuthCallback.builder()
                     .code(socialCode)
@@ -65,8 +70,17 @@ public class GithubChannelGateway implements SocialChannelGateway {
                 log.error("[GitHub] 授权码换取失败. code={} msg={}", socialCode, response.getMsg());
                 return null;
             }
-            log.info("[GitHub] 授权成功. openId={} login={}", response.getData().getUuid(), response.getData().getUsername());
-            return response.getData().getUuid();
+            AuthUser authUser = response.getData();
+            log.info("[GitHub] 授权成功. openId={} login={} avatar={}", authUser.getUuid(),
+                    authUser.getUsername(), authUser.getAvatar());
+            // JustAuth AuthUser：uuid 为平台唯一标识；username 为 GitHub login（加好友可搜）；
+            // nickname 为 GitHub 展示名（name，可为 null，注册侧有 login 兜底）
+            return cn.xiaofuge.domain.auth.model.valobj.SocialIdentityVO.builder()
+                    .openId(authUser.getUuid())
+                    .avatar(authUser.getAvatar())
+                    .nickname(authUser.getNickname())
+                    .username(authUser.getUsername())
+                    .build();
         } catch (Exception e) {
             log.error("[GitHub] 授权调用异常", e);
             return null;

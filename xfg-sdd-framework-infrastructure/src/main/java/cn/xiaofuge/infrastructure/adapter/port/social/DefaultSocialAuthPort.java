@@ -28,6 +28,11 @@ public class DefaultSocialAuthPort implements ISocialAuthPort {
     }
 
     @Override
+    public cn.xiaofuge.domain.auth.model.valobj.SocialIdentityVO exchangeIdentity(String platform, String socialCode) {
+        return socialAuthGatewayRouter.exchangeIdentity(platform, socialCode);
+    }
+
+    @Override
     public String buildAuthorizeUrl(String platform, String redirectUri) {
         return socialAuthGatewayRouter.buildAuthorizeUrl(platform, redirectUri);
     }

@@ -42,10 +42,16 @@ public class AuthLoginRequestDTO implements Serializable {
     /** 收件邮箱（邮箱验证码发送） */
     private String email;
 
+    /** 邮箱验证码（email_code 方式） */
+    private String emailCode;
+
     /** 社交平台授权码（social_wechat 方式） */
     private String socialCode;
 
     /** 扫码登录票据（qrcode 方式） */
     private String qrTicket;
+
+    /** 开放平台一次性登录票据（ticket 方式，外部应用开放接口换发） */
+    private String ticket;
 
 }

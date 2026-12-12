@@ -128,3 +128,5 @@ trade:
     channel: vshop
     scene: mall
     allowed-delivery-types: email
+
+# IM 配置统一在 config/im.yml 管理（默认 8901/im/ws），dev 无环境差异覆盖

@@ -9,11 +9,13 @@ public enum LoginTypeEnumVO {
 
     PASSWORD("password", "账号密码登录"),
     SMS("sms", "短信验证码登录"),
+    EMAIL_CODE("email_code", "邮箱验证码登录"),
     SOCIAL_WECHAT("social_wechat", "微信小程序登录（code2Session）"),
     SOCIAL_WECHAT_OPEN("social_wechat_open", "微信开放平台扫码登录（PC 网站应用）"),
     SOCIAL_WECHAT_MP("social_wechat_mp", "微信公众号网页授权登录（H5）"),
     SOCIAL_GITHUB("social_github", "GitHub OAuth 登录"),
-    QRCODE("qrcode", "扫码登录");
+    QRCODE("qrcode", "扫码登录"),
+    TICKET("ticket", "开放平台票据登录（外部应用预置账号换发一次性票据）");
 
     private final String code;
     private final String desc;

@@ -22,6 +22,12 @@
           AND open_id = #{openId}
     </select>
 
+    <select id="queryPlatformsByUserId" resultType="java.lang.String">
+        SELECT DISTINCT platform
+        FROM user_social_binding
+        WHERE user_id = #{userId}
+    </select>
+
     <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.UserSocialBindingPO">
         INSERT INTO user_social_binding (user_id, platform, open_id, union_id)
         VALUES (#{userId}, #{platform}, #{openId}, #{unionId})

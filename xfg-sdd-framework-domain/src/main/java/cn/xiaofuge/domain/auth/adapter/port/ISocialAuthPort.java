@@ -26,4 +26,20 @@ public interface ISocialAuthPort {
      */
     String buildAuthorizeUrl(String platform, String redirectUri);
 
+    /**
+     * 通过社交平台授权码换取完整身份（含头像/昵称等平台资料）
+     * <p>
+     * 默认实现退化为 {@link #exchangeOpenId}（仅 openId）；
+     * 支持用户资料的平台（GitHub/微信等）在 infrastructure 覆写以透出头像。
+     *
+     * @param platform   平台标识
+     * @param socialCode 授权码
+     * @return 社交身份值对象；授权失败 openId 为 null
+     */
+    default cn.xiaofuge.domain.auth.model.valobj.SocialIdentityVO exchangeIdentity(String platform, String socialCode) {
+        return cn.xiaofuge.domain.auth.model.valobj.SocialIdentityVO.builder()
+                .openId(exchangeOpenId(platform, socialCode))
+                .build();
+    }
+
 }

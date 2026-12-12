@@ -1,0 +1,18 @@
+# ============================================================
+# 场景配置：IM 实时消息服务（Netty WebSocket）
+# 端口/心跳/线程池在此统一管理；环境差异值如需覆盖，在 application-{profile}.yml 同名键覆盖
+# ============================================================
+
+im:
+  netty:
+    # WebSocket 独立监听端口（与 HTTP 8091 分离）
+    port: 8901
+    # WS 握手路径
+    ws-path: /im/ws
+    # 读空闲秒数：超过则判定连接假死断开（客户端 30s PING 保活）
+    reader-idle-seconds: 90
+    # 业务线程池大小：WS 入站指令（MSG_SEND/MSG_SYNC）异步处理
+    biz-threads: 16
+  media:
+    # 聊天图片/文件落盘根目录（按月分目录存储；/media/** 静态映射对外暴露）
+    dir: ${user.home}/data/im-media

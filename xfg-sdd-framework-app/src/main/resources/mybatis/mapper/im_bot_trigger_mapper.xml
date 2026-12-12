@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.xiaofuge.infrastructure.dao.IImBotTriggerDao">
+
+    <resultMap id="dataMap" type="cn.xiaofuge.infrastructure.dao.po.ImBotTriggerPO">
+        <id column="id" property="id"/>
+        <result column="bot_id" property="botId"/>
+        <result column="conversation_id" property="conversationId"/>
+        <result column="trigger_seq" property="triggerSeq"/>
+        <result column="policy" property="policy"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <insert id="insertIgnore" parameterType="cn.xiaofuge.infrastructure.dao.po.ImBotTriggerPO">
+        INSERT IGNORE INTO im_bot_trigger (bot_id, conversation_id, trigger_seq, policy)
+        VALUES (#{botId}, #{conversationId}, #{triggerSeq}, #{policy})
+    </insert>
+
+    <select id="queryByBot" resultMap="dataMap">
+        SELECT id, bot_id, conversation_id, trigger_seq, policy, create_time
+        FROM im_bot_trigger
+        WHERE bot_id = #{botId}
+          AND id &gt; #{fromId}
+        ORDER BY id ASC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

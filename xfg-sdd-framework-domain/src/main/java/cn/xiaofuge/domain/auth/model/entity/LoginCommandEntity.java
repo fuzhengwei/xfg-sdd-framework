@@ -29,6 +29,12 @@ public class LoginCommandEntity {
     /** 手机号（sms 方式） */
     private String phone;
 
+    /** 邮箱（email_code 方式） */
+    private String email;
+
+    /** 邮箱验证码（email_code 方式） */
+    private String emailCode;
+
     /** 短信验证码（sms 方式） */
     private String smsCode;
 
@@ -37,6 +43,9 @@ public class LoginCommandEntity {
 
     /** 扫码登录票据（qrcode 方式） */
     private String qrTicket;
+
+    /** 开放平台登录票据（ticket 方式，外部应用经开放接口换发、一次性消费） */
+    private String ticket;
 
     /** 客户端 IP（登录日志与风控） */
     private String ip;

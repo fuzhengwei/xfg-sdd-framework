@@ -28,4 +28,17 @@ public interface SocialChannelGateway {
      */
     String buildAuthorizeUrl(String redirectUri);
 
+    /**
+     * 授权码换完整社交身份（含头像/昵称等平台资料）
+     * <p>
+     * 默认实现退化为 {@link #exchangeOpenId}；支持用户资料的平台覆写透出。
+     *
+     * @return 社交身份；授权失败 openId 为 null
+     */
+    default cn.xiaofuge.domain.auth.model.valobj.SocialIdentityVO exchangeIdentity(String socialCode) {
+        return cn.xiaofuge.domain.auth.model.valobj.SocialIdentityVO.builder()
+                .openId(exchangeOpenId(socialCode))
+                .build();
+    }
+
 }

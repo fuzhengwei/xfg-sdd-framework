@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.xiaofuge.infrastructure.dao.IImConversationMemberDao">
+
+    <resultMap id="dataMap" type="cn.xiaofuge.infrastructure.dao.po.ImConversationMemberPO">
+        <id column="id" property="id"/>
+        <result column="conversation_id" property="conversationId"/>
+        <result column="member_id" property="memberId"/>
+        <result column="member_type" property="memberType"/>
+        <result column="role" property="role"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.ImConversationMemberPO">
+        INSERT INTO im_conversation_member (conversation_id, member_id, member_type, role)
+        VALUES (#{conversationId}, #{memberId}, #{memberType}, #{role})
+    </insert>
+
+    <select id="queryMembers" parameterType="java.lang.String" resultMap="dataMap">
+        SELECT id, conversation_id, member_id, member_type, role
+        FROM im_conversation_member
+        WHERE conversation_id = #{conversationId}
+        ORDER BY id ASC
+    </select>
+
+    <select id="queryMember" parameterType="cn.xiaofuge.infrastructure.dao.po.ImConversationMemberPO" resultMap="dataMap">
+        SELECT id, conversation_id, member_id, member_type, role
+        FROM im_conversation_member
+        WHERE conversation_id = #{conversationId}
+          AND member_id = #{memberId}
+          AND member_type = #{memberType}
+    </select>
+
+</mapper>

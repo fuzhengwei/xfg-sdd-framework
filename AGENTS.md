@@ -168,7 +168,7 @@ java -jar target/xfg-sdd-framework-app.jar --spring.profiles.active=dev
 
 AI 完成功能开发后，必须至少执行一次 `mvn clean package -DskipTests` 确认编译通过；涉及启动链路的修改需做启动验证。
 
----AGENTS.md
+---
 
 ## 6. 代码风格
 
@@ -182,7 +182,29 @@ AI 完成功能开发后，必须至少执行一次 `mvn clean package -DskipTes
 ## 7. 技能包与参考工程
 
 - **技能包**：`docs/dev-ops/skills/xfg-ddd-skills/`（SKILL.md 为入口，references/ 下有 17 篇专题文档）
+- **IM Agent 对接技能包**：`docs/dev-ops/skills/im-agent-skills/SKILL.md`（外部 harness/Agent 接入本 IM 平台的完整协议指南）
 - **模式参考工程**（只读学习，不修改）：
   - `~/coding/gitcode/KnowledgePlanet/group-buy-market/group-buy-market` —— 策略/责任链/决策树的标准落地
   - `~/coding/gitcode/KnowledgePlanet/big-market/big-market` —— 规则树引擎、缓存优先仓储的标准落地
   - `~/coding/gitcode/KnowledgePlanet/ai-mcp-gateway/ai-mcp-gateway` —— Port/Gateway 防腐层、事件驱动
+
+---
+
+## 8. IM 平台 Agent（Bot）对接
+
+当任务涉及**外部 Agent / harness（deepseek-harness-java、deepseek-harness Rust 壳、dsh-java 等）接入本工程 IM 平台**时：
+**必须先读** `docs/dev-ops/skills/im-agent-skills/SKILL.md`，按其中"对接六步"实现，要点速记：
+
+1. **身份**：Bot 注册 `POST /api/v1/im/bot/register` 拿 `botToken`（仅返回一次，必须持久化）；
+   WS 握手 `ws://host:8901/im/ws?botToken=xxx`，HTTP 兜底带 `X-Bot-Token` 头（AuthContext 双通道：userId/botId 互斥）。
+2. **触发**：平台判策略（AT_MENTION = 内容含 @Bot名/@botId；BOT 发送的消息不参与判定——回声防护），
+   命中先落库 `im_bot_trigger` 再尽力 WS 下发 `AGENT_TRIGGERED`（只带 conversationId+triggerSeq 信号，不带上下文）；
+   Agent 自己拉增量组装上下文、调 LLM；触发事件按 `GET /bot/my/triggers?fromId=lastTriggerId` 补拉。
+3. **可靠性**：推送仅加速、DB 是唯一事实——Agent 侧每会话持久化 lastProcessedSeq + 全局 lastTriggerId，
+   上线/重连按 fromSeq 补消息、按 fromId 补触发事件（重复命中按 conversationId+triggerSeq 幂等去重）；
+   WS 30s PING；发送幂等 reqId/clientReqId。
+4. **外部应用联合登录（dsh-java 项目空间等）**：应用凭证 `X-App-Token`（`auth.open.app-token` 配置，
+   为空则接口未启用）调 `POST /api/v1/auth/open/login-ticket` 为成员预置账号并换发一次性票据
+   （120s 有效、读取即焚、同 username 幂等复用），前端凭 ticket 以 `loginType=ticket` 调
+   `POST /api/v1/auth/login` 静默换令牌——换取的令牌与密码用户完全同构，IM 全能力可用。
+5. **改动 IM 协议/接口时**：同步更新 `docs/dev-ops/skills/im-agent-skills/SKILL.md` 与设计文档 §6，保持"AI 读文档即可对接"的承诺成立。

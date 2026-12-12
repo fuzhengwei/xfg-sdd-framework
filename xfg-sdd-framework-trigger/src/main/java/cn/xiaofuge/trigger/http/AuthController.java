@@ -1,7 +1,9 @@
 package cn.xiaofuge.trigger.http;
 
+import cn.xiaofuge.api.dto.AuthEmailBindRequestDTO;
 import cn.xiaofuge.api.dto.AuthLoginRequestDTO;
 import cn.xiaofuge.api.dto.AuthLoginResponseDTO;
+import cn.xiaofuge.api.dto.AuthOpenTicketRequestDTO;
 import cn.xiaofuge.api.dto.AuthQrCodeResponseDTO;
 import cn.xiaofuge.api.dto.AuthRegisterRequestDTO;
 import cn.xiaofuge.api.dto.AuthRefreshTokenRequestDTO;
@@ -12,12 +14,14 @@ import cn.xiaofuge.api.response.Response;
 import cn.xiaofuge.cases.IAuthLoginCaseService;
 import cn.xiaofuge.domain.auth.model.entity.AuthTokenEntity;
 import cn.xiaofuge.domain.auth.model.entity.LoginCommandEntity;
+import cn.xiaofuge.domain.auth.model.entity.LoginTicketEntity;
 import cn.xiaofuge.domain.auth.model.entity.QrLoginTicketEntity;
 import cn.xiaofuge.domain.auth.model.entity.RegisterCommandEntity;
 import cn.xiaofuge.domain.auth.model.entity.UserEntity;
 import cn.xiaofuge.domain.auth.service.IAuthService;
 import cn.xiaofuge.types.common.AuthContext;
 import cn.xiaofuge.types.enums.ResponseCode;
+import cn.xiaofuge.types.exception.AppException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.annotation.Resource;
@@ -37,6 +41,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -64,11 +69,15 @@ public class AuthController {
      * 回调 302 优先按 state 相对路径落地对应前端页（天然适配内网穿透域名）；
      * 未携带/不在白名单时回落 auth.social.callback-frontend-url 配置。
      */
-    private static final Set<String> SOCIAL_FRONTEND_PAGES = Set.of("vshop", "qrshop");
+    private static final Set<String> SOCIAL_FRONTEND_PAGES = Set.of("vshop", "qrshop", "im");
 
     /** 已开启的登录方式（auth.login.enabled-methods，逗号分隔 loginType；前端按此动态渲染登录 Tab） */
     @Value("${auth.login.enabled-methods:password,sms,qrcode,social_github}")
     private List<String> enabledLoginMethods;
+
+    /** 开放平台联合登录应用凭证（auth.open.app-token；为空则开放接口拒绝调用，安全默认关闭） */
+    @Value("${auth.open.app-token:}")
+    private String openAppToken;
 
     @Resource
     private IAuthLoginCaseService authLoginCaseService;
@@ -77,20 +86,24 @@ public class AuthController {
     private IAuthService authService;
 
     /**
-     * 注册（账号密码）
+     * 注册（账号密码 + 可选邮箱验证码绑定）
      * <p>
-     * 调试：{"username":"xiaofuge","password":"123456","nickname":"小傅哥"}
+     * 推荐带邮箱注册：先 POST /email/send-code 获取验证码，再携 email+emailCode 注册，
+     * 注册即绑定邮箱，可后续邮箱验证码登录。
+     * 调试：{"username":"xiaofuge","password":"123456","nickname":"小傅哥","email":"a@b.com","emailCode":"123456"}
      */
     @PostMapping("/register")
     public Response<String> register(@RequestBody AuthRegisterRequestDTO requestDTO, HttpServletRequest request) {
         try {
-            log.info("用户注册. username={}", requestDTO.getUsername());
+            log.info("用户注册. username={} email={}", requestDTO.getUsername(), requestDTO.getEmail());
 
             RegisterCommandEntity command = RegisterCommandEntity.builder()
                     .username(requestDTO.getUsername())
                     .password(requestDTO.getPassword())
                     .nickname(requestDTO.getNickname())
                     .phone(requestDTO.getPhone())
+                    .email(requestDTO.getEmail())
+                    .emailCode(requestDTO.getEmailCode())
                     .ip(clientIp(request))
                     .build();
             String userId = authService.register(command);
@@ -122,6 +135,44 @@ public class AuthController {
                     .code(ResponseCode.SUCCESS.getCode())
                     .info(ResponseCode.SUCCESS.getInfo())
                     .data(toLoginResponse(authToken))
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 开放平台联合登录：预置成员账号并换发一次性登录票据（外部应用专用，X-App-Token 鉴权）
+     * <p>
+     * 场景：外部应用（如 dsh-java 项目空间）持应用凭证为本项目成员开通 IM 账号，
+     * 前端拿 ticket 以 loginType=ticket 调统一登录接口静默换令牌（票据 120 秒有效、读取即焚）。
+     * 调试：POST /api/v1/auth/open/login-ticket -H "X-App-Token: xxx"
+     *      {"username":"dsh_member_1","nickname":"成员一"}
+     */
+    @PostMapping("/open/login-ticket")
+    public Response<AuthOpenTicketRequestDTO.ProvisionResponseDTO> provisionLoginTicket(
+            @RequestBody AuthOpenTicketRequestDTO requestDTO,
+            @RequestHeader(value = "X-App-Token", required = false) String appToken) {
+        try {
+            if (StringUtils.isBlank(openAppToken)) {
+                throw new AppException(ResponseCode.AUTH_TOKEN_INVALID.getCode(), "开放接口未启用");
+            }
+            if (!openAppToken.equals(appToken)) {
+                log.warn("开放接口凭证校验失败. uri=/api/v1/auth/open/login-ticket");
+                throw new AppException(ResponseCode.AUTH_TOKEN_INVALID.getCode(), "应用凭证无效");
+            }
+            LoginTicketEntity result = authService.provisionLoginTicket(
+                    requestDTO.getUsername(), requestDTO.getNickname(), requestDTO.getAvatar());
+            return Response.<AuthOpenTicketRequestDTO.ProvisionResponseDTO>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(AuthOpenTicketRequestDTO.ProvisionResponseDTO.builder()
+                            .ticket(result.getTicket())
+                            .userId(result.getUserId())
+                            .username(result.getUsername())
+                            .nickname(result.getNickname())
+                            .created(result.getCreated())
+                            .build())
                     .build();
         } catch (Exception e) {
             return buildErrorResponse(e);
@@ -321,9 +372,64 @@ public class AuthController {
                             .userId(user.getUserId())
                             .username(user.getUsername())
                             .nickname(user.getNickname())
+                            .avatar(user.getAvatar())
+                            .bio(user.getBio())
                             .phone(user.getPhone())
+                            .email(user.getEmail())
+                            .platformLogin(user.getPlatformLogin())
                             .status(user.getStatus() == null ? null : user.getStatus().getCode())
                             .build())
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 更新个人资料（昵称 + 个人简介，均支持表情；avatar 可选：前端压缩后的 base64 dataURL；需鉴权）
+     * 调试：POST /api/v1/auth/profile {nickname, bio, avatar?}
+     */
+    @PostMapping("/profile")
+    public Response<AuthUserInfoResponseDTO> updateProfile(@RequestBody Map<String, Object> body) {
+        try {
+            String userId = AuthContext.getUserId();
+            String nickname = null == body.get("nickname") ? null : String.valueOf(body.get("nickname"));
+            String bio = null == body.get("bio") ? null : String.valueOf(body.get("bio"));
+            String avatar = null == body.get("avatar") ? null : String.valueOf(body.get("avatar"));
+            UserEntity user = authService.updateProfile(userId, nickname, bio, avatar);
+            log.info("更新个人资料. userId={}", userId);
+            return Response.<AuthUserInfoResponseDTO>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(AuthUserInfoResponseDTO.builder()
+                            .userId(user.getUserId())
+                            .username(user.getUsername())
+                            .nickname(user.getNickname())
+                            .avatar(user.getAvatar())
+                            .bio(user.getBio())
+                            .phone(user.getPhone())
+                            .email(user.getEmail())
+                            .platformLogin(user.getPlatformLogin())
+                            .status(user.getStatus() == null ? null : user.getStatus().getCode())
+                            .build())
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
+    /**
+     * 查询当前登录用户已绑定的社交平台列表（如 ["social_github"]；需鉴权）
+     * 调试：GET /api/v1/auth/social/bindings
+     */
+    @GetMapping("/social/bindings")
+    public Response<java.util.List<String>> socialBindings() {
+        try {
+            String userId = AuthContext.getUserId();
+            return Response.<java.util.List<String>>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(authService.socialPlatforms(userId))
                     .build();
         } catch (Exception e) {
             return buildErrorResponse(e);
@@ -351,6 +457,32 @@ public class AuthController {
         }
     }
 
+    /**
+     * 绑定/换绑邮箱（需鉴权，登录态 userId 为绑定主体）
+     * <p>
+     * 面向 GitHub 等社交联合登录的账号（无密码凭据）补绑邮箱，也支持密码账号换绑；
+     * 同一邮箱重复绑定幂等放行。先 POST /email/send-code 获取验证码。
+     * 调试：POST /api/v1/auth/email/bind {"email":"a@b.com","emailCode":"123456"}
+     */
+    @PostMapping("/email/bind")
+    public Response<Boolean> emailBind(@RequestBody AuthEmailBindRequestDTO requestDTO) {
+        try {
+            String userId = AuthContext.getUserId();
+            if (StringUtils.isNotBlank(AuthContext.getBotId())) {
+                throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), "Bot 账号不支持绑定邮箱");
+            }
+            log.info("绑定邮箱. userId={} email={}", userId, requestDTO.getEmail());
+            authService.bindEmail(userId, requestDTO.getEmail(), requestDTO.getEmailCode());
+            return Response.<Boolean>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(Boolean.TRUE)
+                    .build();
+        } catch (Exception e) {
+            return buildErrorResponse(e);
+        }
+    }
+
     // ---------------- 内部支撑 ----------------
 
     private LoginCommandEntity buildLoginCommand(AuthLoginRequestDTO requestDTO, HttpServletRequest request) {
@@ -359,9 +491,12 @@ public class AuthController {
                 .username(requestDTO.getUsername())
                 .password(requestDTO.getPassword())
                 .phone(requestDTO.getPhone())
+                .email(requestDTO.getEmail())
+                .emailCode(requestDTO.getEmailCode())
                 .smsCode(requestDTO.getSmsCode())
                 .socialCode(requestDTO.getSocialCode())
                 .qrTicket(requestDTO.getQrTicket())
+                .ticket(requestDTO.getTicket())
                 .ip(clientIp(request))
                 .build();
     }

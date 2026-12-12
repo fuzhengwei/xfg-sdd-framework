@@ -8,14 +8,18 @@
         <result column="username" property="username"/>
         <result column="password" property="password"/>
         <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
         <result column="nickname" property="nickname"/>
+        <result column="avatar" property="avatar"/>
+        <result column="bio" property="bio"/>
+        <result column="platform_login" property="platformLogin"/>
         <result column="status" property="status"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
 
     <sql id="allColumns">
-        id, user_id, username, password, phone, nickname, status, create_time, update_time
+        id, user_id, username, password, phone, email, nickname, avatar, bio, platform_login, status, create_time, update_time
     </sql>
 
     <select id="queryByUsername" parameterType="java.lang.String" resultMap="dataMap">
@@ -30,16 +34,56 @@
         WHERE phone = #{phone}
     </select>
 
+    <select id="queryByEmail" parameterType="java.lang.String" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM user
+        WHERE email = #{email}
+    </select>
+
     <select id="queryByUserId" parameterType="java.lang.String" resultMap="dataMap">
         SELECT <include refid="allColumns"/>
         FROM user
         WHERE user_id = #{userId}
     </select>
 
+    <select id="searchByUsernameLike" resultMap="dataMap">
+        SELECT <include refid="allColumns"/>
+        FROM user
+        WHERE username LIKE CONCAT('%', #{keyword}, '%')
+           OR nickname LIKE CONCAT('%', #{keyword}, '%')
+           OR platform_login LIKE CONCAT('%', #{keyword}, '%')
+        ORDER BY create_time ASC
+        LIMIT #{limit}
+    </select>
+
     <insert id="insert" parameterType="cn.xiaofuge.infrastructure.dao.po.UserPO">
-        INSERT INTO user (user_id, username, password, phone, nickname, status)
-        VALUES (#{userId}, #{username}, #{password}, #{phone}, #{nickname}, #{status})
+        INSERT INTO user (user_id, username, password, phone, email, nickname, avatar, status)
+        VALUES (#{userId}, #{username}, #{password}, #{phone}, #{email}, #{nickname}, #{avatar}, #{status})
     </insert>
+
+    <update id="updatePlatformLogin">
+        UPDATE user
+        SET platform_login = #{platformLogin}, update_time = CURRENT_TIMESTAMP
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="updateProfile">
+        UPDATE user
+        SET nickname = #{nickname}, bio = #{bio}, update_time = CURRENT_TIMESTAMP
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="updateAvatar">
+        UPDATE user
+        SET avatar = #{avatar}, update_time = CURRENT_TIMESTAMP
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="updateEmail">
+        UPDATE user
+        SET email = #{email}, update_time = CURRENT_TIMESTAMP
+        WHERE user_id = #{userId}
+    </update>
 
     <select id="countUsers" resultType="long">
         SELECT COUNT(*) FROM user
