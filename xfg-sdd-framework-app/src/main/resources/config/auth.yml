@@ -8,8 +8,9 @@ auth:
   jwt:
     # 密钥值在各环境配置文件/环境变量提供（AUTH_JWT_SECRET），缺失或为空拒绝启动
     secret: ${AUTH_JWT_SECRET}
-    access-token-expire-minutes: 30
-    refresh-token-expire-days: 7
+    # accessToken 7 天 / refreshToken 30 天：本地与联调场景减少频繁重登（原 30 分钟/7 天）
+    access-token-expire-minutes: 10080
+    refresh-token-expire-days: 30
 
   # 短信验证码渠道：mock（验证码落日志，dev 联调） / aliyun（阿里云真实发送）
   sms:

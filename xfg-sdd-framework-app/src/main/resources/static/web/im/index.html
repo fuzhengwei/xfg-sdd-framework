@@ -112,8 +112,13 @@ input:focus, textarea:focus, select:focus { border-color: var(--primary); box-sh
 .plus-menu button svg { width: 16px; height: 16px; flex-shrink: 0; }
 
 /* 会话右键菜单 */
-.ctx-menu { position: fixed; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 6px; min-width: 132px; z-index: 70; display: none; animation: dialog-in .12s ease-out; }
+.ctx-menu { position: fixed; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 8px; width: min(272px, calc(100vw - 24px)); max-height: 60vh; overflow-y: auto; z-index: 70; display: none; animation: dialog-in .12s ease-out; }
 .ctx-menu.on { display: block; }
+/* 长条菜单：顶部快捷表情行，下方操作按钮 */
+.ctx-menu .emoji-row { display: flex; justify-content: space-between; align-items: center; padding: 2px 2px 6px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.ctx-menu .emoji-row button { width: auto; flex: 1; padding: 5px 0; font-size: 19px; border-radius: 8px; line-height: 1.25; transition: transform .12s, background .12s; }
+.ctx-menu .emoji-row button:hover { background: #ececec; transform: scale(1.2); }
+.ctx-menu .emoji-row button.react-mine { background: var(--primary-weak); }
 .ctx-menu button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 12px; border-radius: 8px; font-size: 13px; color: var(--ink); transition: background .12s; text-align: left; }
 .ctx-menu button:hover { background: #ececec; color: var(--ink); }
 .ctx-menu button.danger:hover { background: rgba(250, 81, 81, .08); color: var(--danger); }
@@ -184,6 +189,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--primary); box-sh
 .chat-head .hbtn:hover { border-color: #d0d0d0; color: var(--ink); background: #f2f2f2; }
 
 .msgs { flex: 1; overflow-y: auto; padding: 20px 26px 12px; display: flex; flex-direction: column; gap: 14px; }
+.load-tip { text-align: center; font-size: 11.5px; color: var(--ink-3); padding: 4px 0 0; }
 .msg-row { display: flex; gap: 11px; align-items: flex-start; animation: msg-in .18s ease-out; }
 @keyframes msg-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .msg-row.self { flex-direction: row-reverse; }
@@ -478,6 +484,69 @@ input:focus, textarea:focus, select:focus { border-color: var(--primary); box-sh
 /* 引用跳转高亮 */
 .msg-row.flash .bubble { animation: quote-flash 1.2s ease; }
 @keyframes quote-flash { 0%, 60% { box-shadow: 0 0 0 3px rgba(7, 193, 96, .35); } 100% { box-shadow: var(--shadow-sm); } }
+
+/* ============ 消息多选与转发 ============ */
+/* 多选模式顶栏 */
+.select-bar { display: none; align-items: center; gap: 8px; background: #f7f9f8; border-bottom: 1px solid var(--line); padding: 7px 14px; }
+.select-bar.on { display: flex; }
+.select-bar .sb-count { flex: 1; font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
+.select-bar .sb-btn { font-size: 12.5px; font-weight: 600; color: var(--primary-deep); background: rgba(7, 193, 96, .1); border-radius: 6px; padding: 5px 12px; transition: all .12s; }
+.select-bar .sb-btn:hover { background: rgba(7, 193, 96, .18); }
+.select-bar .sb-btn:disabled { opacity: .4; cursor: not-allowed; }
+.select-bar .sb-btn.sb-cancel { color: var(--ink-3); background: #eee; }
+.select-bar .sb-btn.sb-cancel:hover { background: #e2e2e2; }
+/* 多选模式：可点选的气泡 */
+#msgs.select-mode .msg-row:not(.system) { cursor: pointer; }
+#msgs.select-mode .msg-row:not(.system) .bubble { transition: box-shadow .1s, background .1s; }
+#msgs.select-mode .msg-row.selected:not(.system) .bubble { box-shadow: 0 0 0 2px var(--primary); background: rgba(7, 193, 96, .08); }
+#msgs.select-mode .msg-row.self.selected:not(.system) .bubble { background: rgba(7, 193, 96, .16); }
+/* 右缘选中圆点指示 */
+.msg-row { position: relative; }
+#msgs.select-mode .msg-row:not(.system)::after {
+  content: ''; position: absolute; right: -22px; top: 50%; transform: translateY(-50%);
+  width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid #c4c4c4; background: #fff;
+  font-size: 11px; line-height: 14px; text-align: center; color: #fff; transition: all .1s;
+}
+#msgs.select-mode .msg-row.selected:not(.system)::after { content: '✓'; background: var(--primary); border-color: var(--primary); }
+
+/* 转发目标选择弹窗 */
+.fwd-dialog { width: min(400px, calc(100vw - 24px)); min-width: 0; padding: 0; max-height: min(80vh, calc(100vh - 24px)); display: flex; flex-direction: column; }
+.fwd-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 0; font-size: 15px; font-weight: 700; }
+.fwd-head .fwd-close { width: 22px; height: 22px; border-radius: 50%; background: #f0f0f0; color: var(--ink-2); font-size: 12px; flex-shrink: 0; }
+.fwd-search { margin: 10px 18px 0; width: calc(100% - 36px); background: #f2f2f2; border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+.fwd-list { overflow-y: auto; padding: 8px; flex: 1; }
+.fwd-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border-radius: 8px; padding: 8px 10px; transition: background .12s; }
+.fwd-item:hover { background: #f4f4f4; }
+.fwd-item .finfo { min-width: 0; }
+.fwd-item .fname { font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fwd-item .fmeta { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+/* 多选目标 + 确认发送 */
+.fwd-item .fcheck { margin-left: auto; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #c6c6c6; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; transition: all .12s; }
+.fwd-item.picked { background: var(--primary-weak); }
+.fwd-item.picked .fcheck { background: var(--primary); border-color: var(--primary); }
+.fwd-item.picked .fcheck::after { content: '✓'; font-weight: 700; }
+.fwd-foot { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 14px; border-top: 1px solid var(--line); }
+.fwd-foot .fwd-count { font-size: 12px; color: var(--ink-3); }
+.fwd-foot-btns { display: flex; gap: 8px; }
+.fwd-foot-btns button { padding: 7px 18px; border-radius: 8px; font-size: 13px; background: #f2f2f2; color: var(--ink); }
+.fwd-foot-btns button.primary { background: var(--primary); color: #fff; font-weight: 600; }
+.fwd-foot-btns button.primary:disabled { opacity: .45; cursor: not-allowed; }
+/* 转发消息来源标签 */
+.fwd-flag { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--ink-2); background: rgba(0,0,0,.055); border-radius: 5px; padding: 2px 8px; margin-bottom: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fwd-flag svg { width: 11px; height: 11px; flex-shrink: 0; }
+.msg-row.self .fwd-flag { background: rgba(255,255,255,.55); }
+
+/* ============ 消息表情回应（reaction） ============ */
+/* 气泡下方回应标签：相同表情聚合一个标签，各表情分开展示 */
+.reactions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.msg-row.self .reactions { justify-content: flex-end; }
+.reaction-tag { display: inline-flex; align-items: center; gap: 4px; background: #f1f1f1; border: 1px solid transparent; border-radius: 999px; padding: 2px 9px; cursor: pointer; transition: all .12s; line-height: 1.4; }
+.reaction-tag .r-emoji { font-size: 13.5px; }
+.reaction-tag .r-count { font-size: 11px; font-weight: 700; color: var(--ink-2); }
+.reaction-tag.mine { background: rgba(7, 193, 96, .1); border-color: rgba(7, 193, 96, .4); }
+.reaction-tag.mine .r-count { color: var(--primary-deep); }
+.reaction-tag:hover { background: #e7e7e7; transform: scale(1.05); }
+/* 快捷表情选择条（复用 ctx-menu 定位能力，横向排布） */
 </style>
 </head>
 <body>
@@ -557,6 +626,13 @@ input:focus, textarea:focus, select:focus { border-color: var(--primary); box-sh
       </div>
       <div class="drawer-body" id="infoDrawerBody"></div>
     </div>
+    <!-- 多选模式操作栏 -->
+    <div class="select-bar" id="selectBar">
+      <span class="sb-count" id="sbCount">已选 0 条消息</span>
+      <button class="sb-btn" id="sbForwardEach">逐条转发</button>
+      <button class="sb-btn" id="sbForwardMerge">合并转发</button>
+      <button class="sb-btn sb-cancel" id="sbCancel">取消</button>
+    </div>
     <div class="msgs" id="msgs"><div class="empty">发送第一条消息吧</div></div>
     <div class="composer" id="composer" style="display:none">
       <div class="at-chips" id="atChips"></div>
@@ -592,6 +668,25 @@ input:focus, textarea:focus, select:focus { border-color: var(--primary); box-sh
       </div>
       <input type="file" id="imgInput" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none">
       <input type="file" id="fileInput" style="display:none">
+    </div>
+  </div>
+</div>
+
+<!-- 转发目标选择弹窗 -->
+<div class="overlay" id="fwdOverlay">
+  <div class="dialog fwd-dialog">
+    <div class="fwd-head">
+      <span id="fwdTitle">转发到</span>
+      <button class="fwd-close" id="fwdClose" title="关闭">✕</button>
+    </div>
+    <input class="fwd-search" id="fwdSearch" placeholder="搜索会话">
+    <div class="fwd-list" id="fwdList"><div class="empty">暂无会话</div></div>
+    <div class="fwd-foot">
+      <span class="fwd-count" id="fwdCount">已选 0 个会话</span>
+      <div class="fwd-foot-btns">
+        <button id="fwdCancel">取消</button>
+        <button id="fwdSend" class="primary">发送</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1176,6 +1271,11 @@ function lastPreview(c) {
   if (lm && lm.content) {
     let body;
     if (lm.msgType === 'IMAGE') body = '[图片]';
+    else if (lm.msgType === 'REACTION') body = '[表情]';
+    else if (lm.msgType === 'FORWARDED') {
+      let fo = null; try { fo = JSON.parse(lm.content); } catch (e) { /* 非 JSON */ }
+      body = fo && fo.from ? `[转发] ${fo.from}` : '[转发消息]';
+    }
     else if (lm.msgType === 'FILE') {
       const mo = parseMediaContent(lm);
       body = '[文件] ' + (mo && mo.name ? mo.name : '');
@@ -1275,6 +1375,9 @@ document.addEventListener('contextmenu', () => $('plusMenu').classList.remove('o
 async function openConv(cid) {
   activeConv = convs.find(c => c.conversationId === cid);
   if (!activeConv) return;
+  if (selectMode) exitSelectMode();
+  reactionsBySeq.clear();
+  reactionMsgSeen.clear();
   clearReply();
   readSeqs[cid] = activeConv.lastSeq || 0; saveReadSeqs(); renderConvs(); refreshContacts();
   $('chatTitle').textContent = convName(activeConv);
@@ -1286,8 +1389,9 @@ async function openConv(cid) {
   $('btnChatInfo').style.display = 'flex';
   $('infoDrawer').classList.remove('on');
   $('msgs').innerHTML = '<div class="empty">加载中…</div>';
+  oldestLoadedSeq = null; historyEnd = false; loadingOlder = false;
   const [msgs, membersResp] = await Promise.all([
-    api(`/api/v1/im/conversation/messages?conversationId=${cid}&limit=30`),
+    api(`/api/v1/im/conversation/messages?conversationId=${cid}&limit=${PAGE_SIZE}`),
     api(`/api/v1/im/conversation/members?conversationId=${cid}`)
   ]);
   activeMembers = (membersResp && membersResp.members) || [];
@@ -1449,7 +1553,7 @@ function bindDrawerEvents() {
 
 function renderMessages(msgs, reset) {
   const box = $('msgs');
-  if (reset) box.innerHTML = '';
+  if (reset) { box.innerHTML = ''; oldestLoadedSeq = null; }
   if (!msgs.length && reset) { box.innerHTML = '<div class="empty">发送第一条消息吧</div>'; return; }
   let lastDay = '';
   for (const m of msgs) {
@@ -1466,8 +1570,22 @@ function renderMessages(msgs, reset) {
     }
     appendMessage(m, false);
   }
+  // 记录已加载的最小 seq（升序批次第一条），作为向上翻页游标
+  for (const m of msgs) {
+    if (typeof m.seq === 'number') {
+      if (oldestLoadedSeq == null || m.seq < oldestLoadedSeq) oldestLoadedSeq = m.seq;
+      break;
+    }
+  }
   box.scrollTop = box.scrollHeight;
 }
+
+/* ================= 历史向上翻页 + DOM 上限裁剪 ================= */
+const PAGE_SIZE = 30;
+const DOM_CAP = 320;              // 单会话 DOM 消息行上限，超出裁掉最旧的（数据仍在 msgCache，翻页可重拉）
+let oldestLoadedSeq = null;       // 当前会话已加载的最小 seq（beforeSeq 游标）
+let historyEnd = false;           // 已翻到最早一条
+let loadingOlder = false;
 
 /* 气泡主体：按消息类型渲染 文本 / 图片 / 文件 */
 const FILE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
@@ -1480,7 +1598,18 @@ function fmtSize(n) {
 function resolveMediaUrl(url) {
   return /^(https?:\/\/)/.test(url) ? url : location.origin + url;
 }
+const FWD_FLAG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>';
 function bubbleBodyHtml(m) {
+  // 转发消息：content 为 JSON {from, msgType, content}，渲染来源标签 + 原消息体
+  if (m.msgType === 'FORWARDED') {
+    let o = null;
+    try { o = JSON.parse(m.content); } catch (e) { /* 兼容非 JSON */ }
+    if (o && o.msgType) {
+      const inner = { msgType: o.msgType, content: typeof o.content === 'string' ? o.content : JSON.stringify(o.content) };
+      return `<div class="fwd-flag">${FWD_FLAG_ICON}${esc(o.from || '转发消息')}</div>` + bubbleBodyHtml(inner);
+    }
+    return esc(m.content);
+  }
   if (m.msgType === 'IMAGE') {
     const mo = parseMediaContent(m);
     if (mo) return `<img class="msg-img" src="${esc(resolveMediaUrl(mo.url))}" alt="图片" loading="lazy">`;
@@ -1509,14 +1638,29 @@ function quoteBrief(m) {
   if (!m) return '引用消息';
   if (m.msgType === 'IMAGE') return '[图片]';
   if (m.msgType === 'FILE') return '[文件]';
+  if (m.msgType === 'REACTION') return '[表情]';
+  if (m.msgType === 'FORWARDED') {
+    try {
+      const o = JSON.parse(m.content);
+      if (o && o.from) return `[转发] ${o.from}`;
+    } catch (e) { /* fallthrough */ }
+    return '[转发消息]';
+  }
   const t = String(m.content || '');
   return t.length > 60 ? t.slice(0, 60) + '…' : t;
 }
 
-function appendMessage(m, scroll) {
-  const box = $('msgs');
+function appendMessage(m, scroll, target) {
+  const box = target || $('msgs');
   const emptyEl = box.querySelector('.empty'); if (emptyEl) emptyEl.remove();
   if (typeof m.seq === 'number') msgCache.set(m.seq, m);
+  // 表情回应：不渲染气泡，聚合到目标消息下方的标签
+  if (m.msgType === 'REACTION') {
+    if (typeof m.seq === 'number' && reactionMsgSeen.has(m.seq)) return;
+    if (typeof m.seq === 'number') reactionMsgSeen.add(m.seq);
+    addReactionLocal(m);
+    return;
+  }
   // seq 幂等去重：实时推送(MSG_CREATED)与断线补拉(MSG_SYNC_DELTA)交叉时防止重复渲染
   if (typeof m.seq === 'number') {
     if (box.querySelector(`.msg-row[data-seq="${m.seq}"]`)) return;
@@ -1548,8 +1692,93 @@ function appendMessage(m, scroll) {
       </div>`;
   }
   box.appendChild(row);
+  // 恢复该消息已有的回应标签（历史翻页重挂载时）
+  if (typeof m.seq === 'number' && reactionsBySeq.has(m.seq)) renderReactions(m.seq, box);
+  // 实时 append 进主列表时执行 DOM 上限裁剪（fragment 预渲染阶段不裁）
+  if (target === undefined) trimDom();
   if (scroll !== false) box.scrollTop = box.scrollHeight;
 }
+
+/* DOM 上限裁剪：单会话仅保留最近 DOM_CAP 条消息行，最旧的连同其上方日期分隔一起移除。
+   数据仍保留在 msgCache / 后端，向上翻页可重新拉取渲染 */
+function trimDom() {
+  const box = $('msgs');
+  while (box.querySelectorAll('.msg-row').length > DOM_CAP) {
+    let el = box.firstElementChild, removedRow = false;
+    while (el) {
+      const next = el.nextElementSibling;
+      const isRow = el.classList.contains('msg-row');
+      el.remove();
+      if (isRow) { removedRow = true; break; }
+      el = next;
+    }
+    if (!removedRow) break;
+  }
+}
+
+/* 向上翻页：beforeSeq 游标拉取更早消息，插入顶部并保持滚动位置不跳动 */
+async function loadOlder() {
+  if (loadingOlder || historyEnd || !activeConv || oldestLoadedSeq == null) return;
+  loadingOlder = true;
+  showLoadTip('加载更早的消息…');
+  try {
+    const older = await api(`/api/v1/im/conversation/messages?conversationId=${activeConv.conversationId}&beforeSeq=${oldestLoadedSeq}&limit=${PAGE_SIZE}`);
+    const list = older || [];
+    if (list.length < PAGE_SIZE) historyEnd = true;
+    if (list.length) prependMessages(list);
+    if (historyEnd) showLoadTip('没有更早的消息了');
+    else hideLoadTip();
+  } catch (e) { hideLoadTip(); toast('加载历史消息失败：' + e.message); }
+  finally { loadingOlder = false; }
+}
+
+function showLoadTip(text) {
+  const box = $('msgs');
+  let tip = box.querySelector('.load-tip');
+  if (!tip) { tip = document.createElement('div'); tip.className = 'load-tip'; box.insertBefore(tip, box.firstChild); }
+  tip.textContent = text;
+}
+function hideLoadTip() { const t = $('msgs').querySelector('.load-tip'); if (t) t.remove(); }
+
+function prependMessages(msgs) {
+  const box = $('msgs');
+  hideLoadTip();
+  const frag = document.createDocumentFragment();
+  let lastDay = '';
+  for (const m of msgs) {
+    if (typeof m.seq === 'number' && box.querySelector(`.msg-row[data-seq="${m.seq}"]`)) continue;
+    if (m.createTime) {
+      const d = new Date(m.createTime).toDateString();
+      if (d !== lastDay) {
+        lastDay = d;
+        const dt = new Date(m.createTime);
+        const sep = document.createElement('div');
+        sep.className = 'day-sep';
+        sep.textContent = `${dt.getMonth() + 1} 月 ${dt.getDate()} 日`;
+        frag.appendChild(sep);
+      }
+    }
+    appendMessage(m, false, frag);
+  }
+  // 边界日期分隔合并：原顶部分隔与批次最新一条同日时移除，避免出现两个相同日期
+  const first = box.firstElementChild;
+  const newest = msgs[msgs.length - 1];
+  if (first && first.classList.contains('day-sep') && newest && newest.createTime) {
+    const dt = new Date(newest.createTime);
+    if (first.textContent === `${dt.getMonth() + 1} 月 ${dt.getDate()} 日`) first.remove();
+  }
+  const before = box.scrollHeight;
+  box.insertBefore(frag, box.firstChild);
+  box.scrollTop += box.scrollHeight - before;
+  for (const m of msgs) {
+    if (typeof m.seq === 'number') {
+      if (oldestLoadedSeq == null || m.seq < oldestLoadedSeq) oldestLoadedSeq = m.seq;
+      break;
+    }
+  }
+}
+/* 滚到顶部附近自动加载更早消息 */
+$('msgs').addEventListener('scroll', () => { if ($('msgs').scrollTop < 80) loadOlder(); });
 
 /* 复制消息文本（clipboard API + execCommand 兜底） */
 async function copyMsgText(m) {
@@ -1573,21 +1802,29 @@ $('msgs').addEventListener('contextmenu', e => {
   ctxMsg = m;
   const menu = $('msgCtxMenu');
   const canCopy = m.msgType === 'TEXT';
+  const myReact = reactionsBySeq.get(m.seq);
   menu.innerHTML = `
+    <div class="emoji-row">${REACTIONS.map(r => `<button data-emoji="${r.e}" class="${myReact && myReact.get(r.e)?.mine ? 'react-mine' : ''}" title="${r.t}">${r.e}</button>`).join('')}</div>
     ${canCopy ? '<button data-act="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>复制</button>' : ''}
-    <button data-act="quote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>引用</button>`;
+    <button data-act="quote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>引用</button>
+    <button data-act="forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>转发</button>
+    <button data-act="multiselect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><polyline points="9 12 12 15 16 9"/></svg>多选</button>`;
   menu.classList.add('on');
   const mw = menu.offsetWidth, mh = menu.offsetHeight;
   menu.style.left = Math.min(e.clientX, window.innerWidth - mw - 8) + 'px';
   menu.style.top = Math.min(e.clientY, window.innerHeight - mh - 8) + 'px';
+  menu.querySelectorAll('.emoji-row button').forEach(btn => btn.onclick = () => { hideMsgCtxMenu(); sendReaction(m.seq, btn.dataset.emoji); });
   const copyBtn = menu.querySelector('[data-act="copy"]');
   if (copyBtn) copyBtn.onclick = () => { hideMsgCtxMenu(); copyMsgText(ctxMsg); };
   menu.querySelector('[data-act="quote"]').onclick = () => { hideMsgCtxMenu(); setReply(ctxMsg); };
+  menu.querySelector('[data-act="forward"]').onclick = () => { hideMsgCtxMenu(); openForwardPicker('each', [m.seq]); };
+  menu.querySelector('[data-act="multiselect"]').onclick = () => { hideMsgCtxMenu(); enterSelectMode(m.seq); };
 });
 document.addEventListener('contextmenu', e => { if (!e.target.closest('#msgs')) hideMsgCtxMenu(); });
 document.addEventListener('click', e => { if (!e.target.closest('#msgCtxMenu')) hideMsgCtxMenu(); });
 $('msgs').addEventListener('scroll', hideMsgCtxMenu);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hideMsgCtxMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && selectMode) exitSelectMode(); });
 
 /* 引用块点击：跳回原消息 */
 $('msgs').addEventListener('click', e => {
@@ -1597,6 +1834,8 @@ $('msgs').addEventListener('click', e => {
     if (target) {
       target.scrollIntoView({ behavior: 'smooth', block: 'center' });
       target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash');
+    } else {
+      toast('原消息已不在当前视图，向上滚动加载后再试');
     }
   }
 });
@@ -1858,6 +2097,211 @@ msgsBox.addEventListener('click', e => {
 });
 $('lightbox').onclick = () => $('lightbox').classList.remove('on');
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('lightbox').classList.remove('on'); });
+
+/* ================= 消息多选与转发 ================= */
+let selectMode = false;
+const selectedSeqs = new Set();
+
+function enterSelectMode(firstSeq) {
+  selectMode = true;
+  selectedSeqs.clear();
+  if (firstSeq != null) selectedSeqs.add(Number(firstSeq));
+  $('msgs').classList.add('select-mode');
+  $('selectBar').classList.add('on');
+  refreshSelectHighlight();
+  updateSelectBar();
+}
+function exitSelectMode() {
+  selectMode = false;
+  selectedSeqs.clear();
+  $('msgs').classList.remove('select-mode');
+  $('selectBar').classList.remove('on');
+  refreshSelectHighlight();
+}
+function refreshSelectHighlight() {
+  $('msgs').querySelectorAll('.msg-row[data-seq]').forEach(row => {
+    row.classList.toggle('selected', selectMode && selectedSeqs.has(Number(row.dataset.seq)));
+  });
+}
+function updateSelectBar() {
+  $('sbCount').textContent = `已选 ${selectedSeqs.size} 条消息`;
+  $('sbForwardEach').disabled = $('sbForwardMerge').disabled = selectedSeqs.size === 0;
+}
+
+/* 多选模式下点击气泡切换选中（capture 阶段拦截，避免触发图片灯箱/文件打开/引用跳转） */
+msgsBox.addEventListener('click', e => {
+  if (!selectMode) return;
+  const row = e.target.closest('.msg-row');
+  if (!row || row.classList.contains('system') || row.dataset.seq == null) return;
+  e.stopPropagation(); e.preventDefault();
+  const seq = Number(row.dataset.seq);
+  if (selectedSeqs.has(seq)) selectedSeqs.delete(seq); else selectedSeqs.add(seq);
+  row.classList.toggle('selected', selectedSeqs.has(seq));
+  updateSelectBar();
+}, true);
+
+$('sbCancel').onclick = exitSelectMode;
+$('sbForwardEach').onclick = () => openForwardPicker('each');
+$('sbForwardMerge').onclick = () => openForwardPicker('merge');
+
+/* 转发目标选择弹窗：目标会话多选 + 确认发送 */
+let fwdMode = 'each';   // each = 逐条转发 | merge = 合并转发
+const fwdTargets = new Set();
+function openForwardPicker(mode, seqs) {
+  fwdMode = mode;
+  fwdPendingSeqs = seqs || [...selectedSeqs];
+  if (!fwdPendingSeqs.length) return toast('请先选择消息');
+  fwdTargets.clear();
+  $('fwdTitle').textContent = fwdMode === 'merge' ? '合并转发到' : `转发 ${fwdPendingSeqs.length} 条消息到`;
+  $('fwdSearch').value = '';
+  renderFwdList('');
+  $('fwdOverlay').classList.add('on');
+}
+let fwdPendingSeqs = [];
+function updateFwdFoot() {
+  $('fwdCount').textContent = `已选 ${fwdTargets.size} 个会话`;
+  $('fwdSend').disabled = !fwdTargets.size;
+}
+function renderFwdList(kw) {
+  const box = $('fwdList');
+  const list = convs.filter(c => !kw || convName(c).toLowerCase().includes(kw.toLowerCase()));
+  if (!list.length) { box.innerHTML = '<div class="empty">无匹配会话</div>'; return; }
+  box.innerHTML = list.map(c => `
+    <button class="fwd-item${fwdTargets.has(c.conversationId) ? ' picked' : ''}" data-cid="${c.conversationId}">
+      ${convAvatarHtml(c, 'av-md')}
+      <div class="finfo">
+        <div class="fname">${esc(convName(c))}</div>
+        <div class="fmeta">${c.type === 'SINGLE' ? '单聊' : c.type === 'AGENT' ? 'Agent' : (c.memberCount || 0) + ' 名成员'}</div>
+      </div>
+      <span class="fcheck"></span>
+    </button>`).join('');
+  box.querySelectorAll('.fwd-item').forEach(el => el.onclick = () => {
+    const cid = el.dataset.cid;
+    if (fwdTargets.has(cid)) fwdTargets.delete(cid); else fwdTargets.add(cid);
+    el.classList.toggle('picked', fwdTargets.has(cid));
+    updateFwdFoot();
+  });
+  updateFwdFoot();
+}
+$('fwdSearch').addEventListener('input', e => renderFwdList(e.target.value.trim()));
+$('fwdClose').onclick = () => $('fwdOverlay').classList.remove('on');
+$('fwdCancel').onclick = () => $('fwdOverlay').classList.remove('on');
+$('fwdOverlay').addEventListener('click', e => { if (e.target === $('fwdOverlay')) $('fwdOverlay').classList.remove('on'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('fwdOverlay').classList.contains('on')) $('fwdOverlay').classList.remove('on'); });
+$('fwdSend').onclick = async () => {
+  if (!fwdTargets.size) return;
+  const msgs = fwdPendingSeqs.map(s => msgCache.get(s)).filter(m => m && m.msgType !== 'SYSTEM');
+  if (!msgs.length) return toast('所选消息不可转发');
+  const targets = [...fwdTargets].map(cid => convs.find(c => c.conversationId === cid)).filter(Boolean);
+  $('fwdOverlay').classList.remove('on');
+  try {
+    for (const t of targets) {
+      if (fwdMode === 'each') {
+        for (const m of msgs) await forwardOne(t.conversationId, m);
+      } else {
+        // 合并转发：拼为一条转发消息（发送人 + 内容摘要，最多 50 条，超出折叠）
+        const MAX = 50;
+        const lines = msgs.slice(0, MAX).map(m => {
+          const author = memberLabel(m.senderId, m.senderType);
+          const brief = m.msgType === 'IMAGE' ? '[图片]' : m.msgType === 'FILE' ? '[文件]' : m.msgType === 'REACTION' ? '[表情]' : String(m.content || '');
+          return `${author}：${brief.length > 120 ? brief.slice(0, 120) + '…' : brief.replace(/\n/g, ' ')}`;
+        });
+        const more = msgs.length > MAX ? `\n… 以及另外 ${msgs.length - MAX} 条消息` : '';
+        await forwardOne(t.conversationId, {
+          msgType: 'TEXT',
+          content: `【合并转发 ${msgs.length} 条消息】\n${lines.join('\n')}${more}`
+        });
+      }
+    }
+    toast(`已转发给 ${targets.length} 个会话`);
+    exitSelectMode();
+  } catch (e) { toast('转发失败：' + e.message); }
+};
+
+/* 执行转发：同通道复用 MSG_SEND（WS 优先 HTTP 兜底），原样透传消息类型与内容（不加来源标签） */
+async function forwardOne(convId, m) {
+  const reqId = uuid();
+  const payload = { conversationId: convId, msgType: m.msgType, content: m.content, clientReqId: reqId };
+  const sent = sendWs('MSG_SEND', payload);
+  if (!sent) await api('/api/v1/im/message/send', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+/* ================= 消息表情回应（reaction） ================= */
+/* 快捷回应表情：ok / 收到 / 好的 / 不行 / 不对 等 */
+const REACTIONS = [
+  { e: '👍', t: '赞' }, { e: '🆗', t: 'ok' }, { e: '✅', t: '收到' }, { e: '👌', t: '好的' },
+  { e: '❌', t: '不行' }, { e: '❓', t: '不对' }, { e: '😂', t: '笑哭' }, { e: '🤔', t: '想想' },
+];
+const reactionMsgSeen = new Set();                    // 回应消息自身 seq 去重（WS 推送与 HTTP 返回交叉）
+const reactionsBySeq = new Map();                     // 目标消息 seq -> Map(emoji -> {count, mine})
+const REACTION_COUNT_CAP = 99;                        // 超出上限显示 99+
+
+function addReactionLocal(m) {
+  const target = Number(m.replyToSeq);
+  if (!target || target <= 0) return;
+  if (!reactionsBySeq.has(target)) reactionsBySeq.set(target, new Map());
+  const map = reactionsBySeq.get(target);
+  const item = map.get(m.content) || { count: 0, mine: false };
+  item.count++;
+  if (m.senderType === 'USER' && me() && m.senderId === me().userId) item.mine = true;
+  map.set(m.content, item);
+  renderReactions(target);
+}
+
+/* 渲染某条消息的回应标签：相同表情聚合一个标签，各表情分开展示（root 用于 fragment 预渲染） */
+function renderReactions(seq, root) {
+  const row = (root || $('msgs')).querySelector(`.msg-row[data-seq="${seq}"]`);
+  if (!row || row.classList.contains('system')) return;
+  const mbody = row.querySelector('.mbody');
+  if (!mbody) return;
+  let wrap = mbody.querySelector('.reactions');
+  const map = reactionsBySeq.get(seq);
+  if (!map || !map.size) { if (wrap) wrap.remove(); return; }
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.className = 'reactions';
+    mbody.appendChild(wrap);
+  }
+  wrap.innerHTML = [...map.entries()].map(([emoji, item]) => `
+    <button class="reaction-tag${item.mine ? ' mine' : ''}" data-rseq="${seq}" data-remoji="${esc(emoji)}" title="${esc(REACTIONS.find(r => r.e === emoji)?.t || emoji)}${item.count > 1 ? ' x' + item.count : ''}">
+      <span class="r-emoji">${esc(emoji)}</span><span class="r-count">${item.count > REACTION_COUNT_CAP ? REACTION_COUNT_CAP + '+' : item.count}</span>
+    </button>`).join('');
+}
+
+/* 点击回应标签：已回应过则提示（无撤回接口），未回应则追加 */
+$('msgs').addEventListener('click', e => {
+  const tag = e.target.closest('.reaction-tag');
+  if (!tag) return;
+  e.stopPropagation();
+  const seq = Number(tag.dataset.rseq), emoji = tag.dataset.remoji;
+  const item = reactionsBySeq.get(seq)?.get(emoji);
+  if (item && item.mine) return toast('你已回应过该表情');
+  sendReaction(seq, emoji);
+});
+
+/* 快捷表情选择条：右键菜单「回应」呼出 */
+/* 发送回应：复用消息通道（msgType=REACTION + replyToSeq 指向目标），WS 优先 HTTP 兜底 */
+async function sendReaction(seq, emoji) {
+  if (!activeConv) return;
+  const reqId = uuid();
+  const payload = { conversationId: activeConv.conversationId, msgType: 'REACTION', content: emoji, clientReqId: reqId, replyToSeq: seq };
+  const sent = sendWs('MSG_SEND', payload);
+  if (!sent) {
+    try {
+      const m = await api('/api/v1/im/message/send', { method: 'POST', body: JSON.stringify(payload) });
+      appendMessage(m, true);
+    } catch (e) { toast('回应失败：' + e.message); }
+  }
+}
+
+/* 双击气泡 = 快捷回应 👍 */
+msgsBox.addEventListener('dblclick', e => {
+  const row = e.target.closest('.msg-row');
+  if (!row || row.classList.contains('system') || row.dataset.seq == null || !activeConv) return;
+  if (e.target.closest('.file-card') || e.target.closest('.msg-img')) return;
+  e.preventDefault();
+  sendReaction(Number(row.dataset.seq), '👍');
+});
 
 /* ================= 联系人 ================= */
 function renderContacts() {

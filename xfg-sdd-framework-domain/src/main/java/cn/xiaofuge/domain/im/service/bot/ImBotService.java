@@ -115,6 +115,13 @@ public class ImBotService implements IImBotService {
                     message.getConversationId(), message.getSeq(), message.getSenderId());
             return;
         }
+        // 表情回应不是对话内容，不触发 Agent（否则 AUTO 策略下点个表情也会唤起 Agent）
+        if (cn.xiaofuge.domain.im.model.valobj.MessageTypeEnumVO.REACTION == message.getMsgType()
+                || cn.xiaofuge.domain.im.model.valobj.MessageTypeEnumVO.FORWARDED == message.getMsgType()) {
+            log.debug("REACTION/FORWARDED 消息不参与 Agent 触发判定. conversationId={} seq={}",
+                    message.getConversationId(), message.getSeq());
+            return;
+        }
         List<AgentBindingEntity> bindings =
                 imBotRepository.queryBindingsByConversation(message.getConversationId());
         for (AgentBindingEntity binding : bindings) {

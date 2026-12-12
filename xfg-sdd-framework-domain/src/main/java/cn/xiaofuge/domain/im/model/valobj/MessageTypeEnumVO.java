@@ -13,7 +13,11 @@ public enum MessageTypeEnumVO {
     TEXT("TEXT"),
     IMAGE("IMAGE"),
     FILE("FILE"),
-    SYSTEM("SYSTEM");
+    SYSTEM("SYSTEM"),
+    /** 消息表情回应：content 存表情字符，replyToSeq 指向目标消息，不产生独立气泡 */
+    REACTION("REACTION"),
+    /** 转发消息：content 为 JSON 包装 {from,fromType,msgType,content}，前端渲染来源标签 */
+    FORWARDED("FORWARDED");
 
     private final String code;
 
