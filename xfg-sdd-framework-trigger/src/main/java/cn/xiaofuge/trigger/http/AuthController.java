@@ -502,10 +502,13 @@ public class AuthController {
     }
 
     private AuthLoginResponseDTO toLoginResponse(AuthTokenEntity authToken) {
+        // expiresInMinutes 按实际签发的 accessToken 过期时间计算，避免与配置漂移
+        long expiresInMinutes = Math.max(0,
+                (authToken.getAccessTokenExpire().getTime() - System.currentTimeMillis()) / 60000L);
         return AuthLoginResponseDTO.builder()
                 .accessToken(authToken.getAccessToken())
                 .refreshToken(authToken.getRefreshToken())
-                .expiresInMinutes(30)
+                .expiresInMinutes((int) expiresInMinutes)
                 .userId(authToken.getUserId())
                 .username(authToken.getUsername())
                 .nickname(authToken.getNickname())

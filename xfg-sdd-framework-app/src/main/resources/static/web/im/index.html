@@ -941,8 +941,8 @@ input:focus, textarea:focus, select:focus { border-color: var(--primary); box-sh
 <script>
 /* ================= 基础工具 ================= */
 const $ = id => document.getElementById(id);
-const token = () => localStorage.getItem('im_token') || '';
-const me = () => JSON.parse(localStorage.getItem('im_user') || 'null');
+const token = () => { try { return localStorage.getItem('im_token') || ''; } catch (_) { return ''; } };
+const me = () => { try { return JSON.parse(localStorage.getItem('im_user') || 'null'); } catch (_) { return null; } };
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2200); }
 function uuid() { return 'r-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
@@ -1030,11 +1030,36 @@ function renderNavTop() {
 
 /* 登录成功落库 + 进入主界面（密码登录与 GitHub 联合登录共用） */
 async function saveSessionAndBoot(data) {
-  localStorage.setItem('im_token', data.accessToken);
-  localStorage.setItem('im_user', JSON.stringify({ userId: data.userId, username: data.username, nickname: data.nickname }));
+  // 沙箱 iframe 等环境 localStorage 可能抛异常：联合登录回跳只依赖 URL 传 token，不能让存储失败中断流程
+  try {
+    localStorage.setItem('im_token', data.accessToken);
+    localStorage.setItem('im_user', JSON.stringify({ userId: data.userId, username: data.username, nickname: data.nickname }));
+  } catch (_) {}
   $('loginOverlay').classList.remove('on');
   $('oauthState').textContent = '';
+  // 外部应用联合登录：URL 带 collabReturn 时，登录成功跳回来源页并附带 token（IM 统一登录复用）
+  if (collabReturnHandoff(data)) return;
   await boot();
+}
+
+/* 外部应用（如 harness）带 collabReturn 参数跳进来：回跳来源页并在 hash 附带 accessToken */
+function collabReturnHandoff(data) {
+  const ret = new URLSearchParams(location.search).get('collabReturn');
+  if (!ret) return false;
+  const sep = ret.includes('#') ? '&' : '#';
+  location.href = ret + sep + 'collabToken=' + encodeURIComponent(data.accessToken || '')
+    + '&userId=' + encodeURIComponent(data.userId || '')
+    + '&username=' + encodeURIComponent(data.username || '')
+    + '&nickname=' + encodeURIComponent(data.nickname || '');
+  return true;
+}
+
+/* 客户端解码 JWT payload 的 exp（秒级时间戳），60 秒容差；无 exp 视为有效 */
+function jwtExpired(t) {
+  try {
+    const payload = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof payload.exp === 'number' && payload.exp * 1000 < Date.now() + 60000;
+  } catch (_) { return false; }
 }
 
 let loginMode = 'password';
@@ -1186,7 +1211,19 @@ async function boot() {
   let myAvatar = localStorage.getItem('im_my_avatar') || '';
   try {
     const info = await api('/api/v1/auth/user-info');
-    if (info && info.avatar) { myAvatar = info.avatar; localStorage.setItem('im_my_avatar', myAvatar); }
+    if (info && info.avatar) {
+      myAvatar = info.avatar;
+      // 头像 URL 下载一次转 base64 dataURL 缓存，避免每次渲染都远程请求（GitHub 等外网头像较慢）
+      if (/^https?:/i.test(myAvatar)) {
+        try {
+          const blob = await (await fetch(myAvatar, { mode: 'cors' })).blob();
+          if (blob.size <= 200 * 1024) {
+            myAvatar = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(info.avatar); r.readAsDataURL(blob); });
+          }
+        } catch (_) { /* 跨域下载失败保留 URL，浏览器仍有 HTTP 缓存 */ }
+      }
+      localStorage.setItem('im_my_avatar', myAvatar);
+    }
     if (info && info.nickname) { user.nickname = info.nickname; localStorage.setItem('im_user', JSON.stringify(user)); }
   } catch (e) { /* 资料获取失败不阻塞，用首字头像 */ }
   // 自己的消息气泡也要用真实头像（与导航栏一致）
@@ -2855,6 +2892,17 @@ document.querySelectorAll('.overlay').forEach(ov => ov.addEventListener('click',
 (async function init() {
   // GitHub 授权回调落地（/auth/callback 302 回本页带 socialCode）：优先自动登录
   if (await finishSocialLogin()) return;
+  // 外部应用联合登录：已登录且 token 未过期才直接回跳；过期则清掉旧登录态重新登录
+  if (new URLSearchParams(location.search).get('collabReturn') && token() && me()) {
+    if (jwtExpired(token())) {
+      try {
+        localStorage.removeItem('im_token');
+        localStorage.removeItem('im_user');
+      } catch (_) {}
+      toast('IM 登录态已过期，请重新登录');
+      showLogin();
+    } else if (collabReturnHandoff({ accessToken: token(), userId: me().userId, username: me().username, nickname: me().nickname })) return;
+  }
   if (token() && me()) { await boot().catch(e => { toast(e.message); showLogin(); }); }
   else showLogin();
 })();
