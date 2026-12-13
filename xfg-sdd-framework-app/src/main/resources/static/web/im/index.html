@@ -177,7 +177,6 @@ input:focus, textarea:focus, select:focus { border-color: var(--primary); box-sh
 /* 聊天窗 */
 .chat-pane { flex: 1; display: flex; flex-direction: column; background: #f5f5f5; min-width: 0; }
 .chat-head { position: relative; padding: 13px 22px; background: var(--card); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow-sm); z-index: 2; }
-.chat-head .havatar { position: relative; }
 /* 名称块绝对居中（微信式）：不随左右两侧内容宽度波动 */
 .chat-head .chead-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; min-width: 0; max-width: 46%; pointer-events: none; }
 .chat-head .chead-center h3 { font-size: 15.5px; font-weight: 700; line-height: 1.3; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -605,7 +604,6 @@ input:focus, textarea:focus, select:focus { border-color: var(--primary); box-sh
 
   <div class="chat-pane">
     <div class="chat-head">
-      <div class="havatar" id="chatAvatar"></div>
       <div class="chead-center">
         <h3 id="chatTitle">选择一个会话</h3>
         <span class="sub" id="chatSub"></span>
@@ -1003,7 +1001,6 @@ function showLogin() {
   $('msgs').innerHTML = '<div class="empty" style="font-size:15px">登录后开始聊天</div>';
   $('chatTitle').textContent = '选择一个会话';
   $('chatSub').textContent = '';
-  $('chatAvatar').innerHTML = '';
   $('composer').style.display = 'none';
   $('btnInvite').style.display = 'none';
   $('btnBindBot').style.display = 'none';
@@ -1394,7 +1391,6 @@ function resetChatArea() {
   activeConv = null;
   $('chatTitle').textContent = '选择一个会话';
   $('chatSub').textContent = '';
-  $('chatAvatar').innerHTML = '';
   $('msgs').innerHTML = '<div class="empty">选择左侧会话开始聊天</div>';
   $('composer').style.display = 'none';
   $('btnInvite').style.display = 'none';
@@ -1419,7 +1415,6 @@ async function openConv(cid) {
   readSeqs[cid] = activeConv.lastSeq || 0; saveReadSeqs(); renderConvs(); refreshContacts();
   $('chatTitle').textContent = convName(activeConv);
   $('chatSub').textContent = activeConv.type === 'SINGLE' ? '' : (activeConv.memberCount || 0) + ' 名成员';
-  $('chatAvatar').innerHTML = convAvatarHtml(activeConv, 'av-md');
   $('composer').style.display = 'block';
   $('btnInvite').style.display = (activeConv.type === 'GROUP' || activeConv.type === 'AGENT') ? 'block' : 'none';
   $('btnBindBot').style.display = activeConv.type === 'AGENT' ? 'block' : 'none';
@@ -1543,7 +1538,6 @@ function bindDrawerEvents() {
         renderInfoDrawer();
         if (activeConv) {
           $('chatTitle').textContent = convName(activeConv);
-          $('chatAvatar').innerHTML = convAvatarHtml(activeConv, 'av-md');
         }
       } catch (e) { toast(e.message); }
     };
@@ -1960,8 +1954,8 @@ function openUserCard(uid) {
 document.addEventListener('click', e => {
   const av = e.target.closest('.av[data-uid]');
   if (!av || !me()) return;
-  // 输入区 @chip、聊天头像是自己的情况不拦
-  if (av.closest('#composer') || av.closest('.at-chips')) return;
+  // 输入区 @chip、聊天头像是自己的情况不拦；会话列表头像不弹资料卡（点击即打开会话）
+  if (av.closest('#composer') || av.closest('.at-chips') || av.closest('.conv-item')) return;
   const uid = av.dataset.uid;
   if (me() && uid === me().userId) return;
   openUserCard(uid);
