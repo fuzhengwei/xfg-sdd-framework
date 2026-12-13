@@ -51,3 +51,4 @@ xfg-sdd-framework-app/src/main/resources/local.yml
 **/src/main/resources/local.yml
 /.workbuddy/memory/*.md
 /.playwright-cli/
+/xfg-sdd-framework-app/.run.log

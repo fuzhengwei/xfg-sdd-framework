@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.web.cors.CorsUtils;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.nio.charset.StandardCharsets;
@@ -43,6 +44,13 @@ public class AuthTokenInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        // CORS 预检请求（OPTIONS）按规范不携带 Authorization 等业务凭据，
+        // 直接放行交由 Spring 的 @CrossOrigin 处理器返回 200 + CORS 头，
+        // 否则跨域前端（如 dsh web 插件）对鉴权接口的预检一律 401 被浏览器拦截。
+        if (CorsUtils.isPreFlightRequest(request)) {
+            return true;
+        }
+
         // ① Bot 通道：X-Bot-Token 机器凭证（无人类登录态）
         String botToken = request.getHeader(BOT_TOKEN_HEADER);
         if (StringUtils.isNotBlank(botToken)) {
